@@ -310,7 +310,6 @@ class DataSourceServiceTest {
         var permission = mock(InboundPermission.class);
         var permissionId = UUID.randomUUID();
         var userId = UUID.randomUUID();
-        var dataNeed = mock(InboundAiidaLocalDataNeed.class);
         var mqttStreamingConfig = mock(MqttStreamingConfig.class);
         var password = "password";
 
@@ -318,7 +317,6 @@ class DataSourceServiceTest {
         when(secretsService.loadSecret(anyString())).thenReturn(password);
         when(permission.id()).thenReturn(permissionId);
         when(permission.userId()).thenReturn(userId);
-        when(permission.dataNeed()).thenReturn(dataNeed);
         when(permission.mqttStreamingConfig()).thenReturn(mqttStreamingConfig);
         when(mqttStreamingConfig.password()).thenReturn(password);
         dataSourceService.createInboundDataSource(permission);
