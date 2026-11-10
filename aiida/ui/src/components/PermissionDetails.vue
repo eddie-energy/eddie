@@ -119,7 +119,7 @@ const handleRevoke = async () => {
     )
   ) {
     const promise = revokePermission(permission.permissionId)
-    promise.then(() => fetchPermissions())
+    void promise.then(() => fetchPermissions())
   }
 }
 
@@ -361,13 +361,13 @@ const { lastMessageAt } = useLastMessageRefresh(
       </template>
     </div>
     <div class="column">
+      <div class="permission-field">
+        <dt>{{ t('permissions.dropdown.assets') }}</dt>
+        <dd>
+          {{ permission.dataNeed.assets?.join(', ') || t('permissions.dropdown.anyAsset') }}
+        </dd>
+      </div>
       <template v-if="permission.type === 'outbound'">
-        <div class="permission-field">
-          <dt>{{ t('permissions.dropdown.asset') }}</dt>
-          <dd>
-            {{ permission.dataNeed.asset }}
-          </dd>
-        </div>
         <div class="permission-field schemas">
           <dt>{{ t('permissions.dropdown.obisCodes') }}</dt>
           <div class="column schema">
