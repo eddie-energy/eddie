@@ -21,6 +21,7 @@ import energy.eddie.aiida.repositories.InboundDataSourceRepository;
 import energy.eddie.aiida.repositories.PermissionRepository;
 import energy.eddie.aiida.services.secrets.SecretType;
 import energy.eddie.aiida.services.secrets.SecretsService;
+import energy.eddie.api.agnostic.aiida.SemanticAcknowledgementDto;
 import jakarta.annotation.Nullable;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
@@ -31,6 +32,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import reactor.core.Disposable;
 import reactor.core.scheduler.Schedulers;
+import tools.jackson.databind.ObjectMapper;
 
 import java.util.Map;
 import java.util.Set;
@@ -55,6 +57,8 @@ public class ProvisioningService {
     private final BCryptPasswordEncoder passwordEncoder;
     private final AuthService authService;
     private final SecretsService secretsService;
+    private final SemanticAcknowledgementService semanticAcknowledgementService;
+    private final ObjectMapper objectMapper;
 
     private final Map<UUID, ProvisioningMqttPublisher> mqttPublishers =
             new ConcurrentHashMap<>();
@@ -69,7 +73,9 @@ public class ProvisioningService {
             BCryptPasswordEncoder passwordEncoder,
             InboundDataSourceRepository inboundDataSourceRepository,
             AuthService authService,
-            SecretsService secretsService
+            SecretsService secretsService,
+            SemanticAcknowledgementService semanticAcknowledgementService,
+            ObjectMapper objectMapper
     ) {
         this.inboundAggregator = inboundAggregator;
         this.permissionRepository = permissionRepository;
@@ -78,6 +84,8 @@ public class ProvisioningService {
         this.inboundDataSourceRepository = inboundDataSourceRepository;
         this.authService = authService;
         this.secretsService = secretsService;
+        this.semanticAcknowledgementService = semanticAcknowledgementService;
+        this.objectMapper = objectMapper;
     }
 
     /**
@@ -304,18 +312,38 @@ public class ProvisioningService {
     private void replacePublisher(InboundDataSource dataSource) throws ProvisioningConfigurationException {
         var connection = dataSource.provisioningConnection();
         var topic = dataSource.provisioningTopic();
+        var semanticAcknowledgementTopic = dataSource.semanticAcknowledgementTopic();
+        var permissionId = dataSource.permission().id();
         var publisher = dataSource.inboundProvisioningType() == InboundProvisioningType.MQTT_SERVER
                 ? new ProvisioningMqttPublisher(
                 connection,
                 topic,
+                semanticAcknowledgementTopic,
                 mqttConfiguration.username(),
-                mqttConfiguration.password()
+                mqttConfiguration.password(),
+                payload -> handleSemanticAcknowledgement(permissionId, payload)
         )
-                : new ProvisioningMqttPublisher(connection, topic);
+                : new ProvisioningMqttPublisher(
+                connection,
+                topic,
+                semanticAcknowledgementTopic,
+                connection.username(),
+                connection.password(),
+                payload -> handleSemanticAcknowledgement(permissionId, payload)
+        );
 
         var previous = mqttPublishers.put(dataSource.id(), publisher);
         if (previous != null) {
             previous.close();
+        }
+    }
+
+    private void handleSemanticAcknowledgement(UUID permissionId, byte[] payload) {
+        try {
+            var acknowledgement = objectMapper.readValue(payload, SemanticAcknowledgementDto.class);
+            semanticAcknowledgementService.acknowledgeFromMqtt(permissionId, acknowledgement);
+        } catch (Exception exception) {
+            LOGGER.warn("Could not process semantic acknowledgement for permission {}", permissionId, exception);
         }
     }
 

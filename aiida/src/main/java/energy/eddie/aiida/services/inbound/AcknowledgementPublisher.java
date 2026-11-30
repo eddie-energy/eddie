@@ -5,9 +5,11 @@ package energy.eddie.aiida.services.inbound;
 
 import energy.eddie.aiida.adapters.datasource.inbound.InboundMqttClientRegistry;
 import energy.eddie.aiida.adapters.datasource.inbound.ack.AckFormatterStrategy;
+import energy.eddie.aiida.models.datasource.mqtt.inbound.InboundDataSource;
 import energy.eddie.aiida.models.record.InboundProcessingResult;
 import energy.eddie.aiida.models.record.InboundRecord;
 import energy.eddie.api.agnostic.aiida.AiidaSchema;
+import energy.eddie.api.agnostic.aiida.SemanticAcknowledgementDto;
 import org.eclipse.paho.mqttv5.common.MqttException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,7 +21,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * Publishes acknowledgements for processed inbound records using the matching schema formatter.
+ * Publishes logical and semantic acknowledgements for processed inbound records using the matching schema formatter.
  */
 @Component
 public class AcknowledgementPublisher {
@@ -73,6 +75,40 @@ public class AcknowledgementPublisher {
             mqttClient.orElseThrow().publish(topic, payload, 0, false);
         } catch (MqttException | RuntimeException exception) {
             LOGGER.error("Failed to publish acknowledgement for record {}", inboundRecord.id(), exception);
+        }
+    }
+
+    /**
+     * Publishes an EMS semantic processing result over the existing EDDIE acknowledgement connection.
+     */
+    public void publishSemanticAcknowledgement(
+            InboundDataSource dataSource,
+            SemanticAcknowledgementDto acknowledgement
+    ) {
+        var acknowledgementTopic = dataSource.acknowledgementTopic();
+        if (acknowledgementTopic == null) {
+            LOGGER.debug("Skipping semantic acknowledgement because no acknowledgement topic is configured");
+            return;
+        }
+
+        var mqttClient = mqttClientRegistry.clientFor(dataSource.id());
+        if (mqttClient.isEmpty()) {
+            LOGGER.debug("Skipping semantic acknowledgement because no MQTT client is registered for data source {}",
+                         dataSource.id());
+            return;
+        }
+
+        try {
+            var topic = String.join("/", acknowledgementTopic, SemanticAcknowledgementDto.TOPIC_SUFFIX);
+            var payload = objectMapper.writeValueAsBytes(acknowledgement);
+            LOGGER.debug("Publishing semantic acknowledgement for document {} to topic {}",
+                         acknowledgement.documentId(),
+                         topic);
+            mqttClient.orElseThrow().publish(topic, payload, 0, false);
+        } catch (MqttException | RuntimeException exception) {
+            LOGGER.error("Failed to publish semantic acknowledgement for document {}",
+                         acknowledgement.documentId(),
+                         exception);
         }
     }
 }

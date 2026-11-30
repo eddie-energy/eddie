@@ -197,6 +197,7 @@ export type MqttConnection = {
 export type InboundProvisioningMqttConfig = {
   connection: MqttConnection
   topic: string
+  semanticAcknowledgementTopic: string
 }
 
 export type ProvisioningTypePatchDto =
@@ -216,6 +217,7 @@ export type ProvisioningConnectionDto = {
   username: string
   password: string
   topic: string
+  semanticAcknowledgementTopic: string
 }
 
 export type ConnectionLimit = {

@@ -62,6 +62,39 @@ The client uses these credentials to subscribe to the topic.
 Save the password when AIIDA shows it.
 AIIDA stores only a hash and cannot show the password again.
 
+### Semantic Acknowledgements
+
+For connection-limit permissions that request acknowledgements, an EMS can report whether it accepted or rejected a
+provisioned document. The acknowledgement identifies the original document by permission ID, market-document mRID, and
+revision number. Not sending an acknowledgement is allowed and leaves the outcome unknown.
+
+For REST provisioning, post the result using the same API key that is used to retrieve inbound data:
+
+```http
+POST /inbound/{PERMISSION_ID}/semantic-acknowledgements
+X-API-Key: {API_KEY}
+Content-Type: application/json
+```
+
+For MQTT provisioning, publish the same JSON document to the `semanticAcknowledgementTopic` returned with the MQTT
+connection details. The original provisioned MinMaxEnvelope is not modified.
+
+```json
+{
+  "permissionId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "documentId": "connection-limit-document-1",
+  "revisionNumber": 2,
+  "status": "ACCEPTED",
+  "reason": null
+}
+```
+
+The currently supported statuses are `ACCEPTED` and `REJECTED`. The semantic acknowledgement is separate from the
+acknowledgement that AIIDA sends to the eligible party after AIIDA itself processes an inbound document. AIIDA validates
+semantic acknowledgements and forwards them directly to EDDIE without persisting them. It uses the permission's
+acknowledgement connection and the dedicated
+`acknowledgement/semantic-acknowledgement` topic path; consumers must tolerate duplicate MQTT deliveries.
+
 ## Record Format
 
 The REST modes return a record with the following fields:

@@ -18,6 +18,7 @@ import energy.eddie.aiida.models.datasource.DataSource;
 import energy.eddie.aiida.models.datasource.mqtt.inbound.InboundDataSource;
 import energy.eddie.aiida.models.datasource.mqtt.inbound.InboundProvisioningType;
 import energy.eddie.aiida.models.mqtt.MqttConnection;
+import energy.eddie.aiida.models.permission.InboundPermission;
 import energy.eddie.aiida.models.permission.Permission;
 import energy.eddie.aiida.models.record.InboundRecord;
 import energy.eddie.aiida.provisioning.ProvisioningMqttPublisher;
@@ -25,6 +26,8 @@ import energy.eddie.aiida.repositories.InboundDataSourceRepository;
 import energy.eddie.aiida.repositories.PermissionRepository;
 import energy.eddie.aiida.services.secrets.SecretType;
 import energy.eddie.aiida.services.secrets.SecretsService;
+import energy.eddie.api.agnostic.aiida.SemanticAcknowledgementDto;
+import energy.eddie.api.agnostic.aiida.SemanticAcknowledgementStatus;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -37,11 +40,14 @@ import org.mockito.MockedConstruction;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import reactor.core.publisher.Sinks;
+import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -76,6 +82,10 @@ class ProvisioningServiceTest {
     private AuthService authService;
     @Mock
     private SecretsService secretsService;
+    @Mock
+    private SemanticAcknowledgementService semanticAcknowledgementService;
+    @Mock
+    private ObjectMapper objectMapper;
 
     @InjectMocks
     private ProvisioningService service;
@@ -324,6 +334,38 @@ class ProvisioningServiceTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    void mqttSemanticAcknowledgement_isDeserializedAndDelegatedToSharedService() throws Exception {
+        var dataSource = inboundDataSource();
+        var connection = mock(MqttConnection.class);
+        var payload = new byte[]{1, 2, 3};
+        var acknowledgement = new SemanticAcknowledgementDto(
+                PERMISSION_ID,
+                "document-1",
+                2,
+                SemanticAcknowledgementStatus.ACCEPTED,
+                null
+        );
+        var handler = new AtomicReference<Consumer<byte[]>>();
+
+        when(dataSource.establishClientModeConnection(HOST, USERNAME, PASSWORD, TOPIC))
+                .thenReturn(new MqttProvisioningConnectionDto(HOST, USERNAME, PASSWORD, TOPIC));
+        when(dataSource.provisioningConnection()).thenReturn(connection);
+        when(dataSource.provisioningTopic()).thenReturn(TOPIC);
+        when(dataSource.semanticAcknowledgementTopic()).thenReturn(TOPIC + "/semantic-acknowledgement");
+        when(objectMapper.readValue(payload, SemanticAcknowledgementDto.class)).thenReturn(acknowledgement);
+
+        try (MockedConstruction<ProvisioningMqttPublisher> ignored = mockConstruction(
+                ProvisioningMqttPublisher.class,
+                (publisher, context) -> handler.set((Consumer<byte[]>) context.arguments().get(5)))) {
+            service.changeProvisioningType(PERMISSION_ID, patch(InboundProvisioningType.MQTT_CLIENT));
+            handler.get().accept(payload);
+        }
+
+        verify(semanticAcknowledgementService).acknowledgeFromMqtt(PERMISSION_ID, acknowledgement);
+    }
+
+    @Test
     void resetServerModePassword_withoutPermissionOfCurrentUser_throwsPermissionNotFoundException() throws Exception {
         when(authService.getCurrentUserId()).thenReturn(USER_ID);
         when(permissionRepository.findByPermissionIdAndUserId(PERMISSION_ID, USER_ID)).thenReturn(Optional.empty());
@@ -370,11 +412,13 @@ class ProvisioningServiceTest {
     }
 
     private InboundDataSource inboundDataSource() throws InvalidUserException {
-        var permission = mock(Permission.class);
+        var permission = mock(InboundPermission.class);
         var dataSource = mock(InboundDataSource.class);
 
         givenPermissionOfCurrentUser(permission);
         when(permission.dataSource()).thenReturn(dataSource);
+        lenient().when(dataSource.permission()).thenReturn(permission);
+        lenient().when(permission.id()).thenReturn(PERMISSION_ID);
         when(dataSource.id()).thenReturn(DATA_SOURCE_ID);
 
         return dataSource;
