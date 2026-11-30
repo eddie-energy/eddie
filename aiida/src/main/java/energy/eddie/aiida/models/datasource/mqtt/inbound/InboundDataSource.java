@@ -92,7 +92,8 @@ public class InboundDataSource extends MqttDataSource {
                 mqttConfig.externalHost(),
                 username,
                 plaintextPassword,
-                serverModeTopic
+                serverModeTopic,
+                this.inboundProvisioningMqttConfig.semanticAcknowledgementTopic()
         );
     }
 
@@ -148,6 +149,10 @@ public class InboundDataSource extends MqttDataSource {
         return mqttProvisioningConfig().accessControlEntry().topic();
     }
 
+    public String semanticAcknowledgementTopic() throws ProvisioningConfigurationException {
+        return mqttProvisioningConfig().semanticAcknowledgementTopic();
+    }
+
     /**
      * Changes the inbound provisioning type. Switching to a REST type also removes any stored MQTT provisioning
      * connection and access-control entry.
@@ -182,7 +187,13 @@ public class InboundDataSource extends MqttDataSource {
                 password,
                 topic
         );
-        return new MqttProvisioningConnectionDto(host, username, password, topic);
+        return new MqttProvisioningConnectionDto(
+                host,
+                username,
+                password,
+                topic,
+                this.inboundProvisioningMqttConfig.semanticAcknowledgementTopic()
+        );
     }
 
     @Transactional
@@ -199,7 +210,8 @@ public class InboundDataSource extends MqttDataSource {
                 connection.externalHost(),
                 connection.username(),
                 plaintextPassword,
-                provisioningConfig.topic()
+                provisioningConfig.topic(),
+                provisioningConfig.semanticAcknowledgementTopic()
         );
     }
 

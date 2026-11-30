@@ -3,6 +3,7 @@
 
 package energy.eddie.regionconnector.aiida;
 
+import energy.eddie.api.agnostic.aiida.SemanticAcknowledgementDto;
 import energy.eddie.api.agnostic.data.needs.DataNeedCalculationService;
 import energy.eddie.api.agnostic.process.model.events.PermissionEventRepository;
 import energy.eddie.api.cim.config.CommonInformationModelConfiguration;
@@ -81,6 +82,11 @@ public class AiidaBeanConfig {
 
     @Bean
     public Sinks.Many<AcknowledgementEnvelope> acknowledgementCimSink() {
+        return Sinks.many().multicast().onBackpressureBuffer();
+    }
+
+    @Bean
+    public Sinks.Many<SemanticAcknowledgementDto> semanticAcknowledgementSink() {
         return Sinks.many().multicast().onBackpressureBuffer();
     }
 

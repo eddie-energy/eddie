@@ -12,6 +12,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
  * @param username MQTT username used for publishing.
  * @param password MQTT password used for publishing.
  * @param topic    Topic to which inbound records are published.
+ * @param semanticAcknowledgementTopic Topic to which the EMS publishes semantic acknowledgements.
  */
 public record MqttProvisioningConnectionDto(
         @JsonProperty("host")
@@ -24,8 +25,20 @@ public record MqttProvisioningConnectionDto(
         String password,
 
         @JsonProperty("topic")
-        String topic
+        String topic,
+
+        @JsonProperty("semanticAcknowledgementTopic")
+        String semanticAcknowledgementTopic
 ) {
+    public MqttProvisioningConnectionDto(String host, String username, String password, String topic) {
+        this(host,
+             username,
+             password,
+             topic,
+             energy.eddie.aiida.models.datasource.mqtt.inbound.InboundProvisioningMqttConfig.semanticAcknowledgementTopicFor(
+                     topic));
+    }
+
     /**
      * Creates a connection DTO with empty values for provisioning types
      * that do not require connection details such as the REST options.
@@ -33,6 +46,6 @@ public record MqttProvisioningConnectionDto(
      * @return A provisioning connection DTO whose fields are empty strings.
      */
     public static MqttProvisioningConnectionDto empty() {
-        return new MqttProvisioningConnectionDto("", "", "", "");
+        return new MqttProvisioningConnectionDto("", "", "", "", "");
     }
 }
