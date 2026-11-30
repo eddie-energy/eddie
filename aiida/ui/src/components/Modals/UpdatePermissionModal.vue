@@ -2,11 +2,11 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 
 <script setup lang="ts">
-import ModalDialog from "@/components/ModalDialog.vue";
+import ModalDialog from '@/components/ModalDialog.vue'
 
-import Button from "@/components/Button.vue";
-import { computed, ref, watch } from "vue";
-import PermissionDetails from "@/components/PermissionDetails.vue";
+import Button from '@/components/Button.vue'
+import { computed, ref, watch } from 'vue'
+import PermissionDetails from '@/components/PermissionDetails.vue'
 import {
   acceptInboundPermission,
   acceptOutboundPermission,
@@ -14,11 +14,11 @@ import {
   getDataSources,
   rejectPermission,
   updateConnectionLimitMonitoring,
-} from "@/api";
-import { usePermissionDialog } from "@/composables/permission-dialog";
-import CustomSelect from "../CustomSelect.vue";
-import type { AiidaDataSource, AiidaInboundPermission, AiidaSchema } from "@/types";
-import { useI18n } from "vue-i18n";
+} from '@/api'
+import { usePermissionDialog } from '@/composables/permission-dialog'
+import CustomSelect from '../CustomSelect.vue'
+import type { AiidaDataSource, AiidaInboundPermission, AiidaSchema } from '@/types'
+import { useI18n } from 'vue-i18n'
 
 const inboundSchemas: Set<AiidaSchema> = new Set(['MIN-MAX-ENVELOPE-CIM-V1-12', 'OPAQUE'])
 
