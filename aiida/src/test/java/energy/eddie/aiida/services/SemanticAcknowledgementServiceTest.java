@@ -90,7 +90,7 @@ class SemanticAcknowledgementServiceTest {
 
     @Test
     void acknowledgeFromMqtt_withMismatchedPermissionId_rejectsResult() {
-        arrangePermissionForValidation(InboundProvisioningType.MQTT_SERVER);
+        arrangePermissionForValidation();
         var acknowledgement = new SemanticAcknowledgementDto(
                 UUID.fromString("00000000-0000-0000-0000-000000000099"),
                 "document-1",
@@ -109,7 +109,7 @@ class SemanticAcknowledgementServiceTest {
 
     @Test
     void acknowledgeFromMqtt_withoutConnectionLimitSupport_rejectsResult() {
-        arrangePermissionForValidation(InboundProvisioningType.MQTT_SERVER);
+        arrangePermissionForValidation();
         when(permission.supportsConnectionLimits()).thenReturn(false);
 
         assertThrows(
@@ -158,10 +158,10 @@ class SemanticAcknowledgementServiceTest {
         }
     }
 
-    private void arrangePermissionForValidation(InboundProvisioningType provisioningType) {
+    private void arrangePermissionForValidation() {
         when(permissionRepository.findById(PERMISSION_ID)).thenReturn(Optional.of(permission));
         when(permission.dataSource()).thenReturn(dataSource);
-        when(dataSource.inboundProvisioningType()).thenReturn(provisioningType);
+        when(dataSource.inboundProvisioningType()).thenReturn(InboundProvisioningType.MQTT_SERVER);
         when(permission.id()).thenReturn(PERMISSION_ID);
     }
 
