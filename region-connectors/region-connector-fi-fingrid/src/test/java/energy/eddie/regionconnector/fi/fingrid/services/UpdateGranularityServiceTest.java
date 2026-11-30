@@ -138,7 +138,7 @@ class UpdateGranularityServiceTest {
                 null,
                 new ValidatedHistoricalDataDataNeed()
         );
-        when(calculationService.calculate("dnid"))
+        when(calculationService.calculate("dnid", pr.created()))
                 .thenReturn(calc);
 
         // When
@@ -172,7 +172,7 @@ class UpdateGranularityServiceTest {
                                                       .setGranularity(Granularity.PT1H)
                                                       .setLastMeterReadings(null)
                                                       .build();
-        when(calculationService.calculate("dnid"))
+        when(calculationService.calculate("dnid", pr.created()))
                 .thenReturn(calc);
 
         // When
@@ -212,7 +212,7 @@ class UpdateGranularityServiceTest {
                 null,
                 new ValidatedHistoricalDataDataNeed()
         );
-        when(calculationService.calculate("dnid")).thenReturn(calc);
+        when(calculationService.calculate("dnid", pr.created())).thenReturn(calc);
 
         // When
         var res = updateGranularityService.updateGranularity(List.of(response), pr);

@@ -223,8 +223,7 @@ class PermissionRequestServiceTest {
         ArgumentCaptor<EsValidatedEvent> validatedCaptor = ArgumentCaptor.forClass(EsValidatedEvent.class);
         var creationRequest = new PermissionRequestForCreation("cid", Set.of("dnid1", "dnid2"), "00000000T", "mid");
         var today = LocalDate.now(ZONE_ID_SPAIN);
-        var now = LocalDate.now(ZoneOffset.UTC);
-        var timeframe = new Timeframe(now, now);
+        var timeframe = new Timeframe(today, today);
         when(calculationService.calculateAll(Set.of("dnid1", "dnid2")))
                 .thenReturn(new CalculationResult(
                         Map.of(

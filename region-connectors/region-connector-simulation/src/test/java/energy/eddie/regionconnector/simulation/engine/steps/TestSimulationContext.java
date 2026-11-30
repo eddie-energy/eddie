@@ -36,4 +36,13 @@ public class TestSimulationContext {
                 )
         );
     }
+
+    /**
+     * Start of the energy timeframe of a context created by {@link #create()}. Steps starting here always lie within
+     * the timeframe, independent of the time of day the test runs.
+     */
+    public static ZonedDateTime energyTimeframeStart(SimulationContext ctx) {
+        var result = (ValidatedHistoricalDataDataNeedResult) ctx.calculationResult();
+        return result.energyTimeframe().start().atStartOfDay(ZoneOffset.UTC);
+    }
 }
