@@ -9,11 +9,12 @@ import energy.eddie.aiida.dtos.provisioning.MqttClientProvisioningTypePatchDto;
 import energy.eddie.aiida.dtos.provisioning.MqttProvisioningConnectionDto;
 import energy.eddie.aiida.dtos.provisioning.ProvisioningTypePatchDto;
 import energy.eddie.aiida.dtos.provisioning.ProvisioningTypeSelectionPatchDto;
+import energy.eddie.aiida.errors.auth.InvalidUserException;
+import energy.eddie.aiida.errors.auth.UnauthorizedException;
 import energy.eddie.aiida.errors.datasource.InvalidDataSourceTypeException;
 import energy.eddie.aiida.errors.inbound.ProvisioningConfigurationException;
 import energy.eddie.aiida.errors.inbound.ProvisioningTypeNotConfiguredException;
 import energy.eddie.aiida.errors.permission.PermissionNotFoundException;
-import energy.eddie.aiida.errors.auth.UnauthorizedException;
 import energy.eddie.aiida.models.datasource.DataSource;
 import energy.eddie.aiida.models.datasource.mqtt.inbound.InboundDataSource;
 import energy.eddie.aiida.models.datasource.mqtt.inbound.InboundProvisioningType;
@@ -27,9 +28,9 @@ import energy.eddie.aiida.services.secrets.SecretType;
 import energy.eddie.aiida.services.secrets.SecretsService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -53,6 +54,7 @@ import static org.mockito.Mockito.*;
 class ProvisioningServiceTest {
     private static final UUID PERMISSION_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
     private static final UUID DATA_SOURCE_ID = UUID.fromString("00000000-0000-0000-0000-000000000002");
+    private static final UUID USER_ID = UUID.fromString("00000000-0000-0000-0000-000000000003");
     private static final String HOST = "mqtt://broker.example.test";
     private static final String USERNAME = "provisioning-user";
     private static final String PASSWORD = "provisioning-password";
@@ -233,7 +235,7 @@ class ProvisioningServiceTest {
     void resetServerModePassword_withoutMqttServer_throwsProvisioningTypeNotConfiguredException() throws Exception {
         var permission = mock(Permission.class);
         var dataSource = mock(InboundDataSource.class);
-        when(permissionRepository.findById(PERMISSION_ID)).thenReturn(Optional.of(permission));
+        givenPermissionOfCurrentUser(permission);
         when(permission.dataSource()).thenReturn(dataSource);
         when(dataSource.inboundProvisioningType()).thenReturn(InboundProvisioningType.MQTT_CLIENT);
 
@@ -316,13 +318,22 @@ class ProvisioningServiceTest {
     }
 
     @Test
-    void changeProvisioningType_withoutPermission_throwsPermissionNotFoundException() {
-        when(permissionRepository.findById(PERMISSION_ID)).thenReturn(Optional.empty());
+    void changeProvisioningType_withoutPermissionOfCurrentUser_throwsPermissionNotFoundException() throws Exception {
+        when(authService.getCurrentUserId()).thenReturn(USER_ID);
+        when(permissionRepository.findByPermissionIdAndUserId(PERMISSION_ID, USER_ID)).thenReturn(Optional.empty());
 
         assertThrows(
                 PermissionNotFoundException.class,
                 () -> service.changeProvisioningType(PERMISSION_ID, patch(InboundProvisioningType.MQTT_CLIENT))
         );
+    }
+
+    @Test
+    void resetServerModePassword_withoutPermissionOfCurrentUser_throwsPermissionNotFoundException() throws Exception {
+        when(authService.getCurrentUserId()).thenReturn(USER_ID);
+        when(permissionRepository.findByPermissionIdAndUserId(PERMISSION_ID, USER_ID)).thenReturn(Optional.empty());
+
+        assertThrows(PermissionNotFoundException.class, () -> service.resetServerModePassword(PERMISSION_ID));
     }
 
     @Test
@@ -332,7 +343,7 @@ class ProvisioningServiceTest {
         var dataSource = mock(InboundDataSource.class);
         var expected = new ProvisioningConfigurationException(DATA_SOURCE_ID, InboundProvisioningType.MQTT_CLIENT);
 
-        when(permissionRepository.findById(PERMISSION_ID)).thenReturn(Optional.of(permission));
+        givenPermissionOfCurrentUser(permission);
         when(permission.dataSource()).thenReturn(dataSource);
         when(dataSource.establishClientModeConnection(HOST, USERNAME, PASSWORD, TOPIC))
                 .thenReturn(new MqttProvisioningConnectionDto(HOST, USERNAME, PASSWORD, TOPIC));
@@ -350,11 +361,11 @@ class ProvisioningServiceTest {
     }
 
     @Test
-    void changeProvisioningType_withNonInboundDataSource_throwsInvalidDataSourceTypeException() {
+    void changeProvisioningType_withNonInboundDataSource_throwsInvalidDataSourceTypeException() throws Exception {
         var permission = mock(Permission.class);
         var dataSource = mock(DataSource.class);
 
-        when(permissionRepository.findById(PERMISSION_ID)).thenReturn(Optional.of(permission));
+        givenPermissionOfCurrentUser(permission);
         when(permission.dataSource()).thenReturn(dataSource);
 
         assertThrows(
@@ -363,15 +374,20 @@ class ProvisioningServiceTest {
         );
     }
 
-    private InboundDataSource inboundDataSource() {
+    private InboundDataSource inboundDataSource() throws InvalidUserException {
         var permission = mock(Permission.class);
         var dataSource = mock(InboundDataSource.class);
 
-        when(permissionRepository.findById(PERMISSION_ID)).thenReturn(Optional.of(permission));
+        givenPermissionOfCurrentUser(permission);
         when(permission.dataSource()).thenReturn(dataSource);
         when(dataSource.id()).thenReturn(DATA_SOURCE_ID);
 
         return dataSource;
+    }
+
+    private void givenPermissionOfCurrentUser(Permission permission) throws InvalidUserException {
+        when(authService.getCurrentUserId()).thenReturn(USER_ID);
+        when(permissionRepository.findByPermissionIdAndUserId(PERMISSION_ID, USER_ID)).thenReturn(Optional.of(permission));
     }
 
     private static ProvisioningTypePatchDto patch(InboundProvisioningType type) {

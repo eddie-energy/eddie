@@ -35,13 +35,13 @@ import java.util.UUID;
 import static energy.eddie.aiida.models.permission.dataneed.LocalDataNeedTestData.inboundDataNeed;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class InboundRecordServiceTest {
     private static final UUID DATA_SOURCE_ID = UUID.fromString("00000000-0000-0000-0000-000000000000");
     private static final UUID PERMISSION_ID = UUID.fromString("00000000-0000-0000-0000-000000000002");
+    private static final UUID USER_ID = UUID.fromString("00000000-0000-0000-0000-000000000003");
     private static final String ACCESS_CODE = "test-access-code";
 
     @Mock
@@ -69,7 +69,7 @@ class InboundRecordServiceTest {
                                            PERMISSION_ID,
                                            "https://example.org",
                                            "token",
-                                           UUID.randomUUID(),
+                                           USER_ID,
                                            inboundDataNeed(),
                                            "connection-id",
                                            Instant.parse("2026-01-01T00:00:00Z"),
@@ -135,11 +135,25 @@ class InboundRecordServiceTest {
     void testLatestRecord_withoutDataSource_throwsInboundRecordNotFound() {
         // Given
         permission.setDataSource(null);
-        mockPermissionRepository();
+        when(inboundPermissionRepository.findByPermissionIdAndUserId(PERMISSION_ID, USER_ID))
+                .thenReturn(Optional.of(permission));
 
         // When, Then
         assertThrows(InboundRecordNotFoundException.class,
-                     () -> inboundRecordService.latestRecord(PERMISSION_ID));
+                     () -> inboundRecordService.latestRecord(PERMISSION_ID, USER_ID));
+    }
+
+    @Test
+    void testLatestRecord_withPermissionOfOtherUser_throwsPermissionNotFound() {
+        // Given
+        var otherUserId = UUID.randomUUID();
+        when(inboundPermissionRepository.findByPermissionIdAndUserId(PERMISSION_ID, otherUserId))
+                .thenReturn(Optional.empty());
+
+        // When, Then
+        assertThrows(PermissionNotFoundException.class,
+                     () -> inboundRecordService.latestRecord(PERMISSION_ID, otherUserId));
+        verifyNoInteractions(inboundRecordRepository);
     }
 
     @Test

@@ -3,6 +3,7 @@
 
 package energy.eddie.aiida.web;
 
+import energy.eddie.aiida.errors.auth.InvalidUserException;
 import energy.eddie.aiida.errors.datasource.DataSourceNotFoundException;
 import energy.eddie.aiida.errors.image.ImageFormatException;
 import energy.eddie.aiida.errors.image.ImageNotFoundException;
@@ -38,7 +39,7 @@ public class DataSourceImageController {
             @ApiResponse(responseCode = "404", description = "Data source or image not found")
     })
     @GetMapping(path = "/{dataSourceId}")
-    public ResponseEntity<byte[]> imageByDataSourceId(@PathVariable UUID dataSourceId) {
+    public ResponseEntity<byte[]> imageByDataSourceId(@PathVariable UUID dataSourceId) throws InvalidUserException {
         try {
             var image = dataSourceImageService.imageByDataSourceId(dataSourceId);
 
@@ -60,7 +61,7 @@ public class DataSourceImageController {
     public void updateImage(
             @PathVariable UUID dataSourceId,
             @RequestBody MultipartFile file
-    ) throws DataSourceNotFoundException, ImageReadException, ImageFormatException {
+    ) throws DataSourceNotFoundException, ImageReadException, ImageFormatException, InvalidUserException {
         dataSourceImageService.updateImage(dataSourceId, file);
     }
 
@@ -70,7 +71,7 @@ public class DataSourceImageController {
             @ApiResponse(responseCode = "404", description = "Data source or image not found")
     })
     @DeleteMapping(path = "/{dataSourceId}")
-    public void deleteImage(@PathVariable UUID dataSourceId) throws DataSourceNotFoundException, ImageNotFoundException {
+    public void deleteImage(@PathVariable UUID dataSourceId) throws DataSourceNotFoundException, ImageNotFoundException, InvalidUserException {
         dataSourceImageService.deleteImage(dataSourceId);
     }
 }

@@ -59,7 +59,8 @@ public class ProvisioningController {
             @Valid @RequestBody ProvisioningTypePatchDto provisioningTypePatchDto
     ) throws PermissionNotFoundException,
              InvalidDataSourceTypeException,
-             ProvisioningConfigurationException {
+             ProvisioningConfigurationException,
+             InvalidUserException {
         LOGGER.info("Fetching latest inbound permission record for permission with ID: {}", permissionId);
 
         var dto = provisioningService.changeProvisioningType(permissionId, provisioningTypePatchDto);
@@ -82,7 +83,8 @@ public class ProvisioningController {
     ) throws PermissionNotFoundException,
              InvalidDataSourceTypeException,
              ProvisioningTypeNotConfiguredException,
-             ProvisioningConfigurationException {
+             ProvisioningConfigurationException,
+             InvalidUserException {
         var connectionDetails = provisioningService.resetServerModePassword(permissionId);
         return ResponseEntity.ok(connectionDetails);
     }

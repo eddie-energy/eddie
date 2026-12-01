@@ -94,18 +94,21 @@ public class InboundRecordService {
     }
 
     /**
-     * Returns the latest inbound record without performing access-code or provisioning-type validation.
+     * Returns the latest inbound record of a permission of the given user, without performing access-code or
+     * provisioning-type validation.
      *
      * @param permissionId ID of the inbound permission whose latest record should be returned.
+     * @param userId       ID of the user who must own the permission.
      * @return The latest inbound record transformed to the permission's configured message format.
-     * @throws PermissionNotFoundException                     If no inbound permission with the ID exists.
+     * @throws PermissionNotFoundException                     If no inbound permission with the ID exists for the user.
      * @throws InboundRecordNotFoundException                  If no inbound record exists for the data source.
      * @throws UnsupportedInboundRecordTransformationException If the record cannot be transformed to the configured format.
      */
-    public InboundRecordDto latestRecord(UUID permissionId)
+    public InboundRecordDto latestRecord(UUID permissionId, UUID userId)
             throws PermissionNotFoundException, InboundRecordNotFoundException,
                    UnsupportedInboundRecordTransformationException {
-        var permission = permission(permissionId);
+        var permission = inboundPermissionRepository.findByPermissionIdAndUserId(permissionId, userId)
+                                                    .orElseThrow(() -> new PermissionNotFoundException(permissionId));
         var dataSource = dataSource(permission);
 
         return toDto(permission, latestRecord(permissionId, dataSource));

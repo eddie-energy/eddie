@@ -126,7 +126,6 @@ class PermissionServiceTest {
     @BeforeEach
     void setUp() throws Exception {
         lenient().when(mockDataSourceService.dataSourceByIdOrThrow(any())).thenReturn(mockDataSource);
-        lenient().when(mockDataSource.userId()).thenReturn(userId);
         lenient().when(mockPermission.userId()).thenReturn(userId);
 
         service = new PermissionService(mockPermissionRepository,
@@ -350,7 +349,8 @@ class PermissionServiceTest {
         var details = outboundDetails(start, null, null);
         when(mockHandshakeService.fetchDetails(any())).thenReturn(Mono.just(details));
         when(mockAuthService.getCurrentUserId()).thenReturn(userId);
-        when(mockDataSource.userId()).thenReturn(UUID.randomUUID());
+        when(mockDataSourceService.dataSourceByIdOrThrow(dataSourceId))
+                .thenThrow(new DataSourceNotFoundException(dataSourceId));
 
         // When, Then
         assertThrows(DataSourceNotFoundException.class,
@@ -383,7 +383,6 @@ class PermissionServiceTest {
         when(mockHandshakeService.fetchDetails(any())).thenReturn(Mono.just(details));
         when(mockAuthService.getCurrentUserId()).thenReturn(userId);
         when(mockDataSourceService.dataSourceByIdOrThrow(dataSourceId)).thenReturn(mockInboundDataSource);
-        when(mockInboundDataSource.userId()).thenReturn(userId);
         when(mockInboundDataSource.asset()).thenReturn(AiidaAsset.CONNECTION_AGREEMENT_POINT);
         when(mockInboundDataSource.schemas()).thenReturn(Set.of(AiidaSchema.OPAQUE));
 
@@ -399,7 +398,6 @@ class PermissionServiceTest {
         stubOutboundDataNeed();
         stubSuccessfulAccept();
         when(mockDataSourceService.dataSourceByIdOrThrow(dataSourceId)).thenReturn(mockInboundDataSource);
-        when(mockInboundDataSource.userId()).thenReturn(userId);
         when(mockInboundDataSource.asset()).thenReturn(AiidaAsset.CONNECTION_AGREEMENT_POINT);
         when(mockInboundDataSource.schemas()).thenReturn(Set.of(AiidaSchema.SMART_METER_P1_RAW, AiidaSchema.OPAQUE));
 

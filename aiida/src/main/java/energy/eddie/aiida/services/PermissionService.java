@@ -41,7 +41,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.*;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 import static energy.eddie.aiida.config.AiidaConfiguration.AIIDA_ZONE_ID;
 import static energy.eddie.aiida.models.permission.PermissionStatus.ACCEPTED;
@@ -608,12 +611,8 @@ public class PermissionService {
     }
 
     private DataSource validateDataSourceSelection(Permission permission, UUID dataSourceId)
-            throws DataSourceNotFoundException, IncompatibleDataSourceException {
+            throws DataSourceNotFoundException, IncompatibleDataSourceException, InvalidUserException {
         var dataSource = dataSourceService.dataSourceByIdOrThrow(dataSourceId);
-
-        if (!Objects.equals(dataSource.userId(), permission.userId())) {
-            throw new DataSourceNotFoundException(dataSourceId);
-        }
 
         var requiredAsset = permission.dataNeed().asset();
         if (dataSource.asset() != requiredAsset) {

@@ -19,7 +19,6 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
-import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -34,6 +33,8 @@ class DataSourceImageServiceTest {
     private ImageRepository imageRepository;
     @Mock
     private DataSourceRepository dataSourceRepository;
+    @Mock
+    private DataSourceService dataSourceService;
 
     @InjectMocks
     private DataSourceImageService dataSourceImageService;
@@ -42,7 +43,7 @@ class DataSourceImageServiceTest {
     void imageByDataSourceId_shouldReturnImage_whenFound() throws Exception {
         var dataSource = mock(DataSource.class);
         var image = mock(Image.class);
-        when(dataSourceRepository.findById(DATA_SOURCE_ID)).thenReturn(Optional.of(dataSource));
+        when(dataSourceService.dataSourceByIdOrThrow(DATA_SOURCE_ID)).thenReturn(dataSource);
         when(dataSource.image()).thenReturn(image);
 
         var result = dataSourceImageService.imageByDataSourceId(DATA_SOURCE_ID);
@@ -51,9 +52,9 @@ class DataSourceImageServiceTest {
     }
 
     @Test
-    void imageByDataSourceId_shouldThrow_whenImageNotFound() {
+    void imageByDataSourceId_shouldThrow_whenImageNotFound() throws Exception {
         var dataSource = mock(DataSource.class);
-        when(dataSourceRepository.findById(DATA_SOURCE_ID)).thenReturn(Optional.of(dataSource));
+        when(dataSourceService.dataSourceByIdOrThrow(DATA_SOURCE_ID)).thenReturn(dataSource);
         when(dataSource.image()).thenReturn(null);
 
         assertThrows(
@@ -63,8 +64,9 @@ class DataSourceImageServiceTest {
     }
 
     @Test
-    void imageByDataSourceId_shouldThrow_whenDataSourceNotFound() {
-        when(dataSourceRepository.findById(DATA_SOURCE_ID)).thenReturn(Optional.empty());
+    void imageByDataSourceId_shouldThrow_whenDataSourceNotFound() throws Exception {
+        when(dataSourceService.dataSourceByIdOrThrow(DATA_SOURCE_ID))
+                .thenThrow(new DataSourceNotFoundException(DATA_SOURCE_ID));
 
         assertThrows(
                 DataSourceNotFoundException.class,
@@ -76,7 +78,7 @@ class DataSourceImageServiceTest {
     void updateImage_shouldUpdateImage_whenValid() throws Exception {
         var dataSource = mock(DataSource.class);
         var dataSourceImage = mock(Image.class);
-        when(dataSourceRepository.findById(DATA_SOURCE_ID)).thenReturn(Optional.of(dataSource));
+        when(dataSourceService.dataSourceByIdOrThrow(DATA_SOURCE_ID)).thenReturn(dataSource);
         when(dataSource.image()).thenReturn(dataSourceImage);
 
         MultipartFile file = mock(MultipartFile.class);
@@ -98,7 +100,7 @@ class DataSourceImageServiceTest {
     @Test
     void updateImage_shouldNotDeleteImage_whenEmpty() throws Exception {
         var dataSource = mock(DataSource.class);
-        when(dataSourceRepository.findById(DATA_SOURCE_ID)).thenReturn(Optional.of(dataSource));
+        when(dataSourceService.dataSourceByIdOrThrow(DATA_SOURCE_ID)).thenReturn(dataSource);
 
         MultipartFile file = mock(MultipartFile.class);
         byte[] fileContent = "test".getBytes(StandardCharsets.UTF_8);
@@ -114,7 +116,7 @@ class DataSourceImageServiceTest {
     @Test
     void updateImage_shouldThrow_whenIOException() throws Exception {
         var dataSource = mock(DataSource.class);
-        when(dataSourceRepository.findById(DATA_SOURCE_ID)).thenReturn(Optional.of(dataSource));
+        when(dataSourceService.dataSourceByIdOrThrow(DATA_SOURCE_ID)).thenReturn(dataSource);
         MultipartFile file = mock(MultipartFile.class);
         when(file.getContentType()).thenReturn("image/png");
         when(file.getBytes()).thenThrow(new IOException("Cannot read file"));
@@ -125,9 +127,9 @@ class DataSourceImageServiceTest {
     }
 
     @Test
-    void updateImage_shouldThrow_whenImageFormatInvalid() {
+    void updateImage_shouldThrow_whenImageFormatInvalid() throws Exception {
         var dataSource = mock(DataSource.class);
-        when(dataSourceRepository.findById(DATA_SOURCE_ID)).thenReturn(Optional.of(dataSource));
+        when(dataSourceService.dataSourceByIdOrThrow(DATA_SOURCE_ID)).thenReturn(dataSource);
         MultipartFile file = mock(MultipartFile.class);
         when(file.getContentType()).thenReturn("text/plain");
 
@@ -137,8 +139,9 @@ class DataSourceImageServiceTest {
     }
 
     @Test
-    void updateImage_shouldThrow_whenDataSourceNotFound() {
-        when(dataSourceRepository.findById(DATA_SOURCE_ID)).thenReturn(Optional.empty());
+    void updateImage_shouldThrow_whenDataSourceNotFound() throws Exception {
+        when(dataSourceService.dataSourceByIdOrThrow(DATA_SOURCE_ID))
+                .thenThrow(new DataSourceNotFoundException(DATA_SOURCE_ID));
         MultipartFile file = mock(MultipartFile.class);
 
         assertThrows(
@@ -151,7 +154,7 @@ class DataSourceImageServiceTest {
     void deleteImage_shouldDeleteImage_whenFound() throws Exception {
         var dataSource = mock(DataSource.class);
         Image image = mock(Image.class);
-        when(dataSourceRepository.findById(DATA_SOURCE_ID)).thenReturn(Optional.of(dataSource));
+        when(dataSourceService.dataSourceByIdOrThrow(DATA_SOURCE_ID)).thenReturn(dataSource);
         when(dataSource.image()).thenReturn(image);
 
         dataSourceImageService.deleteImage(DATA_SOURCE_ID);
@@ -162,9 +165,9 @@ class DataSourceImageServiceTest {
     }
 
     @Test
-    void deleteImage_shouldThrow_whenImageNotFound() {
+    void deleteImage_shouldThrow_whenImageNotFound() throws Exception {
         var dataSource = mock(DataSource.class);
-        when(dataSourceRepository.findById(DATA_SOURCE_ID)).thenReturn(Optional.of(dataSource));
+        when(dataSourceService.dataSourceByIdOrThrow(DATA_SOURCE_ID)).thenReturn(dataSource);
         when(dataSource.image()).thenReturn(null);
 
         assertThrows(
@@ -174,8 +177,9 @@ class DataSourceImageServiceTest {
     }
 
     @Test
-    void deleteImage_shouldThrow_whenDataSourceNotFound() {
-        when(dataSourceRepository.findById(DATA_SOURCE_ID)).thenReturn(Optional.empty());
+    void deleteImage_shouldThrow_whenDataSourceNotFound() throws Exception {
+        when(dataSourceService.dataSourceByIdOrThrow(DATA_SOURCE_ID))
+                .thenThrow(new DataSourceNotFoundException(DATA_SOURCE_ID));
 
         assertThrows(
                 DataSourceNotFoundException.class,

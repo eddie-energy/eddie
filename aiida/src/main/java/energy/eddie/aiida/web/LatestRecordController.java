@@ -8,6 +8,7 @@ import energy.eddie.aiida.dtos.record.LatestDataSourceRecordDto;
 import energy.eddie.aiida.dtos.record.LatestInboundPermissionRecordDto;
 import energy.eddie.aiida.dtos.record.LatestOutboundPermissionRecordDto;
 import energy.eddie.aiida.errors.auth.InvalidUserException;
+import energy.eddie.aiida.errors.datasource.DataSourceNotFoundException;
 import energy.eddie.aiida.errors.permission.LatestPermissionRecordNotFoundException;
 import energy.eddie.aiida.errors.permission.PermissionNotFoundException;
 import energy.eddie.aiida.errors.record.InboundRecordNotFoundException;
@@ -68,7 +69,7 @@ public class LatestRecordController {
     })
     @GetMapping(value = "data-source/{id}/latest")
     public LatestDataSourceRecordDto latestDataSourceRecord(@PathVariable("id") UUID dataSourceId)
-            throws LatestAiidaRecordNotFoundException {
+            throws LatestAiidaRecordNotFoundException, DataSourceNotFoundException, InvalidUserException {
         LOGGER.info("Fetching latest data source record for datasource with ID: {}", dataSourceId);
 
         return latestRecordService.latestDataSourceRecord(dataSourceId);
@@ -93,7 +94,7 @@ public class LatestRecordController {
             )
             @RequestParam("amount") @Min(MIN_LATEST_RECORDS_AMOUNT) @Max(MAX_LATEST_RECORDS_AMOUNT) int amount
     )
-            throws LatestAiidaRecordNotFoundException {
+            throws LatestAiidaRecordNotFoundException, DataSourceNotFoundException, InvalidUserException {
         LOGGER.info("Fetching latest {} data source records for datasource with ID: {}", amount, dataSourceId);
 
         return latestRecordService.latestDataSourceRecords(dataSourceId, amount);
@@ -101,7 +102,7 @@ public class LatestRecordController {
 
     @GetMapping(value = "permission/{id}/outbound/latest")
     public LatestOutboundPermissionRecordDto latestOutboundPermissionRecord(@PathVariable("id") UUID permissionId)
-            throws LatestPermissionRecordNotFoundException {
+            throws LatestPermissionRecordNotFoundException, PermissionNotFoundException, InvalidUserException {
         LOGGER.debug("Fetching latest outbound permission record for permission with ID: {}", permissionId);
 
         return latestRecordService.latestOutboundPermissionRecord(permissionId);
@@ -110,7 +111,7 @@ public class LatestRecordController {
     @GetMapping(value = "permission/{id}/inbound/latest")
     public LatestInboundPermissionRecordDto latestInboundPermissionRecord(
             @PathVariable("id") UUID permissionId
-    ) throws PermissionNotFoundException, InboundRecordNotFoundException, UnsupportedInboundRecordTransformationException {
+    ) throws PermissionNotFoundException, InboundRecordNotFoundException, UnsupportedInboundRecordTransformationException, InvalidUserException {
         LOGGER.debug("Fetching latest inbound permission record for permission with ID: {}", permissionId);
 
         return latestRecordService.latestInboundPermissionRecord(permissionId);

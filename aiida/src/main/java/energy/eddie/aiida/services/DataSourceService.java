@@ -108,8 +108,8 @@ public class DataSourceService {
         }
     }
 
-    public DataSource dataSourceByIdOrThrow(UUID dataSourceId) throws DataSourceNotFoundException {
-        return repository.findById(dataSourceId)
+    public DataSource dataSourceByIdOrThrow(UUID dataSourceId) throws DataSourceNotFoundException, InvalidUserException {
+        return repository.findByIdAndUserId(dataSourceId, authService.getCurrentUserId())
                          .orElseThrow(() -> new DataSourceNotFoundException(dataSourceId));
     }
 
@@ -173,9 +173,8 @@ public class DataSourceService {
     }
 
     @Transactional
-    public DataSource updateDataSource(DataSourceDto dto) throws ModbusConnectionException, DataSourceNotFoundException {
-        var dataSource = repository.findById(dto.id())
-                                   .orElseThrow(() -> new DataSourceNotFoundException(dto.id()));
+    public DataSource updateDataSource(DataSourceDto dto) throws ModbusConnectionException, DataSourceNotFoundException, InvalidUserException {
+        var dataSource = dataSourceByIdOrThrow(dto.id());
 
         dataSource.update(dto);
 
@@ -193,9 +192,8 @@ public class DataSourceService {
     }
 
     @Transactional
-    public void updateEnabledState(UUID dataSourceId, boolean enabled) throws DataSourceNotFoundException {
-        var dataSource = repository.findById(dataSourceId)
-                                   .orElseThrow(() -> new DataSourceNotFoundException(dataSourceId));
+    public void updateEnabledState(UUID dataSourceId, boolean enabled) throws DataSourceNotFoundException, InvalidUserException {
+        var dataSource = dataSourceByIdOrThrow(dataSourceId);
 
         var currentEnabledState = dataSource.enabled();
         dataSource.setEnabled(enabled);
@@ -212,9 +210,8 @@ public class DataSourceService {
     }
 
     @Transactional
-    public DataSourceSecretsDto regenerateSecrets(UUID dataSourceId) throws DataSourceNotFoundException, DataSourceSecretGenerationNotSupportedException {
-        var dataSource = repository.findById(dataSourceId)
-                                   .orElseThrow(() -> new DataSourceNotFoundException(dataSourceId));
+    public DataSourceSecretsDto regenerateSecrets(UUID dataSourceId) throws DataSourceNotFoundException, DataSourceSecretGenerationNotSupportedException, InvalidUserException {
+        var dataSource = dataSourceByIdOrThrow(dataSourceId);
 
         var mqttDataSource = castToMqttDataSourceIfSecretRegenerationIsSupported(dataSource);
         var dataSourceSecrets = new DataSourceSecretsDto(dataSourceId, SecretGenerator.generate());

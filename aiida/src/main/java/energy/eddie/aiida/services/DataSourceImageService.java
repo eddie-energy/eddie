@@ -3,11 +3,11 @@
 
 package energy.eddie.aiida.services;
 
+import energy.eddie.aiida.errors.auth.InvalidUserException;
 import energy.eddie.aiida.errors.datasource.DataSourceNotFoundException;
 import energy.eddie.aiida.errors.image.ImageFormatException;
 import energy.eddie.aiida.errors.image.ImageNotFoundException;
 import energy.eddie.aiida.errors.image.ImageReadException;
-import energy.eddie.aiida.models.datasource.DataSource;
 import energy.eddie.aiida.models.image.Image;
 import energy.eddie.aiida.repositories.DataSourceRepository;
 import energy.eddie.aiida.repositories.ImageRepository;
@@ -30,20 +30,23 @@ public class DataSourceImageService {
 
     private final ImageRepository imageRepository;
     private final DataSourceRepository dataSourceRepository;
+    private final DataSourceService dataSourceService;
 
     @Autowired
     public DataSourceImageService(
             ImageRepository imageRepository,
-            DataSourceRepository dataSourceRepository
+            DataSourceRepository dataSourceRepository,
+            DataSourceService dataSourceService
     ) {
         this.imageRepository = imageRepository;
         this.dataSourceRepository = dataSourceRepository;
+        this.dataSourceService = dataSourceService;
     }
 
     @Transactional(readOnly = true)
     public Image imageByDataSourceId(UUID dataSourceId)
-            throws ImageNotFoundException, DataSourceNotFoundException {
-        var dataSource = dataSourceByIdOrThrow(dataSourceId);
+            throws ImageNotFoundException, DataSourceNotFoundException, InvalidUserException {
+        var dataSource = dataSourceService.dataSourceByIdOrThrow(dataSourceId);
         var image = dataSource.image();
 
         if (image == null) {
@@ -59,10 +62,10 @@ public class DataSourceImageService {
     public void updateImage(
             UUID dataSourceId,
             MultipartFile file
-    ) throws ImageReadException, ImageFormatException, DataSourceNotFoundException {
+    ) throws ImageReadException, ImageFormatException, DataSourceNotFoundException, InvalidUserException {
         LOGGER.info("Updating image for data source with ID: {}", dataSourceId);
 
-        var dataSource = dataSourceByIdOrThrow(dataSourceId);
+        var dataSource = dataSourceService.dataSourceByIdOrThrow(dataSourceId);
         var newImage = imageFromMultipartFile(file);
         var image = dataSource.image();
 
@@ -78,10 +81,10 @@ public class DataSourceImageService {
     }
 
     @Transactional(rollbackFor = {DataSourceNotFoundException.class, ImageNotFoundException.class})
-    public void deleteImage(UUID dataSourceId) throws ImageNotFoundException, DataSourceNotFoundException {
+    public void deleteImage(UUID dataSourceId) throws ImageNotFoundException, DataSourceNotFoundException, InvalidUserException {
         LOGGER.info("Deleting image for data source with ID: {}", dataSourceId);
 
-        var dataSource = dataSourceByIdOrThrow(dataSourceId);
+        var dataSource = dataSourceService.dataSourceByIdOrThrow(dataSourceId);
         var image = dataSource.image();
 
         if (image == null) {
@@ -93,12 +96,6 @@ public class DataSourceImageService {
         dataSourceRepository.save(dataSource);
         LOGGER.info("Image deleted successfully for data source with ID: {}", dataSourceId);
     }
-
-    private DataSource dataSourceByIdOrThrow(UUID dataSourceId) throws DataSourceNotFoundException {
-        return dataSourceRepository.findById(dataSourceId)
-                                   .orElseThrow(() -> new DataSourceNotFoundException(dataSourceId));
-    }
-
 
     @SuppressWarnings("NullAway") // contentType is nullable, but it is checked before passed to any non-null method
     private Image imageFromMultipartFile(MultipartFile file) throws ImageReadException, ImageFormatException {

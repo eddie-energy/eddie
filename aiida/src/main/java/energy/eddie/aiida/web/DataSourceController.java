@@ -150,7 +150,7 @@ public class DataSourceController {
                     content = @Content(schema = @Schema(implementation = EddieApiError.class)))
     })
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteDataSource(@PathVariable("id") UUID dataSourceId) throws DataSourceNotFoundException, InboundDataSourceDeletionNotAllowedException {
+    public ResponseEntity<Void> deleteDataSource(@PathVariable("id") UUID dataSourceId) throws DataSourceNotFoundException, InboundDataSourceDeletionNotAllowedException, InvalidUserException {
         LOGGER.info("Deleting datasource with ID: {}", dataSourceId);
 
         // an inbound permission cannot exist without its data source
@@ -179,7 +179,7 @@ public class DataSourceController {
     public ResponseEntity<DataSource> updateDataSource(
             @PathVariable("id") UUID dataSourceId,
             @RequestBody DataSourceDto dataSource
-    ) throws ModbusConnectionException, DataSourceNotFoundException {
+    ) throws ModbusConnectionException, DataSourceNotFoundException, InvalidUserException {
         LOGGER.info("Updating datasource with ID: {} - {}", dataSourceId, dataSource);
 
         return ResponseEntity.ok(dataSourceService.updateDataSource(dataSource));
@@ -194,7 +194,7 @@ public class DataSourceController {
                     content = @Content(schema = @Schema(implementation = EddieApiError.class)))
     })
     @GetMapping("/{id}")
-    public ResponseEntity<DataSource> getDataSourceById(@PathVariable("id") UUID dataSourceId) throws DataSourceNotFoundException {
+    public ResponseEntity<DataSource> getDataSourceById(@PathVariable("id") UUID dataSourceId) throws DataSourceNotFoundException, InvalidUserException {
         LOGGER.info("Fetching datasource with ID: {}", dataSourceId);
 
         return ResponseEntity.ok(dataSourceService.dataSourceByIdOrThrow(dataSourceId));
@@ -214,7 +214,7 @@ public class DataSourceController {
     public ResponseEntity<Void> updateEnabledState(
             @PathVariable("id") UUID dataSourceId,
             @RequestBody Boolean enabled
-    ) throws DataSourceNotFoundException {
+    ) throws DataSourceNotFoundException, InvalidUserException {
         LOGGER.info("Updating enabled state of datasource with ID: {} - {}", dataSourceId, enabled);
 
         dataSourceService.updateEnabledState(dataSourceId, enabled);
@@ -235,7 +235,7 @@ public class DataSourceController {
                     content = {@Content(mediaType = "application/json", schema = @Schema(implementation = EddieApiError.class))}),
     })
     @PostMapping(value = "{id}/regenerate-secrets")
-    public ResponseEntity<DataSourceSecretsDto> regenerateSecrets(@PathVariable("id") UUID dataSourceId) throws DataSourceNotFoundException, DataSourceSecretGenerationNotSupportedException {
+    public ResponseEntity<DataSourceSecretsDto> regenerateSecrets(@PathVariable("id") UUID dataSourceId) throws DataSourceNotFoundException, DataSourceSecretGenerationNotSupportedException, InvalidUserException {
         LOGGER.info("Regenerating secrets for datasource with ID: {}", dataSourceId);
 
         var dataSourceSecrets = dataSourceService.regenerateSecrets(dataSourceId);

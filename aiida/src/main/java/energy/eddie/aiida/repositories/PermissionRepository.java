@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -18,6 +19,10 @@ import java.util.UUID;
  */
 public interface PermissionRepository extends JpaRepository<Permission, UUID> {
     List<Permission> findByUserIdOrderByGrantTimeDescRevokeTimeDesc(UUID userId);
+
+    boolean existsByPermissionIdAndUserId(UUID permissionId, UUID userId);
+
+    Optional<Permission> findByPermissionIdAndUserId(UUID permissionId, UUID userId);
 
     List<Permission> findByMqttStreamingConfigIsNotNullAndStatus(PermissionStatus status);
 

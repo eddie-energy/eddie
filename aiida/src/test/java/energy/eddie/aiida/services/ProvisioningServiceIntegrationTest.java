@@ -8,6 +8,7 @@ import energy.eddie.aiida.config.MqttConfiguration;
 import energy.eddie.aiida.dtos.provisioning.MqttClientProvisioningTypePatchDto;
 import energy.eddie.aiida.dtos.provisioning.ProvisioningTypePatchDto;
 import energy.eddie.aiida.dtos.provisioning.ProvisioningTypeSelectionPatchDto;
+import energy.eddie.aiida.errors.auth.InvalidUserException;
 import energy.eddie.aiida.models.datasource.mqtt.inbound.InboundDataSource;
 import energy.eddie.aiida.models.datasource.mqtt.inbound.InboundProvisioningType;
 import energy.eddie.aiida.models.permission.InboundPermission;
@@ -85,6 +86,7 @@ class ProvisioningServiceIntegrationTest {
     private static final String ENCODED_SERVER_PASSWORD = "encoded-server-password";
     private static final String AIIDA_USERNAME = "aiida";
     private static final String AIIDA_PASSWORD = "aiida-password";
+    private static final UUID USER_ID = UUID.fromString("00000000-0000-0000-0000-000000000003");
     @Autowired
     private ProvisioningService provisioningService;
     @Autowired
@@ -362,7 +364,7 @@ class ProvisioningServiceIntegrationTest {
                 permissionId,
                 "https://example.test/handshake",
                 "access-token",
-                UUID.randomUUID(),
+                USER_ID,
                 localDataNeed,
                 "connection-id",
                 Instant.parse("2026-01-01T00:00:00Z"),
@@ -485,8 +487,10 @@ class ProvisioningServiceIntegrationTest {
         }
 
         @Bean
-        AuthService authService() {
-            return mock(AuthService.class);
+        AuthService authService() throws InvalidUserException {
+            var authService = mock(AuthService.class);
+            when(authService.getCurrentUserId()).thenReturn(USER_ID);
+            return authService;
         }
 
         @Bean
