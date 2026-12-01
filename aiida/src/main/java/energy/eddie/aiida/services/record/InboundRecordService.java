@@ -6,7 +6,6 @@ package energy.eddie.aiida.services.record;
 import energy.eddie.aiida.dtos.record.InboundRecordDto;
 import energy.eddie.aiida.errors.SecretLoadingException;
 import energy.eddie.aiida.errors.auth.UnauthorizedException;
-import energy.eddie.aiida.errors.inbound.ProvisioningTypeNotConfiguredException;
 import energy.eddie.aiida.errors.permission.PermissionNotFoundException;
 import energy.eddie.aiida.errors.record.InboundRecordNotFoundException;
 import energy.eddie.aiida.errors.record.UnsupportedInboundRecordTransformationException;
@@ -18,16 +17,14 @@ import energy.eddie.aiida.repositories.InboundPermissionRepository;
 import energy.eddie.aiida.repositories.InboundRecordRepository;
 import energy.eddie.aiida.services.record.transform.InboundPayloadTransformationService;
 import energy.eddie.aiida.services.secrets.SecretsService;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
-import java.util.Objects;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.UUID;
 
 @Service
 public class InboundRecordService {
-    private static final Logger LOGGER = LoggerFactory.getLogger(InboundRecordService.class);
 
     private final InboundRecordRepository inboundRecordRepository;
     private final InboundPermissionRepository inboundPermissionRepository;
@@ -55,39 +52,34 @@ public class InboundRecordService {
     }
 
     /**
-     * Returns the latest inbound record after validating the access code and configured REST provisioning type.
+     * Returns the latest inbound record after validating the access code and configured REST provisioning type. An
+     * unknown permission, a permission without data source, another provisioning type and a wrong access code all
+     * lead to the same {@link UnauthorizedException}, so callers without a valid key cannot find out whether the
+     * permission exists.
      *
      * @param permissionId     ID of the inbound permission whose latest record should be returned.
      * @param accessCode       Access code supplied by the caller.
      * @param provisioningType REST provisioning type through which the caller supplied the access code.
      * @return The latest inbound record transformed to the permission's configured message format.
-     * @throws PermissionNotFoundException                     If no inbound permission with the ID exists.
-     * @throws UnauthorizedException                           If the supplied access code is invalid.
+     * @throws UnauthorizedException                           If the access code is not valid for the permission.
      * @throws InboundRecordNotFoundException                  If no inbound record exists for the data source.
      * @throws UnsupportedInboundRecordTransformationException If the record cannot be transformed to the configured format.
-     * @throws ProvisioningTypeNotConfiguredException          If the requested REST provisioning type is not active.
      * @throws SecretLoadingException                          If the stored access code cannot be loaded.
      */
     public InboundRecordDto latestRecord(
             UUID permissionId,
             String accessCode,
             InboundProvisioningType provisioningType
-    ) throws PermissionNotFoundException, UnauthorizedException,
+    ) throws UnauthorizedException,
              InboundRecordNotFoundException,
              UnsupportedInboundRecordTransformationException,
-             ProvisioningTypeNotConfiguredException, SecretLoadingException {
-        var permission = permission(permissionId);
-        var dataSource = dataSource(permission);
+             SecretLoadingException {
+        var permission = inboundPermissionRepository.findById(permissionId)
+                                                    .orElseThrow(() -> invalidAccessCode(permissionId));
 
-        if (dataSource.inboundProvisioningType() != provisioningType) {
-            throw new ProvisioningTypeNotConfiguredException(permissionId, dataSource.inboundProvisioningType());
-        }
-
-        var savedAccessCode = secretsService.loadSecret(dataSource.accessCode());
-        if (!Objects.equals(savedAccessCode, accessCode)) {
-            throw new UnauthorizedException(
-                    "Access code does not match for data source with ID: " + dataSource.id()
-            );
+        var dataSource = permission.dataSource();
+        if (dataSource == null || !isAccessAllowed(dataSource, provisioningType, accessCode)) {
+            throw invalidAccessCode(permissionId);
         }
 
         return toDto(permission, latestRecord(permissionId, dataSource));
@@ -122,11 +114,22 @@ public class InboundRecordService {
         return dataSource;
     }
 
-    private InboundPermission permission(UUID permissionId) throws PermissionNotFoundException {
-        LOGGER.trace("Getting latest raw inboundRecord for permission {}", permissionId);
+    private boolean isAccessAllowed(
+            InboundDataSource dataSource,
+            InboundProvisioningType provisioningType,
+            String accessCode
+    ) throws SecretLoadingException {
+        if (dataSource.inboundProvisioningType() != provisioningType) {
+            return false;
+        }
 
-        return inboundPermissionRepository.findById(permissionId)
-                                          .orElseThrow(() -> new PermissionNotFoundException(permissionId));
+        var savedAccessCode = secretsService.loadSecret(dataSource.accessCode());
+        return MessageDigest.isEqual(savedAccessCode.getBytes(StandardCharsets.UTF_8),
+                                     accessCode.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static UnauthorizedException invalidAccessCode(UUID permissionId) {
+        return new UnauthorizedException("Invalid access code for permission " + permissionId);
     }
 
     private InboundRecord latestRecord(UUID permissionId, InboundDataSource dataSource) throws InboundRecordNotFoundException {

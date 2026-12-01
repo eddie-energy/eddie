@@ -10,7 +10,6 @@ import energy.eddie.aiida.dtos.provisioning.MqttProvisioningConnectionDto;
 import energy.eddie.aiida.dtos.provisioning.ProvisioningTypePatchDto;
 import energy.eddie.aiida.dtos.provisioning.ProvisioningTypeSelectionPatchDto;
 import energy.eddie.aiida.errors.auth.InvalidUserException;
-import energy.eddie.aiida.errors.auth.UnauthorizedException;
 import energy.eddie.aiida.errors.datasource.InvalidDataSourceTypeException;
 import energy.eddie.aiida.errors.inbound.ProvisioningConfigurationException;
 import energy.eddie.aiida.errors.inbound.ProvisioningTypeNotConfiguredException;
@@ -254,14 +253,13 @@ class ProvisioningServiceTest {
         var permission = mock(Permission.class);
         var dataSource = mock(InboundDataSource.class);
         var generatedApiKey = ArgumentCaptor.forClass(String.class);
-        when(permissionRepository.findById(PERMISSION_ID)).thenReturn(Optional.of(permission));
+        givenPermissionOfCurrentUser(permission);
         when(permission.dataSource()).thenReturn(dataSource);
         when(dataSource.inboundProvisioningType()).thenReturn(provisioningType);
         when(dataSource.id()).thenReturn(DATA_SOURCE_ID);
 
         var result = service.resetRestApiKey(PERMISSION_ID);
 
-        verify(authService).checkAuthorizationForPermission(permission);
         verify(secretsService).storeSecret(eq(DATA_SOURCE_ID), eq(SecretType.API_KEY), generatedApiKey.capture());
         assertThat(result.apiKey()).hasSize(10).isEqualTo(generatedApiKey.getValue());
     }
@@ -270,24 +268,21 @@ class ProvisioningServiceTest {
     void resetRestApiKey_withoutRestProvisioning_rejectsRotation() throws Exception {
         var permission = mock(Permission.class);
         var dataSource = mock(InboundDataSource.class);
-        when(permissionRepository.findById(PERMISSION_ID)).thenReturn(Optional.of(permission));
+        givenPermissionOfCurrentUser(permission);
         when(permission.dataSource()).thenReturn(dataSource);
         when(dataSource.inboundProvisioningType()).thenReturn(InboundProvisioningType.MQTT_SERVER);
 
         assertThrows(ProvisioningTypeNotConfiguredException.class, () -> service.resetRestApiKey(PERMISSION_ID));
 
-        verify(authService).checkAuthorizationForPermission(permission);
         verifyNoInteractions(secretsService);
     }
 
     @Test
-    void resetRestApiKey_withoutPermissionOwnership_rejectsRotation() throws Exception {
-        var permission = mock(Permission.class);
-        when(permissionRepository.findById(PERMISSION_ID)).thenReturn(Optional.of(permission));
-        doThrow(new UnauthorizedException("not the owner"))
-                .when(authService).checkAuthorizationForPermission(permission);
+    void resetRestApiKey_withoutPermissionOfCurrentUser_throwsPermissionNotFoundException() throws Exception {
+        when(authService.getCurrentUserId()).thenReturn(USER_ID);
+        when(permissionRepository.findByPermissionIdAndUserId(PERMISSION_ID, USER_ID)).thenReturn(Optional.empty());
 
-        assertThrows(UnauthorizedException.class, () -> service.resetRestApiKey(PERMISSION_ID));
+        assertThrows(PermissionNotFoundException.class, () -> service.resetRestApiKey(PERMISSION_ID));
 
         verifyNoInteractions(secretsService);
     }

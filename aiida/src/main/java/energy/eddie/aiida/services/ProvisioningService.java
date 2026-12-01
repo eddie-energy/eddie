@@ -8,7 +8,6 @@ import energy.eddie.aiida.config.MqttConfiguration;
 import energy.eddie.aiida.dtos.provisioning.*;
 import energy.eddie.aiida.errors.SecretStoringException;
 import energy.eddie.aiida.errors.auth.InvalidUserException;
-import energy.eddie.aiida.errors.auth.UnauthorizedException;
 import energy.eddie.aiida.errors.datasource.InvalidDataSourceTypeException;
 import energy.eddie.aiida.errors.inbound.ProvisioningConfigurationException;
 import energy.eddie.aiida.errors.inbound.ProvisioningTypeNotConfiguredException;
@@ -142,15 +141,8 @@ public class ProvisioningService {
                    InvalidDataSourceTypeException,
                    ProvisioningTypeNotConfiguredException,
                    InvalidUserException,
-                   UnauthorizedException,
                    SecretStoringException {
-        var permission = permissionRepository.findById(permissionId)
-                                             .orElseThrow(() -> new PermissionNotFoundException(permissionId));
-        authService.checkAuthorizationForPermission(permission);
-
-        if (!(permission.dataSource() instanceof InboundDataSource dataSource)) {
-            throw new InvalidDataSourceTypeException();
-        }
+        var dataSource = inboundDataSource(permissionId);
 
         var provisioningType = dataSource.inboundProvisioningType();
         if (provisioningType != InboundProvisioningType.REST_BEARER &&

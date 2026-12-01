@@ -4,8 +4,6 @@
 package energy.eddie.aiida.services;
 
 import energy.eddie.aiida.errors.auth.InvalidUserException;
-import energy.eddie.aiida.errors.auth.UnauthorizedException;
-import energy.eddie.aiida.models.permission.OutboundPermission;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.core.Authentication;
@@ -22,18 +20,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import static energy.eddie.aiida.models.permission.dataneed.LocalDataNeedTestData.outboundDataNeed;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class AuthServiceTest {
     private final String uuid = "dc9ff3d3-1f1f-445d-a4ee-85c1faffb715";
     private final UUID userId = UUID.fromString(uuid);
-    private final UUID eddieId = UUID.randomUUID();
-    private final UUID permissionId = UUID.randomUUID();
-    private final String handshakeUrl = "https://example.org";
-    private final String accessToken = "someAccess";
     private AuthService service;
 
     @BeforeEach
@@ -42,42 +36,6 @@ class AuthServiceTest {
 
         OidcUser oidcUser = createOidcUserWithClaims(Map.of("sub", uuid, "email", "test@eddie.eu"));
         configureSecurityContextForPrincipal(oidcUser);
-    }
-
-    @Test
-    void givenValidPermissionForUser_checkAuthorization_notThrows() {
-        // Given
-        var permission = new OutboundPermission(eddieId,
-                                                permissionId,
-                                                handshakeUrl,
-                                                accessToken,
-                                                userId,
-                                                outboundDataNeed(),
-                                                "connection-id",
-                                                Instant.parse("2026-01-01T00:00:00Z"),
-                                                Instant.parse("2026-12-31T00:00:00Z"),
-                                                Instant.parse("2026-01-01T00:00:00Z"));
-
-        // When, Then
-        assertDoesNotThrow(() -> service.checkAuthorizationForPermission(permission));
-    }
-
-    @Test
-    void givenInValidPermissionForUser_checkAuthorization_Throws() {
-        // Given
-        var permission = new OutboundPermission(eddieId,
-                                                permissionId,
-                                                handshakeUrl,
-                                                accessToken,
-                                                UUID.randomUUID(),
-                                                outboundDataNeed(),
-                                                "connection-id",
-                                                Instant.parse("2026-01-01T00:00:00Z"),
-                                                Instant.parse("2026-12-31T00:00:00Z"),
-                                                Instant.parse("2026-01-01T00:00:00Z"));
-
-        // When, Then
-        assertThrows(UnauthorizedException.class, () -> service.checkAuthorizationForPermission(permission));
     }
 
     @Test

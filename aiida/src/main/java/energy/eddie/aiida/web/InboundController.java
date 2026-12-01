@@ -6,8 +6,6 @@ package energy.eddie.aiida.web;
 import energy.eddie.aiida.dtos.record.InboundRecordDto;
 import energy.eddie.aiida.errors.SecretLoadingException;
 import energy.eddie.aiida.errors.auth.UnauthorizedException;
-import energy.eddie.aiida.errors.inbound.ProvisioningTypeNotConfiguredException;
-import energy.eddie.aiida.errors.permission.PermissionNotFoundException;
 import energy.eddie.aiida.errors.record.InboundRecordNotFoundException;
 import energy.eddie.aiida.errors.record.UnsupportedInboundRecordTransformationException;
 import energy.eddie.aiida.models.datasource.mqtt.inbound.InboundProvisioningType;
@@ -47,11 +45,10 @@ public class InboundController {
      * @param bearerKey    Access code supplied through the {@code X-API-Key} header.
      * @param queryKey     Access code supplied through the {@code apiKey} query parameter.
      * @return A response containing the latest inbound record.
-     * @throws PermissionNotFoundException                     If the permission does not exist.
-     * @throws UnauthorizedException                           If no access code is supplied or the code is invalid.
+     * @throws UnauthorizedException                           If no access code is supplied or it is not valid for
+     *                                                         the permission, also if the permission does not exist.
      * @throws InboundRecordNotFoundException                  If no inbound record exists for the data source.
      * @throws UnsupportedInboundRecordTransformationException If the record cannot be transformed to the configured format.
-     * @throws ProvisioningTypeNotConfiguredException          If the selected REST provisioning type is not active.
      * @throws SecretLoadingException                          If the stored access code cannot be loaded.
      */
     @GetMapping(
@@ -62,11 +59,9 @@ public class InboundController {
             @PathVariable UUID permissionId,
             @RequestHeader(value = "X-API-Key", required = false) String bearerKey,
             @RequestParam(value = "apiKey", required = false) String queryKey
-    ) throws PermissionNotFoundException,
-             UnauthorizedException,
+    ) throws UnauthorizedException,
              InboundRecordNotFoundException,
              UnsupportedInboundRecordTransformationException,
-             ProvisioningTypeNotConfiguredException,
              SecretLoadingException {
         if (bearerKey != null && !bearerKey.isBlank()) {
             return ResponseEntity.ok(inboundRecordService.latestRecord(

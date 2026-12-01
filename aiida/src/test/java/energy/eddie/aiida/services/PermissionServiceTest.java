@@ -127,6 +127,7 @@ class PermissionServiceTest {
     void setUp() throws Exception {
         lenient().when(mockDataSourceService.dataSourceByIdOrThrow(any())).thenReturn(mockDataSource);
         lenient().when(mockPermission.userId()).thenReturn(userId);
+        lenient().when(mockAuthService.getCurrentUserId()).thenReturn(userId);
 
         service = new PermissionService(mockPermissionRepository,
                                         mockInboundPermissionRepository,
@@ -142,12 +143,11 @@ class PermissionServiceTest {
     }
 
     @Test
-    void givenNotExistingPermission_findById_throws() {
-        var notExistingId = UUID.fromString("12831e2c-a01c-41b8-9db6-3f51670df7a5");
+    void givenPermissionOfOtherUser_revokePermission_throwsPermissionNotFound() throws InvalidUserException {
+        when(mockAuthService.getCurrentUserId()).thenReturn(userId);
+        when(mockPermissionRepository.findByPermissionIdAndUserId(permissionId1, userId)).thenReturn(Optional.empty());
 
-        when(mockPermissionRepository.findById(notExistingId)).thenReturn(Optional.empty());
-
-        assertThrows(PermissionNotFoundException.class, () -> service.findById(notExistingId));
+        assertThrows(PermissionNotFoundException.class, () -> service.revokePermission(permissionId1));
     }
 
     @Test
@@ -568,7 +568,7 @@ class PermissionServiceTest {
     @Test
     void givenPermissionInInvalidState_revokePermission_throws() {
         // Given
-        when(mockPermissionRepository.findById(permissionId1)).thenReturn(Optional.of(mockPermission));
+        when(mockPermissionRepository.findByPermissionIdAndUserId(permissionId1, userId)).thenReturn(Optional.of(mockPermission));
         when(mockPermission.id()).thenReturn(permissionId1);
         when(mockPermission.status()).thenReturn(PermissionStatus.FULFILLED);
 
@@ -579,7 +579,7 @@ class PermissionServiceTest {
     @Test
     void givenValidPermission_revokePermission_updatesState_andRemovesScheduledRunnables() throws Exception {
         // Given
-        when(mockPermissionRepository.findById(permissionId1)).thenReturn(Optional.of(mockOutboundPermission));
+        when(mockPermissionRepository.findByPermissionIdAndUserId(permissionId1, userId)).thenReturn(Optional.of(mockOutboundPermission));
         when(mockOutboundPermission.status()).thenReturn(PermissionStatus.ACCEPTED);
         when(mockOutboundPermission.id()).thenReturn(permissionId1);
 
@@ -595,7 +595,7 @@ class PermissionServiceTest {
     @Test
     void givenValidInboundPermission_revokePermission_updatesState_andRemovesScheduledRunnables() throws Exception {
         // Given
-        when(mockPermissionRepository.findById(permissionId1)).thenReturn(Optional.of(mockInboundPermission));
+        when(mockPermissionRepository.findByPermissionIdAndUserId(permissionId1, userId)).thenReturn(Optional.of(mockInboundPermission));
         when(mockInboundPermission.status()).thenReturn(PermissionStatus.ACCEPTED);
         when(mockInboundPermission.dataSource()).thenReturn(mockInboundDataSource);
         when(mockInboundPermission.id()).thenReturn(permissionId1);
@@ -614,7 +614,7 @@ class PermissionServiceTest {
     @Test
     void givenOutboundPermissionUsingInboundDataSource_revokePermission_doesNotDeleteInboundDataSource() throws Exception {
         // Given
-        when(mockPermissionRepository.findById(permissionId1)).thenReturn(Optional.of(mockOutboundPermission));
+        when(mockPermissionRepository.findByPermissionIdAndUserId(permissionId1, userId)).thenReturn(Optional.of(mockOutboundPermission));
         when(mockOutboundPermission.status()).thenReturn(PermissionStatus.ACCEPTED);
         when(mockOutboundPermission.id()).thenReturn(permissionId1);
         lenient().when(mockOutboundPermission.dataSource()).thenReturn(mockInboundDataSource);
@@ -636,8 +636,8 @@ class PermissionServiceTest {
         when(mockOutboundPermission.status()).thenReturn(PermissionStatus.ACCEPTED);
         when(mockOutboundPermissionRepository.findByDataSourceIdAndStatus(dataSourceId, PermissionStatus.ACCEPTED))
                 .thenReturn(List.of(notRevocablePermission, mockOutboundPermission));
-        when(mockPermissionRepository.findById(permissionId2)).thenReturn(Optional.of(notRevocablePermission));
-        when(mockPermissionRepository.findById(permissionId1)).thenReturn(Optional.of(mockOutboundPermission));
+        when(mockPermissionRepository.findByPermissionIdAndUserId(permissionId2, userId)).thenReturn(Optional.of(notRevocablePermission));
+        when(mockPermissionRepository.findByPermissionIdAndUserId(permissionId1, userId)).thenReturn(Optional.of(mockOutboundPermission));
 
         // When
         service.revokePermissionsOfDataSource(dataSourceId);
@@ -657,7 +657,7 @@ class PermissionServiceTest {
         var blockingPermission2 = mock(OutboundPermission.class);
         when(blockingPermission2.id()).thenReturn(blockingPermissionId2);
 
-        when(mockPermissionRepository.findById(permissionId1)).thenReturn(Optional.of(mockInboundPermission));
+        when(mockPermissionRepository.findByPermissionIdAndUserId(permissionId1, userId)).thenReturn(Optional.of(mockInboundPermission));
         when(mockInboundPermission.id()).thenReturn(permissionId1);
         when(mockInboundPermission.status()).thenReturn(PermissionStatus.ACCEPTED);
         when(mockInboundPermission.dataSource()).thenReturn(mockInboundDataSource);
@@ -677,7 +677,7 @@ class PermissionServiceTest {
     @Test
     void givenInboundPermission_updateInboundMessageFormat_updatesPermission() throws Exception {
         // Given
-        when(mockInboundPermissionRepository.findById(permissionId1)).thenReturn(Optional.of(mockInboundPermission));
+        when(mockInboundPermissionRepository.findByPermissionIdAndUserId(permissionId1, userId)).thenReturn(Optional.of(mockInboundPermission));
 
         // When
         var updatedPermission = service.updateInboundMessageFormat(permissionId1, InboundMessageFormat.OPENADR_3_1);
@@ -689,7 +689,7 @@ class PermissionServiceTest {
 
     @Test
     void givenNoInboundPermission_updateInboundMessageFormat_throwsNotFound() {
-        when(mockInboundPermissionRepository.findById(permissionId1)).thenReturn(Optional.empty());
+        when(mockInboundPermissionRepository.findByPermissionIdAndUserId(permissionId1, userId)).thenReturn(Optional.empty());
 
         assertThrows(PermissionNotFoundException.class,
                      () -> service.updateInboundMessageFormat(permissionId1, InboundMessageFormat.OPENADR_3_1));
@@ -698,7 +698,7 @@ class PermissionServiceTest {
     @Test
     void givenDisplayName_updateDisplayName_updatesPermission() throws Exception {
         // Given
-        when(mockPermissionRepository.findById(permissionId1)).thenReturn(Optional.of(mockPermission));
+        when(mockPermissionRepository.findByPermissionIdAndUserId(permissionId1, userId)).thenReturn(Optional.of(mockPermission));
 
         // When
         var updatedPermission = service.updateDisplayName(permissionId1, "My smart meter");
