@@ -4,14 +4,15 @@
 package energy.eddie.aiida.dtos.provisioning;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import energy.eddie.aiida.models.datasource.mqtt.inbound.InboundProvisioningMqttConfig;
 
 /**
  * Connection details returned after MQTT provisioning is configured.
  *
- * @param host     MQTT broker host exposed to the provisioning client.
- * @param username MQTT username used for publishing.
- * @param password MQTT password used for publishing.
- * @param topic    Topic to which inbound records are published.
+ * @param host                         MQTT broker host exposed to the provisioning client.
+ * @param username                     MQTT username used for publishing.
+ * @param password                     MQTT password used for publishing.
+ * @param topic                        Topic to which inbound records are published.
  * @param semanticAcknowledgementTopic Topic to which the EMS publishes semantic acknowledgements.
  */
 public record MqttProvisioningConnectionDto(
@@ -35,7 +36,7 @@ public record MqttProvisioningConnectionDto(
              username,
              password,
              topic,
-             energy.eddie.aiida.models.datasource.mqtt.inbound.InboundProvisioningMqttConfig.semanticAcknowledgementTopicFor(
+             InboundProvisioningMqttConfig.semanticAcknowledgementTopicFor(
                      topic));
     }
 
