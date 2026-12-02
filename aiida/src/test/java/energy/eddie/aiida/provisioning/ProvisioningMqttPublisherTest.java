@@ -16,6 +16,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
 import java.nio.charset.StandardCharsets;
+import java.util.function.Consumer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.*;
@@ -29,6 +30,7 @@ class ProvisioningMqttPublisherTest {
     private static final String AIIDA_USERNAME = "aiida";
     private static final String AIIDA_PASSWORD = "aiida-password";
     private static final String TOPIC = "aiida/inbound/test";
+    private static final String ACKNOWLEDGEMENT_TOPIC = TOPIC + "/semantic-acknowledgement";
 
     private MqttConnection mqttConnection;
     private MqttAsyncClient client;
@@ -124,6 +126,29 @@ class ProvisioningMqttPublisherTest {
             publisher.connectComplete(false, INTERNAL_HOST);
 
             verify(client, never()).subscribe(anyString(), anyInt());
+        }
+    }
+
+    @Test
+    void semanticAcknowledgement_isReceivedOnDedicatedTopic() throws Exception {
+        @SuppressWarnings("unchecked")
+        var handler = (Consumer<byte[]>) mock(Consumer.class);
+        var payload = "{\"status\":\"ACCEPTED\"}".getBytes(StandardCharsets.UTF_8);
+
+        try (MockedStatic<MqttFactory> ignored = mqttFactoryReturningClient();
+             var publisher = new ProvisioningMqttPublisher(
+                     mqttConnection,
+                     TOPIC,
+                     ACKNOWLEDGEMENT_TOPIC,
+                     USERNAME,
+                     PASSWORD,
+                     handler
+             )) {
+            publisher.connectComplete(false, INTERNAL_HOST);
+            publisher.messageArrived(ACKNOWLEDGEMENT_TOPIC, new MqttMessage(payload));
+
+            verify(client).subscribe(ACKNOWLEDGEMENT_TOPIC, 1);
+            verify(handler).accept(payload);
         }
     }
 

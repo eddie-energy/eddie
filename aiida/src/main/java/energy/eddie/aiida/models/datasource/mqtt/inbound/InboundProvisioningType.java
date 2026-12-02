@@ -24,6 +24,14 @@ public enum InboundProvisioningType {
     /** Publishes records to an externally configured MQTT broker. */
     MQTT_CLIENT;
 
+    public boolean isRest() {
+        return this == REST_BEARER || this == REST_API_TOKEN;
+    }
+
+    public boolean isMqtt() {
+        return this == MQTT_SERVER || this == MQTT_CLIENT;
+    }
+
     public static class Identifiers {
         public static final String MQTT_CLIENT = "MQTT_CLIENT";
 

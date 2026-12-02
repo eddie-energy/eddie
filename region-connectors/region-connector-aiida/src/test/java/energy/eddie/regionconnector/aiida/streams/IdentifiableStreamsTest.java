@@ -4,6 +4,8 @@
 
 package energy.eddie.regionconnector.aiida.streams;
 
+import energy.eddie.api.agnostic.aiida.SemanticAcknowledgementDto;
+import energy.eddie.api.agnostic.aiida.SemanticAcknowledgementStatus;
 import energy.eddie.cim.agnostic.OpaqueEnvelope;
 import energy.eddie.cim.agnostic.RawDataMessage;
 import energy.eddie.cim.v1_12.ack.AcknowledgementEnvelope;
@@ -15,6 +17,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import reactor.core.publisher.Sinks;
 import reactor.test.StepVerifier;
+
+import java.util.UUID;
 
 @ExtendWith(MockitoExtension.class)
 class IdentifiableStreamsTest {
@@ -28,6 +32,7 @@ class IdentifiableStreamsTest {
     private Sinks.Many<energy.eddie.cim.v1_12.rtd.RTDEnvelope> rtdCimV112Sink;
     private Sinks.Many<RECMMOEEnvelope> minMaxSink;
     private Sinks.Many<AcknowledgementEnvelope> ackSink;
+    private Sinks.Many<SemanticAcknowledgementDto> semanticAckSink;
     private Sinks.Many<OpaqueEnvelope> opaqueSink;
     private Sinks.Many<RawDataMessage> rawSink;
     private IdentifiableStreams streams;
@@ -38,9 +43,16 @@ class IdentifiableStreamsTest {
         rtdCimV112Sink = Sinks.many().unicast().onBackpressureBuffer();
         minMaxSink = Sinks.many().unicast().onBackpressureBuffer();
         ackSink = Sinks.many().unicast().onBackpressureBuffer();
+        semanticAckSink = Sinks.many().unicast().onBackpressureBuffer();
         opaqueSink = Sinks.many().unicast().onBackpressureBuffer();
         rawSink = Sinks.many().unicast().onBackpressureBuffer();
-        streams = new IdentifiableStreams(rtdCimV104Sink, rtdCimV112Sink, minMaxSink, ackSink, opaqueSink, rawSink);
+        streams = new IdentifiableStreams(rtdCimV104Sink,
+                                          rtdCimV112Sink,
+                                          minMaxSink,
+                                          ackSink,
+                                          semanticAckSink,
+                                          opaqueSink,
+                                          rawSink);
     }
 
     @Test
@@ -99,6 +111,23 @@ class IdentifiableStreamsTest {
                         ackSink.tryEmitNext(two);
                     })
                     .expectNext(one, two)
+                    .thenCancel()
+                    .verify();
+    }
+
+    @Test
+    void semanticAcknowledgementFlux_forwardsEmittedResults() {
+        var acknowledgement = new SemanticAcknowledgementDto(
+                UUID.randomUUID(),
+                "document-1",
+                1,
+                SemanticAcknowledgementStatus.ACCEPTED,
+                null
+        );
+
+        StepVerifier.create(streams.semanticAcknowledgementFlux())
+                    .then(() -> semanticAckSink.tryEmitNext(acknowledgement))
+                    .expectNext(acknowledgement)
                     .thenCancel()
                     .verify();
     }

@@ -9,6 +9,8 @@ import energy.eddie.aiida.models.datasource.mqtt.inbound.InboundDataSource;
 import energy.eddie.aiida.models.record.InboundProcessingResult;
 import energy.eddie.aiida.models.record.InboundRecord;
 import energy.eddie.api.agnostic.aiida.AiidaSchema;
+import energy.eddie.api.agnostic.aiida.SemanticAcknowledgementDto;
+import energy.eddie.api.agnostic.aiida.SemanticAcknowledgementStatus;
 import energy.eddie.cim.v1_12.ack.AcknowledgementEnvelope;
 import org.eclipse.paho.mqttv5.client.IMqttAsyncClient;
 import org.junit.jupiter.api.Test;
@@ -27,6 +29,7 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class AcknowledgementPublisherTest {
+    private static final UUID PERMISSION_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
     private static final UUID DATA_SOURCE_ID = UUID.fromString("00000000-0000-0000-0000-000000000002");
 
     @Mock
@@ -101,6 +104,28 @@ class AcknowledgementPublisherTest {
 
         verify(formatter).convert(inboundRecord, processingResult);
         verify(mqttClient).publish(eq("ack/topic/acknowledgement-cim-v1-12"), aryEq(new byte[]{1, 2, 3}), eq(0), eq(false));
+    }
+
+    @Test
+    void publish_semanticAcknowledgement_usesDedicatedTopic() throws Exception {
+        var acknowledgement = new SemanticAcknowledgementDto(
+                PERMISSION_ID,
+                "document-1",
+                2,
+                SemanticAcknowledgementStatus.ACCEPTED,
+                null
+        );
+        when(dataSource.acknowledgementTopic()).thenReturn("ack/topic");
+        when(dataSource.id()).thenReturn(DATA_SOURCE_ID);
+        when(mqttClientRegistry.clientFor(DATA_SOURCE_ID)).thenReturn(Optional.of(mqttClient));
+        when(objectMapper.writeValueAsBytes(acknowledgement)).thenReturn(new byte[]{4, 5, 6});
+
+        publisher(List.of()).publishSemanticAcknowledgement(dataSource, acknowledgement);
+
+        verify(mqttClient).publish(eq("ack/topic/semantic-acknowledgement"),
+                                   aryEq(new byte[]{4, 5, 6}),
+                                   eq(0),
+                                   eq(false));
     }
 
     @Test
