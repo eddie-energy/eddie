@@ -5,14 +5,9 @@ package energy.eddie.aiida.services;
 
 import energy.eddie.aiida.aggregator.InboundAggregator;
 import energy.eddie.aiida.config.MqttConfiguration;
-import energy.eddie.aiida.dtos.provisioning.MqttClientProvisioningTypePatchDto;
-import energy.eddie.aiida.dtos.provisioning.MqttProvisioningConnectionDto;
-import energy.eddie.aiida.dtos.provisioning.ProvisioningTypePatchDto;
-import energy.eddie.aiida.dtos.provisioning.ProvisioningTypeSelectionPatchDto;
-import energy.eddie.aiida.dtos.provisioning.RestApiKeyDto;
+import energy.eddie.aiida.dtos.provisioning.*;
 import energy.eddie.aiida.errors.SecretStoringException;
 import energy.eddie.aiida.errors.auth.InvalidUserException;
-import energy.eddie.aiida.errors.auth.UnauthorizedException;
 import energy.eddie.aiida.errors.datasource.InvalidDataSourceTypeException;
 import energy.eddie.aiida.errors.inbound.ProvisioningConfigurationException;
 import energy.eddie.aiida.errors.inbound.ProvisioningTypeNotConfiguredException;
@@ -100,7 +95,8 @@ public class ProvisioningService {
             ProvisioningTypePatchDto patch
     ) throws PermissionNotFoundException,
              InvalidDataSourceTypeException,
-             ProvisioningConfigurationException {
+             ProvisioningConfigurationException,
+             InvalidUserException {
         var dataSource = inboundDataSource(permissionId);
 
         return switch (patch) {
@@ -116,7 +112,8 @@ public class ProvisioningService {
             throws PermissionNotFoundException,
                    InvalidDataSourceTypeException,
                    ProvisioningTypeNotConfiguredException,
-                   ProvisioningConfigurationException {
+                   ProvisioningConfigurationException,
+                   InvalidUserException {
         var dataSource = inboundDataSource(permissionId);
         var provisioningType = dataSource.inboundProvisioningType();
 
@@ -144,15 +141,8 @@ public class ProvisioningService {
                    InvalidDataSourceTypeException,
                    ProvisioningTypeNotConfiguredException,
                    InvalidUserException,
-                   UnauthorizedException,
                    SecretStoringException {
-        var permission = permissionRepository.findById(permissionId)
-                                             .orElseThrow(() -> new PermissionNotFoundException(permissionId));
-        authService.checkAuthorizationForPermission(permission);
-
-        if (!(permission.dataSource() instanceof InboundDataSource dataSource)) {
-            throw new InvalidDataSourceTypeException();
-        }
+        var dataSource = inboundDataSource(permissionId);
 
         var provisioningType = dataSource.inboundProvisioningType();
         if (provisioningType != InboundProvisioningType.REST_BEARER &&
@@ -330,8 +320,8 @@ public class ProvisioningService {
     }
 
     private InboundDataSource inboundDataSource(UUID permissionId)
-            throws PermissionNotFoundException, InvalidDataSourceTypeException {
-        var permission = permissionRepository.findById(permissionId)
+            throws PermissionNotFoundException, InvalidDataSourceTypeException, InvalidUserException {
+        var permission = permissionRepository.findByPermissionIdAndUserId(permissionId, authService.getCurrentUserId())
                                              .orElseThrow(() -> new PermissionNotFoundException(permissionId));
 
         if (permission.dataSource() instanceof InboundDataSource dataSource) {

@@ -8,7 +8,6 @@ import energy.eddie.aiida.dtos.provisioning.ProvisioningTypePatchDto;
 import energy.eddie.aiida.dtos.provisioning.RestApiKeyDto;
 import energy.eddie.aiida.errors.SecretStoringException;
 import energy.eddie.aiida.errors.auth.InvalidUserException;
-import energy.eddie.aiida.errors.auth.UnauthorizedException;
 import energy.eddie.aiida.errors.datasource.InvalidDataSourceTypeException;
 import energy.eddie.aiida.errors.inbound.ProvisioningConfigurationException;
 import energy.eddie.aiida.errors.inbound.ProvisioningTypeNotConfiguredException;
@@ -59,7 +58,8 @@ public class ProvisioningController {
             @Valid @RequestBody ProvisioningTypePatchDto provisioningTypePatchDto
     ) throws PermissionNotFoundException,
              InvalidDataSourceTypeException,
-             ProvisioningConfigurationException {
+             ProvisioningConfigurationException,
+             InvalidUserException {
         LOGGER.info("Fetching latest inbound permission record for permission with ID: {}", permissionId);
 
         var dto = provisioningService.changeProvisioningType(permissionId, provisioningTypePatchDto);
@@ -82,7 +82,8 @@ public class ProvisioningController {
     ) throws PermissionNotFoundException,
              InvalidDataSourceTypeException,
              ProvisioningTypeNotConfiguredException,
-             ProvisioningConfigurationException {
+             ProvisioningConfigurationException,
+             InvalidUserException {
         var connectionDetails = provisioningService.resetServerModePassword(permissionId);
         return ResponseEntity.ok(connectionDetails);
     }
@@ -92,8 +93,6 @@ public class ProvisioningController {
             @ApiResponse(responseCode = "200", description = "API key reset successfully",
                     content = @Content(schema = @Schema(implementation = RestApiKeyDto.class))),
             @ApiResponse(responseCode = "400", description = "Permission does not use an inbound data source",
-                    content = @Content),
-            @ApiResponse(responseCode = "401", description = "Current user does not own the permission",
                     content = @Content),
             @ApiResponse(responseCode = "404", description = "Permission not found", content = @Content),
             @ApiResponse(responseCode = "409", description = "REST provisioning is not active",
@@ -106,7 +105,6 @@ public class ProvisioningController {
              InvalidDataSourceTypeException,
              ProvisioningTypeNotConfiguredException,
              InvalidUserException,
-             UnauthorizedException,
              SecretStoringException {
         return ResponseEntity.ok(provisioningService.resetRestApiKey(permissionId));
     }

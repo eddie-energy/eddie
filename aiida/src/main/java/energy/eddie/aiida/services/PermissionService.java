@@ -7,7 +7,6 @@ import energy.eddie.aiida.dtos.permission.*;
 import energy.eddie.aiida.errors.SecretLoadingException;
 import energy.eddie.aiida.errors.SecretStoringException;
 import energy.eddie.aiida.errors.auth.InvalidUserException;
-import energy.eddie.aiida.errors.auth.UnauthorizedException;
 import energy.eddie.aiida.errors.datasource.DataSourceNotFoundException;
 import energy.eddie.aiida.errors.datasource.IncompatibleDataSourceException;
 import energy.eddie.aiida.errors.inbound.MissingMqttStreamingConfigException;
@@ -41,7 +40,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.*;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 import static energy.eddie.aiida.config.AiidaConfiguration.AIIDA_ZONE_ID;
 import static energy.eddie.aiida.models.permission.PermissionStatus.ACCEPTED;
@@ -96,18 +98,16 @@ public class PermissionService {
      *
      * @param permissionId The ID of the permission that should be revoked.
      * @return Updated permission object that has been persisted.
-     * @throws PermissionNotFoundException        In case no permission with the specified ID can be found.
+     * @throws PermissionNotFoundException        In case the current user has no permission with the specified ID.
      * @throws PermissionStateTransitionException In case the permission has a status that makes it not eligible for
      *                                            revocation.
-     * @throws UnauthorizedException              If the current user is not the owner of the Permission.
      */
     @Transactional
     public Permission revokePermission(
             UUID permissionId
-    ) throws PermissionNotFoundException, PermissionStateTransitionException, UnauthorizedException, InvalidUserException, InboundDataSourceInUseException {
-        var permission = findById(permissionId);
+    ) throws PermissionNotFoundException, PermissionStateTransitionException, InvalidUserException, InboundDataSourceInUseException {
+        var permission = permissionOfCurrentUser(permissionId);
         LOGGER.info("Got request to revoke permission with id '{}'.", permission.id());
-        authService.checkAuthorizationForPermission(permission);
 
         if (!permission.status().isAccepted()) {
             throw new PermissionStateTransitionException(permission.id().toString(),
@@ -154,9 +154,9 @@ public class PermissionService {
                 LOGGER.error(
                         "Permission {} associated with deleted data source cannot be revoked, because its inbound data source is still used by outbound permissions.",
                         permissionId);
-            } catch (UnauthorizedException | InvalidUserException e) {
+            } catch (InvalidUserException e) {
                 LOGGER.error(
-                        "Permission {} associated with deleted data source cannot be revoked, because the current user is not authorized to do so.",
+                        "Permission {} associated with deleted data source cannot be revoked, because there is no valid current user.",
                         permissionId);
             }
         }
@@ -268,15 +268,14 @@ public class PermissionService {
     public Permission updateInboundMessageFormat(
             UUID permissionId,
             @Nullable InboundMessageFormat inboundMessageFormat
-    ) throws PermissionNotFoundException, UnauthorizedException, InvalidUserException,
-             MissingInboundMessageFormatException {
+    ) throws PermissionNotFoundException, InvalidUserException, MissingInboundMessageFormatException {
         if (inboundMessageFormat == null) {
             throw new MissingInboundMessageFormatException();
         }
 
-        var permission = inboundPermissionRepository.findById(permissionId)
+        var permission = inboundPermissionRepository.findByPermissionIdAndUserId(permissionId,
+                                                                                 authService.getCurrentUserId())
                                                     .orElseThrow(() -> new PermissionNotFoundException(permissionId));
-        authService.checkAuthorizationForPermission(permission);
 
         var previousInboundMessageFormat = permission.inboundMessageFormat();
         permission.updateInboundMessageFormat(inboundMessageFormat);
@@ -321,20 +320,19 @@ public class PermissionService {
      * @param permissionId The ID of the permission that should be renamed.
      * @param displayName  The new display name for the permission.
      * @return The updated permission object.
-     * @throws UnauthorizedException        If the current user is not the owner of the Permission.
-     * @throws MissingDisplayNameException  If displayName is null or blank.
+     * @throws PermissionNotFoundException If the current user has no permission with the specified ID.
+     * @throws MissingDisplayNameException If displayName is null or blank.
      */
     @Transactional
     public Permission updateDisplayName(
             UUID permissionId,
             @Nullable String displayName
-    ) throws PermissionNotFoundException, UnauthorizedException, InvalidUserException, MissingDisplayNameException {
+    ) throws PermissionNotFoundException, InvalidUserException, MissingDisplayNameException {
         if (displayName == null || displayName.isBlank()) {
             throw new MissingDisplayNameException();
         }
 
-        var permission = findById(permissionId);
-        authService.checkAuthorizationForPermission(permission);
+        var permission = permissionOfCurrentUser(permissionId);
 
         permission.setDisplayName(displayName);
 
@@ -397,14 +395,11 @@ public class PermissionService {
     }
 
     /**
-     * Returns the permission with the specified ID.
-     *
-     * @param permissionId The unique ID of the permission to be returned.
-     * @return The permission object with the specified ID.
-     * @throws PermissionNotFoundException In case no permission with the specified ID can be found.
+     * Returns the permission with the specified ID if it belongs to the current user. A permission of another user is
+     * treated as not existing, so its existence is not revealed.
      */
-    public Permission findById(UUID permissionId) throws PermissionNotFoundException {
-        return permissionRepository.findById(permissionId)
+    private Permission permissionOfCurrentUser(UUID permissionId) throws PermissionNotFoundException, InvalidUserException {
+        return permissionRepository.findByPermissionIdAndUserId(permissionId, authService.getCurrentUserId())
                                    .orElseThrow(() -> new PermissionNotFoundException(permissionId));
     }
 
@@ -608,12 +603,8 @@ public class PermissionService {
     }
 
     private DataSource validateDataSourceSelection(Permission permission, UUID dataSourceId)
-            throws DataSourceNotFoundException, IncompatibleDataSourceException {
+            throws DataSourceNotFoundException, IncompatibleDataSourceException, InvalidUserException {
         var dataSource = dataSourceService.dataSourceByIdOrThrow(dataSourceId);
-
-        if (!Objects.equals(dataSource.userId(), permission.userId())) {
-            throw new DataSourceNotFoundException(dataSourceId);
-        }
 
         var requiredAsset = permission.dataNeed().asset();
         if (dataSource.asset() != requiredAsset) {

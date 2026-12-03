@@ -5,7 +5,6 @@ package energy.eddie.aiida.services.record;
 
 import energy.eddie.aiida.errors.SecretLoadingException;
 import energy.eddie.aiida.errors.auth.UnauthorizedException;
-import energy.eddie.aiida.errors.inbound.ProvisioningTypeNotConfiguredException;
 import energy.eddie.aiida.errors.permission.PermissionNotFoundException;
 import energy.eddie.aiida.errors.record.InboundRecordNotFoundException;
 import energy.eddie.aiida.errors.record.UnsupportedInboundRecordTransformationException;
@@ -35,13 +34,13 @@ import java.util.UUID;
 import static energy.eddie.aiida.models.permission.dataneed.LocalDataNeedTestData.inboundDataNeed;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class InboundRecordServiceTest {
     private static final UUID DATA_SOURCE_ID = UUID.fromString("00000000-0000-0000-0000-000000000000");
     private static final UUID PERMISSION_ID = UUID.fromString("00000000-0000-0000-0000-000000000002");
+    private static final UUID USER_ID = UUID.fromString("00000000-0000-0000-0000-000000000003");
     private static final String ACCESS_CODE = "test-access-code";
 
     @Mock
@@ -69,7 +68,7 @@ class InboundRecordServiceTest {
                                            PERMISSION_ID,
                                            "https://example.org",
                                            "token",
-                                           UUID.randomUUID(),
+                                           USER_ID,
                                            inboundDataNeed(),
                                            "connection-id",
                                            Instant.parse("2026-01-01T00:00:00Z"),
@@ -81,10 +80,9 @@ class InboundRecordServiceTest {
     @ParameterizedTest
     @EnumSource(value = InboundProvisioningType.class, names = {"REST_BEARER", "REST_API_TOKEN"})
     void testLatestRecord_returnsMappedRecordForRestProvisioning(InboundProvisioningType provisioningType)
-            throws UnauthorizedException, PermissionNotFoundException,
+            throws UnauthorizedException,
                    InboundRecordNotFoundException,
                    UnsupportedInboundRecordTransformationException,
-                   ProvisioningTypeNotConfiguredException,
                    SecretLoadingException {
         // Given
         var inboundRecord = inboundRecord();
@@ -111,6 +109,7 @@ class InboundRecordServiceTest {
     void testLatestRecord_withWrongAccessCode_throwsException() {
         // Given
         mockPermissionRepository();
+        when(dataSource.accessCode()).thenReturn(ACCESS_CODE);
 
         // When, Then
         assertThrows(UnauthorizedException.class,
@@ -120,12 +119,12 @@ class InboundRecordServiceTest {
     }
 
     @Test
-    void testLatestRecord_withMissingDataSource_throwsException() {
+    void testLatestRecord_withUnknownPermission_throwsUnauthorized() {
         // Given
         when(inboundPermissionRepository.findById(PERMISSION_ID)).thenReturn(Optional.empty());
 
         // When, Then
-        assertThrows(PermissionNotFoundException.class,
+        assertThrows(UnauthorizedException.class,
                      () -> inboundRecordService.latestRecord(PERMISSION_ID,
                                                              ACCESS_CODE,
                                                              InboundProvisioningType.REST_API_TOKEN));
@@ -135,11 +134,25 @@ class InboundRecordServiceTest {
     void testLatestRecord_withoutDataSource_throwsInboundRecordNotFound() {
         // Given
         permission.setDataSource(null);
-        mockPermissionRepository();
+        when(inboundPermissionRepository.findByPermissionIdAndUserId(PERMISSION_ID, USER_ID))
+                .thenReturn(Optional.of(permission));
 
         // When, Then
         assertThrows(InboundRecordNotFoundException.class,
-                     () -> inboundRecordService.latestRecord(PERMISSION_ID));
+                     () -> inboundRecordService.latestRecord(PERMISSION_ID, USER_ID));
+    }
+
+    @Test
+    void testLatestRecord_withPermissionOfOtherUser_throwsPermissionNotFound() {
+        // Given
+        var otherUserId = UUID.randomUUID();
+        when(inboundPermissionRepository.findByPermissionIdAndUserId(PERMISSION_ID, otherUserId))
+                .thenReturn(Optional.empty());
+
+        // When, Then
+        assertThrows(PermissionNotFoundException.class,
+                     () -> inboundRecordService.latestRecord(PERMISSION_ID, otherUserId));
+        verifyNoInteractions(inboundRecordRepository);
     }
 
     @Test
@@ -164,6 +177,19 @@ class InboundRecordServiceTest {
         );
     }
 
+    @Test
+    void testLatestRecord_withoutDataSource_throwsUnauthorized() {
+        // Given
+        permission.setDataSource(null);
+        mockPermissionRepository();
+
+        // When, Then
+        assertThrows(UnauthorizedException.class,
+                     () -> inboundRecordService.latestRecord(PERMISSION_ID,
+                                                             ACCESS_CODE,
+                                                             InboundProvisioningType.REST_API_TOKEN));
+    }
+
     private void mockDataSource() {
         when(dataSource.id()).thenReturn(DATA_SOURCE_ID);
         when(dataSource.accessCode()).thenReturn(ACCESS_CODE);
@@ -183,13 +209,13 @@ class InboundRecordServiceTest {
             value = InboundProvisioningType.class,
             names = {"REST_BEARER", "MQTT_CLIENT", "MQTT_SERVER"}
     )
-    void testLatestRecord_withWrongProvisioningType_throwsException(InboundProvisioningType provisioningType) {
+    void testLatestRecord_withWrongProvisioningType_throwsUnauthorized(InboundProvisioningType provisioningType) {
         // Given
         mockPermissionRepository();
         when(dataSource.inboundProvisioningType()).thenReturn(provisioningType);
 
         assertThrows(
-                ProvisioningTypeNotConfiguredException.class,
+                UnauthorizedException.class,
                 () -> inboundRecordService.latestRecord(PERMISSION_ID,
                                                         ACCESS_CODE,
                                                         InboundProvisioningType.REST_API_TOKEN)
