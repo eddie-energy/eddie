@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2024 The EDDIE Developers <eddie.developers@fh-hagenberg.at>
+// SPDX-FileCopyrightText: 2024-2026 The EDDIE Developers <eddie.developers@fh-hagenberg.at>
 // SPDX-License-Identifier: Apache-2.0
 
 package energy.eddie.regionconnector.shared.services.data.needs.calculation.strategies;
@@ -17,7 +17,7 @@ public interface EnergyDataTimeframeStrategy {
      * Can return null if the provided data need does not require an energy data timeframe.
      *
      * @param dataNeed          The data need is the basis for the timeframe calculation
-     * @param referenceDateTime The reference datetime has to be used to calculate the start and end date. Usually the created datetime of the {@link energy.eddie.api.agnostic.process.model.PermissionRequest}.
+     * @param referenceDateTime The reference datetime has to be used to calculate the start and end date. Usually the created datetime of the {@link energy.eddie.api.agnostic.process.model.PermissionRequest}, converted to the time zone of the region connector.
      * @return The timeframe of the energy data.
      * @throws UnsupportedDataNeedException if the strategy does not support the data need.
      */
