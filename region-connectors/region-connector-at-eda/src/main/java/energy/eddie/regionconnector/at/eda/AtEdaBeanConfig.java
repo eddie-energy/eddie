@@ -13,6 +13,7 @@ import energy.eddie.dataneeds.services.DataNeedsService;
 import energy.eddie.regionconnector.at.api.AtPermissionRequest;
 import energy.eddie.regionconnector.at.api.AtPermissionRequestRepository;
 import energy.eddie.regionconnector.at.eda.config.AtConfiguration;
+import energy.eddie.regionconnector.at.eda.config.MeterCodeMappingConfiguration;
 import energy.eddie.regionconnector.at.eda.data.needs.calculation.strategies.EdaDataTimeframeStrategy;
 import energy.eddie.regionconnector.at.eda.data.needs.calculation.strategies.EdaPermissionTimeframeStrategy;
 import energy.eddie.regionconnector.at.eda.permission.request.events.SimpleEvent;
@@ -52,7 +53,7 @@ import static energy.eddie.regionconnector.at.eda.EdaRegionConnectorMetadata.AT_
 import static energy.eddie.regionconnector.at.eda.EdaRegionConnectorMetadata.TRANSMISSION_CYCLE;
 
 @Configuration
-@EnableConfigurationProperties({AtConfiguration.class, PontonXPAdapterConfiguration.class})
+@EnableConfigurationProperties({AtConfiguration.class, MeterCodeMappingConfiguration.class, PontonXPAdapterConfiguration.class})
 public class AtEdaBeanConfig {
     @Bean
     public EdaAdapter edaAdapter(
