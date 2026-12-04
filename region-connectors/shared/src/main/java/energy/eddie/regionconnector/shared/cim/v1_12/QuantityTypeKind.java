@@ -3,7 +3,9 @@
 
 package energy.eddie.regionconnector.shared.cim.v1_12;
 
+import energy.eddie.cim.v1_12.StandardDirectionTypeList;
 import energy.eddie.cim.v1_12.StandardUnitOfMeasureTypeList;
+import energy.eddie.cim.v1_12.vhd.CommodityDirectionKind;
 import jakarta.annotation.Nullable;
 
 import java.math.BigDecimal;
@@ -97,27 +99,52 @@ public enum QuantityTypeKind {
         return conversion;
     }
 
+    public String sourceUnit() {
+        return conversion.sourceUnit(unit);
+    }
+
+    public boolean acceptsSourceUnit(@Nullable String sourceUnit) {
+        return sourceUnit().equals(sourceUnit);
+    }
+
     public BigDecimal toCimQuantity(BigDecimal sourceQuantity) {
         return conversion.apply(sourceQuantity);
     }
 
     public enum CommodityFlow {
-        CONSUMPTION("consumption"),
-        PRODUCTION("production");
+        CONSUMPTION("consumption", StandardDirectionTypeList.DOWN, CommodityDirectionKind.CONSUMPTION),
+        PRODUCTION("production", StandardDirectionTypeList.UP, CommodityDirectionKind.PRODUCTION);
 
         private final String value;
+        private final StandardDirectionTypeList flowDirection;
+        private final CommodityDirectionKind commodityDirectionKind;
 
-        CommodityFlow(String value) {
+        CommodityFlow(String value, StandardDirectionTypeList flowDirection, CommodityDirectionKind commodityDirectionKind) {
             this.value = value;
+            this.flowDirection = flowDirection;
+            this.commodityDirectionKind = commodityDirectionKind;
         }
 
         public String value() {
             return value;
         }
+
+        public StandardDirectionTypeList flowDirection() {
+            return flowDirection;
+        }
+
+        public CommodityDirectionKind commodityDirectionKind() {
+            return commodityDirectionKind;
+        }
     }
 
     public enum UnitConversion {
         NONE {
+            @Override
+            String sourceUnit(StandardUnitOfMeasureTypeList cimUnit) {
+                return cimUnit.value();
+            }
+
             @Override
             BigDecimal apply(BigDecimal quantity) {
                 return quantity;
@@ -125,10 +152,17 @@ public enum QuantityTypeKind {
         },
         VOLT_TO_KILOVOLT {
             @Override
+            String sourceUnit(StandardUnitOfMeasureTypeList cimUnit) {
+                return "V";
+            }
+
+            @Override
             BigDecimal apply(BigDecimal quantity) {
                 return quantity.movePointLeft(3);
             }
         };
+
+        abstract String sourceUnit(StandardUnitOfMeasureTypeList cimUnit);
 
         abstract BigDecimal apply(BigDecimal quantity);
     }

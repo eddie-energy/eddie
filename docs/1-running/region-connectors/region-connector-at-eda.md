@@ -112,17 +112,28 @@ region-connector.at.eda.meter-code-mapping:
   - { meter-code: "1-1:1.9.0 G.04", quantity-type-kind: Total_Active_Energy_Consumed_kWh }
 ```
 
-The same entry as properties or environment variables:
+When overriding with properties or environment variables, define the complete list in the same source, indices `0`
+to `9` with the default entries and index `10` with the new one:
 
 ```properties
+region-connector.at.eda.meter-code-mapping[0].meter-code=1-1:1.9.0 P.01
+region-connector.at.eda.meter-code-mapping[0].quantity-type-kind=Total_Active_Energy_Consumed_kWh
+# ... indices 1 to 9 with the other default entries ...
 region-connector.at.eda.meter-code-mapping[10].meter-code=1-1:1.9.0 G.04
 region-connector.at.eda.meter-code-mapping[10].quantity-type-kind=Total_Active_Energy_Consumed_kWh
 ```
 
 ```
+REGION_CONNECTOR_AT_EDA_METERCODEMAPPING_0_METERCODE=1-1:1.9.0 P.01
+REGION_CONNECTOR_AT_EDA_METERCODEMAPPING_0_QUANTITYTYPEKIND=Total_Active_Energy_Consumed_kWh
+# ... indices 1 to 9 with the other default entries ...
 REGION_CONNECTOR_AT_EDA_METERCODEMAPPING_10_METERCODE=1-1:1.9.0 G.04
 REGION_CONNECTOR_AT_EDA_METERCODEMAPPING_10_QUANTITYTYPEKIND=Total_Active_Energy_Consumed_kWh
 ```
+
+Only `QuantityTypeKind` members with a commodity flow, such as `Total_Active_Energy_Consumed_kWh` or
+`Instantaneous_Active_Power_Generation_kW`, can be mapped, because every EDA time series needs a flow direction.
+Members without one, such as voltage, current, power factor or frequency, fail startup.
 
 The region connector fails to start if the mapping is empty, contains a MeterCode twice, a blank MeterCode, a MeterCode
 with leading or trailing whitespace or longer than 25 characters, or an unknown `QuantityTypeKind`.

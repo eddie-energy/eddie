@@ -27,6 +27,7 @@ public record MeterCodeMappingConfiguration(@Valid @NotEmpty List<MeterCodeMappi
     public MeterCodeMappingConfiguration {
         meterCodeMapping = meterCodeMapping == null ? List.of() : List.copyOf(meterCodeMapping);
         rejectDuplicates(meterCodeMapping);
+        rejectQuantityTypeKindsWithoutCommodityFlow(meterCodeMapping);
     }
 
     public Optional<QuantityTypeKind> quantityTypeKindFor(@Nullable String meterCode) {
@@ -51,6 +52,18 @@ public record MeterCodeMappingConfiguration(@Valid @NotEmpty List<MeterCodeMappi
                 throw new IllegalArgumentException(
                         "Duplicate meter code '%s' in region-connector.at.eda.meter-code-mapping[%d] and [%d]"
                                 .formatted(meterCode, previous, i)
+                );
+            }
+        }
+    }
+
+    private static void rejectQuantityTypeKindsWithoutCommodityFlow(List<MeterCodeMapping> mappings) {
+        for (int i = 0; i < mappings.size(); i++) {
+            var kind = mappings.get(i).quantityTypeKind();
+            if (kind != null && kind.commodityFlowOccurence() == null) {
+                throw new IllegalArgumentException(
+                        "Quantity type kind %s in region-connector.at.eda.meter-code-mapping[%d] has no commodity flow and cannot describe an EDA time series"
+                                .formatted(kind, i)
                 );
             }
         }

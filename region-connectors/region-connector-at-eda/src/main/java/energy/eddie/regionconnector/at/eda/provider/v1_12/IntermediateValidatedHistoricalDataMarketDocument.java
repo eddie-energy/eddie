@@ -21,7 +21,7 @@ import javax.xml.datatype.DatatypeFactory;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
+import java.util.Objects;
 
 class IntermediateValidatedHistoricalDataMarketDocument {
     private static final Logger LOGGER = LoggerFactory.getLogger(IntermediateValidatedHistoricalDataMarketDocument.class);
@@ -65,40 +65,42 @@ class IntermediateValidatedHistoricalDataMarketDocument {
         var mappedSeries = new ArrayList<MappedSeries>();
         for (var energy : consumptionRecord.energy()) {
             for (var energyData : energy.energyData()) {
-                map(energyData).ifPresent(kind -> mappedSeries.add(new MappedSeries(energy, energyData, kind)));
+                switch (classify(energyData)) {
+                    case Mapped(var kind, var flow) -> mappedSeries.add(new MappedSeries(energy, energyData, kind, flow));
+                    case Excluded(var reason) -> logExclusion(energyData, reason);
+                }
             }
         }
         return mappedSeries;
     }
 
-    private Optional<QuantityTypeKind> map(EnergyData energyData) {
+    SeriesClassification classify(EnergyData energyData) {
         var meterCode = energyData.meterCode();
         if (meterCode == null || meterCode.isBlank()) {
-            return excluded(energyData, ExclusionReason.MISSING_METER_CODE);
+            return new Excluded(ExclusionReason.MISSING_METER_CODE);
         }
         var kind = meterCodeMapping.quantityTypeKindFor(meterCode);
         if (kind.isEmpty()) {
-            return excluded(energyData, ExclusionReason.UNMAPPED_METER_CODE);
+            return new Excluded(ExclusionReason.UNMAPPED_METER_CODE);
         }
         var quantityTypeKind = kind.get();
-        if (quantityTypeKind.conversion() != QuantityTypeKind.UnitConversion.NONE
-            || !quantityTypeKind.unit().value().equals(energyData.billingUnit())) {
-            return excluded(energyData, ExclusionReason.UNIT_MISMATCH);
+        if (!quantityTypeKind.acceptsSourceUnit(energyData.billingUnit())) {
+            return new Excluded(ExclusionReason.UNIT_MISMATCH);
         }
-        if (quantityTypeKind.commodityFlowOccurence() == null) {
-            return excluded(energyData, ExclusionReason.NO_COMMODITY_DIRECTION);
-        }
-        return kind;
+        var flow = Objects.requireNonNull(
+                quantityTypeKind.commodityFlowOccurence(),
+                () -> "Mapped quantity type kind " + quantityTypeKind + " has no commodity flow"
+        );
+        return new Mapped(quantityTypeKind, flow);
     }
 
-    private Optional<QuantityTypeKind> excluded(EnergyData energyData, ExclusionReason reason) {
+    private void logExclusion(EnergyData energyData, ExclusionReason reason) {
         LOGGER.atWarn()
               .addArgument(consumptionRecord::messageId)
               .addArgument(energyData::meterCode)
               .addArgument(energyData::billingUnit)
               .addArgument(reason)
               .log("Excluding time series of message {} with meter code {} and unit {} from CIM v1.12 VHD: {}");
-        return Optional.empty();
     }
 
     private VHDMarketDocument marketDocument(List<MappedSeries> mappedSeries) {
@@ -125,12 +127,14 @@ class IntermediateValidatedHistoricalDataMarketDocument {
     private List<TimeSeries> timeSeriesList(List<MappedSeries> mappedSeries) {
         var timeSeriesList = new ArrayList<TimeSeries>(mappedSeries.size());
         for (var series : mappedSeries) {
-            timeSeriesList.add(timeSeries(series.energy(), series.energyData(), series.kind()));
+            timeSeriesList.add(timeSeries(series));
         }
         return timeSeriesList;
     }
 
-    private TimeSeries timeSeries(Energy energy, EnergyData energyData, QuantityTypeKind kind) {
+    private TimeSeries timeSeries(MappedSeries series) {
+        var energy = series.energy();
+        var energyData = series.energyData();
         return new TimeSeries()
                 // This defines the evolution of the timeseries, since this is going to be the first document, it's always "1"
                 .withVersion("1")
@@ -140,7 +144,7 @@ class IntermediateValidatedHistoricalDataMarketDocument {
                                 .withValue(consumptionRecord.meteringPoint())
                                 .withCodingScheme(StandardCodingSchemeTypeList.AUSTRIA_NATIONAL_CODING_SCHEME.value())
                 )
-                .withEnergyMeasurementUnitName(kind.unit().value())
+                .withEnergyMeasurementUnitName(series.kind().unit().value())
                 .withEnergyQualityMeasurementUnitName(StandardUnitOfMeasureTypeList.ONE.value())
                 .withReasonCode(StandardReasonCodeTypeList.ERRORS_NOT_SPECIFICALLY_IDENTIFIED.value())
                 .withReasonText(energy.meteringReason())
@@ -149,11 +153,12 @@ class IntermediateValidatedHistoricalDataMarketDocument {
                                 .withCodingScheme(StandardCodingSchemeTypeList.AUSTRIA_NATIONAL_CODING_SCHEME.value())
                                 .withValue(energyData.meterCode())
                 )
-                .withFlowDirectionDirection(flowDirection(kind))
-                .withSeriesPeriods(seriesPeriod(energy, energyData, kind));
+                .withFlowDirectionDirection(series.flow().flowDirection().value())
+                .withSeriesPeriods(seriesPeriod(series));
     }
 
-    private SeriesPeriod seriesPeriod(Energy energy, EnergyData energyData, QuantityTypeKind kind) {
+    private SeriesPeriod seriesPeriod(MappedSeries series) {
+        var energy = series.energy();
         var granularity = energy.granularity();
         var duration = granularity == null ? Duration.ZERO : granularity.duration();
         var resolution = DatatypeFactory.newDefaultInstance().newDuration(duration.toMillis());
@@ -169,25 +174,14 @@ class IntermediateValidatedHistoricalDataMarketDocument {
                                 .withStart(interval.start())
                                 .withEnd(interval.end())
                 )
-                .withPoints(points(energyData, kind));
+                .withPoints(points(series));
     }
 
-    private static String flowDirection(QuantityTypeKind kind) {
-        var flow = kind.commodityFlowOccurence();
-        if (flow == null) {
-            throw new IllegalStateException("Quantity type kind " + kind + " has no commodity flow");
-        }
-        return switch (flow) {
-            case CONSUMPTION -> StandardDirectionTypeList.DOWN.value();
-            case PRODUCTION -> StandardDirectionTypeList.UP.value();
-        };
-    }
-
-    private List<Point> points(EnergyData energyData, QuantityTypeKind kind) {
-        var flow = kind.commodityFlowOccurence();
-        var commodityFlowOccurence = flow == null ? null : CommodityDirectionKind.fromValue(flow.value());
+    private List<Point> points(MappedSeries series) {
+        var kind = series.kind();
+        var commodityFlowOccurence = series.flow().commodityDirectionKind();
         List<Point> points = new ArrayList<>();
-        for (var point : EdaMeteringSeries.points(energyData, consumptionRecord.messageId())) {
+        for (var point : EdaMeteringSeries.points(series.energyData(), consumptionRecord.messageId())) {
             points.add(new Point()
                                .withPosition(point.position())
                                .withEnergyQuantityQuantity(kind.toCimQuantity(point.quantity()))
@@ -203,9 +197,14 @@ class IntermediateValidatedHistoricalDataMarketDocument {
     enum ExclusionReason {
         MISSING_METER_CODE,
         UNMAPPED_METER_CODE,
-        UNIT_MISMATCH,
-        NO_COMMODITY_DIRECTION
+        UNIT_MISMATCH
     }
 
-    private record MappedSeries(Energy energy, EnergyData energyData, QuantityTypeKind kind) {}
+    sealed interface SeriesClassification permits Mapped, Excluded {}
+
+    record Mapped(QuantityTypeKind kind, QuantityTypeKind.CommodityFlow flow) implements SeriesClassification {}
+
+    record Excluded(ExclusionReason reason) implements SeriesClassification {}
+
+    private record MappedSeries(Energy energy, EnergyData energyData, QuantityTypeKind kind, QuantityTypeKind.CommodityFlow flow) {}
 }
