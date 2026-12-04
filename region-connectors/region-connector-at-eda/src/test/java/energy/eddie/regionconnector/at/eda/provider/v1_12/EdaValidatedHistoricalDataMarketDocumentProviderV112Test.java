@@ -11,9 +11,12 @@ import energy.eddie.cim.v1_04.vhd.VHDEnvelope;
 import energy.eddie.cim.v1_12.vhd.Envelope;
 import energy.eddie.regionconnector.at.api.AtPermissionRequest;
 import energy.eddie.regionconnector.at.eda.SimplePermissionRequest;
+import energy.eddie.regionconnector.at.eda.config.MeterCodeMappingConfiguration;
+import energy.eddie.regionconnector.at.eda.config.MeterCodeMappingConfiguration.MeterCodeMapping;
 import energy.eddie.regionconnector.at.eda.dto.*;
 import energy.eddie.regionconnector.at.eda.provider.IdentifiableStreams;
 import energy.eddie.regionconnector.at.eda.provider.v1_04.EdaValidatedHistoricalDataMarketDocumentProvider;
+import energy.eddie.regionconnector.shared.cim.v1_12.QuantityTypeKind;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -59,7 +62,7 @@ class EdaValidatedHistoricalDataMarketDocumentProviderV112Test {
                                 end
                         )
                 ));
-        var provider = new EdaValidatedHistoricalDataMarketDocumentProviderV112(cimConfig, streams);
+        var provider = new EdaValidatedHistoricalDataMarketDocumentProviderV112(cimConfig, meterCodeMapping(), streams);
 
         // When
         var res = provider.getValidatedHistoricalDataMarketDocumentsStream();
@@ -79,7 +82,7 @@ class EdaValidatedHistoricalDataMarketDocumentProviderV112Test {
         ));
         when(streams.consumptionRecordStream()).thenReturn(Flux.just(consumptionRecord));
         var v104Provider = new EdaValidatedHistoricalDataMarketDocumentProvider(cimConfig, streams);
-        var v112Provider = new EdaValidatedHistoricalDataMarketDocumentProviderV112(cimConfig, streams);
+        var v112Provider = new EdaValidatedHistoricalDataMarketDocumentProviderV112(cimConfig, meterCodeMapping(), streams);
 
         // When
         List<VHDEnvelope> v104 = v104Provider.getValidatedHistoricalDataMarketDocumentsStream().collectList().block();
@@ -117,7 +120,7 @@ class EdaValidatedHistoricalDataMarketDocumentProviderV112Test {
         var v104 = new EdaValidatedHistoricalDataMarketDocumentProvider(cimConfig, streams)
                 .getValidatedHistoricalDataMarketDocumentsStream()
                 .blockFirst();
-        var v112 = new EdaValidatedHistoricalDataMarketDocumentProviderV112(cimConfig, streams)
+        var v112 = new EdaValidatedHistoricalDataMarketDocumentProviderV112(cimConfig, meterCodeMapping(), streams)
                 .getValidatedHistoricalDataMarketDocumentsStream()
                 .blockFirst();
 
@@ -126,6 +129,43 @@ class EdaValidatedHistoricalDataMarketDocumentProviderV112Test {
 
         // Then
         assertEquals(List.of(), res);
+    }
+
+    @Test
+    void getValidatedHistoricalDataMarketDocumentsStream_withOnlyUnmappedSeries_emitsNothing() {
+        // Given
+        var record = consumptionRecord(List.of(new SimplePermissionRequest("pid", "cid", "dnid")));
+        record.consumptionRecord()
+              .energy()
+              .getFirst()
+              .energyData()
+              .forEach(energyData -> ((SimpleEnergyData) energyData).setMeterCode("1-1:1.8.0 unmapped"));
+        when(streams.consumptionRecordStream()).thenReturn(Flux.just(record));
+        var provider = new EdaValidatedHistoricalDataMarketDocumentProviderV112(cimConfig, meterCodeMapping(), streams);
+
+        // When
+        var res = provider.getValidatedHistoricalDataMarketDocumentsStream();
+
+        // Then
+        StepVerifier.create(res)
+                    .verifyComplete();
+    }
+
+    static MeterCodeMappingConfiguration meterCodeMapping() {
+        var consumed = QuantityTypeKind.Total_Active_Energy_Consumed_kWh;
+        var produced = QuantityTypeKind.Total_Active_Energy_Produced_kWh;
+        return new MeterCodeMappingConfiguration(List.of(
+                new MeterCodeMapping("1-1:1.9.0 P.01", consumed),
+                new MeterCodeMapping("1-1:1.9.0 G.01", consumed),
+                new MeterCodeMapping("1-1:1.9.0 G.01T", consumed),
+                new MeterCodeMapping("1-1:2.9.0 P.01", produced),
+                new MeterCodeMapping("1-1:2.9.0 G.01", produced),
+                new MeterCodeMapping("1-1:2.9.0 G.01T", produced),
+                new MeterCodeMapping("1-1:2.9.0 G.02", produced),
+                new MeterCodeMapping("1-1:2.9.0 G.03", produced),
+                new MeterCodeMapping("1-1:2.9.0 G.03R", produced),
+                new MeterCodeMapping("1-1:2.9.0 P.01T", produced)
+        ));
     }
 
     static IdentifiableConsumptionRecord consumptionRecord(List<AtPermissionRequest> permissionRequests) {
@@ -158,7 +198,7 @@ class EdaValidatedHistoricalDataMarketDocumentProviderV112Test {
                                                         new EnergyPosition(BigDecimal.ONE, "L3")
                                                 ))
                                                 .setMeterCode("1-1:2.9.0 P.01")
-                                                .setBillingUnit("unknown-unit")
+                                                .setBillingUnit("KWH")
                                 ))
                                 .setMeterReadingStart(start.atStartOfDay(AT_ZONE_ID))
                                 .setMeterReadingEnd(endOfDay(end, AT_ZONE_ID))

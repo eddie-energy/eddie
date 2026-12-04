@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 The EDDIE Developers <eddie.developers@fh-hagenberg.at>
+# SPDX-License-Identifier: Apache-2.0
+
+region-connector.at.eda.meter-code-mapping:
+  - { meter-code: "1-1:1.9.0 P.01", quantity-type-kind: Total_Active_Energy_Consumed_kWh }
+  - { meter-code: "1-1:1.9.0 G.01", quantity-type-kind: Total_Active_Energy_Consumed_kWh }
+  - { meter-code: "1-1:1.9.0 G.01T", quantity-type-kind: Total_Active_Energy_Consumed_kWh }
+  - { meter-code: "1-1:2.9.0 P.01", quantity-type-kind: Total_Active_Energy_Produced_kWh }
+  - { meter-code: "1-1:2.9.0 G.01", quantity-type-kind: Total_Active_Energy_Produced_kWh }
+  - { meter-code: "1-1:2.9.0 G.01T", quantity-type-kind: Total_Active_Energy_Produced_kWh }
+  - { meter-code: "1-1:2.9.0 G.02", quantity-type-kind: Total_Active_Energy_Produced_kWh }
+  - { meter-code: "1-1:2.9.0 G.03", quantity-type-kind: Total_Active_Energy_Produced_kWh }
+  - { meter-code: "1-1:2.9.0 G.03R", quantity-type-kind: Total_Active_Energy_Produced_kWh }
+  - { meter-code: "1-1:2.9.0 P.01T", quantity-type-kind: Total_Active_Energy_Produced_kWh }
