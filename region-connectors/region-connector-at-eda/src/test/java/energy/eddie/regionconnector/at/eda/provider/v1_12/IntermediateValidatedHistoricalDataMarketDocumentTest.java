@@ -18,6 +18,7 @@ import energy.eddie.cim.v1_12.vhd.Point;
 import energy.eddie.cim.v1_12.vhd.TimeSeries;
 import energy.eddie.regionconnector.at.eda.SimplePermissionRequest;
 import energy.eddie.regionconnector.at.eda.dto.*;
+import energy.eddie.regionconnector.shared.cim.v1_12.QuantityTypeKind;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -36,18 +37,6 @@ import static energy.eddie.regionconnector.shared.utils.DateTimeUtils.endOfDay;
 import static org.junit.jupiter.api.Assertions.*;
 
 class IntermediateValidatedHistoricalDataMarketDocumentTest {
-    private static final List<String> SCOPED_METER_CODES = List.of(
-            "1-1:1.9.0 P.01",
-            "1-1:1.9.0 G.01",
-            "1-1:1.9.0 G.01T",
-            "1-1:2.9.0 P.01",
-            "1-1:2.9.0 G.01",
-            "1-1:2.9.0 G.01T",
-            "1-1:2.9.0 G.02",
-            "1-1:2.9.0 G.03",
-            "1-1:2.9.0 G.03R",
-            "1-1:2.9.0 P.01T"
-    );
     private final XmlMessageSerde serde = new XmlMessageSerde();
     private final PlainCommonInformationModelConfiguration cimConfig = new PlainCommonInformationModelConfiguration(
             CodingSchemeTypeList.AUSTRIA_NATIONAL_CODING_SCHEME,
@@ -122,8 +111,9 @@ class IntermediateValidatedHistoricalDataMarketDocumentTest {
     @Test
     void toVhd_withAllScopedMeterCodes_producesValidXml() throws SerializationException {
         // Given
-        var energyData = SCOPED_METER_CODES.stream()
-                                           .map(code -> energyData(code, "KWH", BigDecimal.ONE))
+        var energyData = meterCodeMapping().meterCodeMapping()
+                                           .stream()
+                                           .map(mapping -> energyData(mapping.meterCode(), "KWH", BigDecimal.ONE))
                                            .toArray(SimpleEnergyData[]::new);
         var doc = new IntermediateValidatedHistoricalDataMarketDocument(
                 cimConfig,
@@ -278,6 +268,56 @@ class IntermediateValidatedHistoricalDataMarketDocumentTest {
         );
     }
 
+    @ParameterizedTest
+    @CsvSource(nullValues = "null", value = {
+            "1-1:1.8.0 P.01,  KWH,  UNMAPPED_METER_CODE",
+            "1-1:2.9.0 G.01,  MWH,  UNIT_MISMATCH",
+            "1-1:2.9.0 G.01,  kWh,  UNIT_MISMATCH",
+            "1-1:2.9.0 G.01,  null, UNIT_MISMATCH",
+            "null,            KWH,  MISSING_METER_CODE",
+            "'',              KWH,  MISSING_METER_CODE",
+    })
+    void classify_unmappableSeries_returnsExclusionReason(
+            String meterCode,
+            String unit,
+            IntermediateValidatedHistoricalDataMarketDocument.ExclusionReason reason
+    ) {
+        // Given
+        var doc = new IntermediateValidatedHistoricalDataMarketDocument(
+                cimConfig,
+                meterCodeMapping(),
+                recordOf(energy(Granularity.PT15M))
+        );
+
+        // When
+        var res = doc.classify(energyData(meterCode, unit, BigDecimal.ONE));
+
+        // Then
+        assertEquals(new IntermediateValidatedHistoricalDataMarketDocument.Excluded(reason), res);
+    }
+
+    @Test
+    void classify_mappedSeries_returnsQuantityTypeKindAndFlow() {
+        // Given
+        var doc = new IntermediateValidatedHistoricalDataMarketDocument(
+                cimConfig,
+                meterCodeMapping(),
+                recordOf(energy(Granularity.PT15M))
+        );
+
+        // When
+        var res = doc.classify(energyData("1-1:2.9.0 G.03R", "KWH", BigDecimal.ONE));
+
+        // Then
+        assertEquals(
+                new IntermediateValidatedHistoricalDataMarketDocument.Mapped(
+                        QuantityTypeKind.Total_Active_Energy_Produced_kWh,
+                        QuantityTypeKind.CommodityFlow.PRODUCTION
+                ),
+                res
+        );
+    }
+
     @Test
     void toVhd_withOnlyUnmappableSeries_returnsNoEnvelope() {
         // Given
@@ -322,7 +362,7 @@ class IntermediateValidatedHistoricalDataMarketDocumentTest {
                 .setSenderMessageAddress("eda")
                 .setReceiverMessageAddress("eddie")
                 .setDocumentCreationDateTime(created)
-                .setEnergy(Arrays.<Energy>asList(energies))
+                .setEnergy(Arrays.asList(energies))
                 .setSchemaVersion("version")
                 .setProcessDate(created);
         return new IdentifiableConsumptionRecord(
@@ -338,7 +378,7 @@ class IntermediateValidatedHistoricalDataMarketDocumentTest {
         var end = LocalDate.of(2025, 1, 2);
         return new SimpleEnergy()
                 .setGranularity(granularity)
-                .setEnergyData(Arrays.<EnergyData>asList(energyData))
+                .setEnergyData(Arrays.asList(energyData))
                 .setMeterReadingStart(start.atStartOfDay(AT_ZONE_ID))
                 .setMeterReadingEnd(endOfDay(end, AT_ZONE_ID))
                 .setMeteringReason("reason");

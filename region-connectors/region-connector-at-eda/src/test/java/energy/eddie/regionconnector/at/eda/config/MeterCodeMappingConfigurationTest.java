@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.context.properties.bind.validation.BindValidationException;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.MapPropertySource;
@@ -71,7 +72,25 @@ class MeterCodeMappingConfigurationTest {
     void unknownQuantityTypeKind_failsStartup() {
         contextRunner
                 .withPropertyValues(PREFIX + "[0].quantity-type-kind=Total_Active_Energy_Generic")
-                .run(context -> assertThat(context).hasFailed());
+                .run(context -> {
+                    assertThat(context).hasFailed();
+                    assertThat(context.getStartupFailure())
+                            .rootCause()
+                            .hasMessageContaining("Total_Active_Energy_Generic");
+                });
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Instantaneous_Voltage_V", "Instantaneous_Current_A", "Instantaneous_PowerFactor", "Frequency_Hz"})
+    void quantityTypeKindWithoutCommodityFlow_failsStartup(String quantityTypeKind) {
+        contextRunner
+                .withPropertyValues(PREFIX + "[0].quantity-type-kind=" + quantityTypeKind)
+                .run(context -> {
+                    assertThat(context).hasFailed();
+                    assertThat(context.getStartupFailure())
+                            .rootCause()
+                            .hasMessageContaining("has no commodity flow");
+                });
     }
 
     @ParameterizedTest
@@ -86,14 +105,26 @@ class MeterCodeMappingConfigurationTest {
                                                            "meterCode",
                                                            Map.of(PREFIX + "[0].meter-code", meterCode)
                                                    )))
-                .run(context -> assertThat(context).hasFailed());
+                .run(context -> {
+                    assertThat(context).hasFailed();
+                    assertThat(context.getStartupFailure())
+                            .rootCause()
+                            .isInstanceOf(BindValidationException.class)
+                            .hasMessageContaining("meterCodeMapping[0].meterCode");
+                });
     }
 
     @Test
     void missingMapping_failsStartup() {
         new ApplicationContextRunner()
                 .withUserConfiguration(EnableConfig.class)
-                .run(context -> assertThat(context).hasFailed());
+                .run(context -> {
+                    assertThat(context).hasFailed();
+                    assertThat(context.getStartupFailure())
+                            .rootCause()
+                            .isInstanceOf(BindValidationException.class)
+                            .hasMessageContaining("meterCodeMapping");
+                });
     }
 
     @Configuration

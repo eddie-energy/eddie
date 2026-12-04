@@ -3,6 +3,7 @@
 
 package energy.eddie.regionconnector.shared.cim.v1_12;
 
+import energy.eddie.cim.v1_12.StandardDirectionTypeList;
 import energy.eddie.cim.v1_12.vhd.CommodityDirectionKind;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -83,9 +84,34 @@ class QuantityTypeKindTest {
     }
 
     @ParameterizedTest
-    @EnumSource(QuantityTypeKind.CommodityFlow.class)
-    void commodityFlow_isValidCimCommodityDirection(QuantityTypeKind.CommodityFlow flow) {
-        assertThat(CommodityDirectionKind.fromValue(flow.value()).value()).isEqualTo(flow.value());
+    @CsvSource({
+            "CONSUMPTION, DOWN, CONSUMPTION",
+            "PRODUCTION,  UP,   PRODUCTION",
+    })
+    void commodityFlow_mapsToCimDirections(
+            QuantityTypeKind.CommodityFlow flow,
+            StandardDirectionTypeList flowDirection,
+            CommodityDirectionKind commodityDirectionKind
+    ) {
+        assertThat(flow.flowDirection()).isEqualTo(flowDirection);
+        assertThat(flow.commodityDirectionKind()).isEqualTo(commodityDirectionKind);
+        assertThat(flow.commodityDirectionKind().value()).isEqualTo(flow.value());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = QuantityTypeKind.class, names = "Instantaneous_Voltage_V.*", mode = EnumSource.Mode.MATCH_ALL)
+    void voltageMember_acceptsVoltOnly(QuantityTypeKind kind) {
+        assertThat(kind.sourceUnit()).isEqualTo("V");
+        assertThat(kind.acceptsSourceUnit("V")).isTrue();
+        assertThat(kind.acceptsSourceUnit("KVT")).isFalse();
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = QuantityTypeKind.class, names = "Instantaneous_Voltage_V.*", mode = EnumSource.Mode.MATCH_NONE)
+    void nonVoltageMember_acceptsItsCimUnitOnly(QuantityTypeKind kind) {
+        assertThat(kind.acceptsSourceUnit(kind.unit().value())).isTrue();
+        assertThat(kind.acceptsSourceUnit("MWH")).isFalse();
+        assertThat(kind.acceptsSourceUnit(null)).isFalse();
     }
 
     @ParameterizedTest
