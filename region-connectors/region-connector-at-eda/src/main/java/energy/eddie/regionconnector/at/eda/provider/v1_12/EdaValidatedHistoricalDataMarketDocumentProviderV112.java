@@ -6,6 +6,7 @@ package energy.eddie.regionconnector.at.eda.provider.v1_12;
 import energy.eddie.api.agnostic.MessageStream;
 import energy.eddie.api.cim.config.CommonInformationModelConfiguration;
 import energy.eddie.cim.v1_12.vhd.Envelope;
+import energy.eddie.regionconnector.at.eda.config.MeterCodeMappingConfiguration;
 import energy.eddie.regionconnector.at.eda.dto.IdentifiableConsumptionRecord;
 import energy.eddie.regionconnector.at.eda.provider.IdentifiableStreams;
 import org.slf4j.Logger;
@@ -24,12 +25,18 @@ public class EdaValidatedHistoricalDataMarketDocumentProviderV112 {
     private static final Logger LOGGER = LoggerFactory.getLogger(EdaValidatedHistoricalDataMarketDocumentProviderV112.class);
     private final Flux<Envelope> flux;
     private final CommonInformationModelConfiguration cimConfig;
+    private final MeterCodeMappingConfiguration meterCodeMapping;
 
     public EdaValidatedHistoricalDataMarketDocumentProviderV112(
             @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection") CommonInformationModelConfiguration cimConfig,
+            MeterCodeMappingConfiguration meterCodeMapping,
             IdentifiableStreams streams
     ) {
         this.cimConfig = cimConfig;
+        this.meterCodeMapping = meterCodeMapping;
+        LOGGER.atInfo()
+              .addArgument(() -> meterCodeMapping.meterCodeMapping().size())
+              .log("Mapping {} EDA meter codes to quantity type kinds for CIM v1.12 VHD");
         this.flux = streams.consumptionRecordStream()
                            .flatMapIterable(this::toVhd);
     }
@@ -41,7 +48,7 @@ public class EdaValidatedHistoricalDataMarketDocumentProviderV112 {
 
     private Iterable<Envelope> toVhd(IdentifiableConsumptionRecord consumptionRecord) {
         try {
-            return new IntermediateValidatedHistoricalDataMarketDocument(cimConfig, consumptionRecord).toVhd();
+            return new IntermediateValidatedHistoricalDataMarketDocument(cimConfig, meterCodeMapping, consumptionRecord).toVhd();
         } catch (Exception e) {
             LOGGER.warn("Caught exception when mapping consumption record to CIM v1.12 VHD", e);
         }

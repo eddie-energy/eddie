@@ -75,6 +75,76 @@ and two minutes respectively.
 The connection count and watchdog values configure the connection watchdog for the PontonXP Messenger WebSocket
 connection.
 
+### Mapping EDA MeterCodes to CIM 1.12 quantity types
+
+For CIM 1.12 validated historical data, every EDA time series is described by a shared `QuantityTypeKind`.
+The region connector selects it by the complete MeterCode of the time series, including suffixes such as `G.01T`.
+The metering interval is not part of the lookup, so quarter-hourly and daily data with the same MeterCode get the same
+quantity type.
+EDDIE ships the following default mapping in its `application.yml`, which holds the MeterCode mappings of the region
+connectors:
+
+```yaml
+region-connector.at.eda.meter-code-mapping:
+  - { meter-code: "1-1:1.9.0 P.01", quantity-type-kind: Total_Active_Energy_Consumed_kWh }
+  - { meter-code: "1-1:1.9.0 G.01", quantity-type-kind: Total_Active_Energy_Consumed_kWh }
+  - { meter-code: "1-1:1.9.0 G.01T", quantity-type-kind: Total_Active_Energy_Consumed_kWh }
+  - { meter-code: "1-1:2.9.0 P.01", quantity-type-kind: Total_Active_Energy_Produced_kWh }
+  - { meter-code: "1-1:2.9.0 G.01", quantity-type-kind: Total_Active_Energy_Produced_kWh }
+  - { meter-code: "1-1:2.9.0 G.01T", quantity-type-kind: Total_Active_Energy_Produced_kWh }
+  - { meter-code: "1-1:2.9.0 G.02", quantity-type-kind: Total_Active_Energy_Produced_kWh }
+  - { meter-code: "1-1:2.9.0 G.03", quantity-type-kind: Total_Active_Energy_Produced_kWh }
+  - { meter-code: "1-1:2.9.0 G.03R", quantity-type-kind: Total_Active_Energy_Produced_kWh }
+  - { meter-code: "1-1:2.9.0 P.01T", quantity-type-kind: Total_Active_Energy_Produced_kWh }
+```
+
+Usually there is no need to change this mapping.
+To support an additional MeterCode before a new EDDIE release ships it, override
+`region-connector.at.eda.meter-code-mapping` in an external `application.yml` or `application.properties`, or through
+environment variables.
+Spring replaces the complete list, so repeat all default entries and append the new one, for example in an external
+`application.yml`:
+
+```yaml
+region-connector.at.eda.meter-code-mapping:
+  - { meter-code: "1-1:1.9.0 P.01", quantity-type-kind: Total_Active_Energy_Consumed_kWh }
+  # ... the other nine default entries ...
+  - { meter-code: "1-1:1.9.0 G.04", quantity-type-kind: Total_Active_Energy_Consumed_kWh }
+```
+
+When overriding with properties or environment variables, define the complete list in the same source, indices `0`
+to `9` with the default entries and index `10` with the new one:
+
+```properties
+region-connector.at.eda.meter-code-mapping[0].meter-code=1-1:1.9.0 P.01
+region-connector.at.eda.meter-code-mapping[0].quantity-type-kind=Total_Active_Energy_Consumed_kWh
+# ... indices 1 to 9 with the other default entries ...
+region-connector.at.eda.meter-code-mapping[10].meter-code=1-1:1.9.0 G.04
+region-connector.at.eda.meter-code-mapping[10].quantity-type-kind=Total_Active_Energy_Consumed_kWh
+```
+
+```
+REGION_CONNECTOR_AT_EDA_METERCODEMAPPING_0_METERCODE=1-1:1.9.0 P.01
+REGION_CONNECTOR_AT_EDA_METERCODEMAPPING_0_QUANTITYTYPEKIND=Total_Active_Energy_Consumed_kWh
+# ... indices 1 to 9 with the other default entries ...
+REGION_CONNECTOR_AT_EDA_METERCODEMAPPING_10_METERCODE=1-1:1.9.0 G.04
+REGION_CONNECTOR_AT_EDA_METERCODEMAPPING_10_QUANTITYTYPEKIND=Total_Active_Energy_Consumed_kWh
+```
+
+Only `QuantityTypeKind` members with a commodity flow, such as `Total_Active_Energy_Consumed_kWh` or
+`Instantaneous_Active_Power_Generation_kW`, can be mapped, because every EDA time series needs a flow direction.
+Members without one, such as voltage, current, power factor or frequency, fail startup.
+
+The region connector fails to start if the mapping is empty, contains a MeterCode twice, a blank MeterCode, a MeterCode
+with leading or trailing whitespace or longer than 25 characters, or an unknown `QuantityTypeKind`.
+At startup, it logs the number of mapped MeterCodes.
+
+A time series is left out of the CIM 1.12 document and a warning is logged if its MeterCode is missing or not mapped, or
+if its unit does not match the unit of the selected `QuantityTypeKind`.
+Quantities are never converted or relabelled in that case.
+If no time series of a consumption record can be mapped, no CIM 1.12 document is sent for it.
+CIM 0.82 and 1.04 documents are not affected by this mapping.
+
 ## Running the Region Connector via EDDIE
 
 If you are using EDDIE, the region connector should appear in the list of available
