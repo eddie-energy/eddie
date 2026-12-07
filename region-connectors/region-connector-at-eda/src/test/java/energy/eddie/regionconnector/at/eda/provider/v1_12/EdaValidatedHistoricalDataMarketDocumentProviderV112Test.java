@@ -134,13 +134,13 @@ class EdaValidatedHistoricalDataMarketDocumentProviderV112Test {
     @Test
     void getValidatedHistoricalDataMarketDocumentsStream_withOnlyUnmappedSeries_emitsNothing() {
         // Given
-        var record = consumptionRecord(List.of(new SimplePermissionRequest("pid", "cid", "dnid")));
-        record.consumptionRecord()
+        var unmappedRecord = consumptionRecord(List.of(new SimplePermissionRequest("pid", "cid", "dnid")));
+        unmappedRecord.consumptionRecord()
               .energy()
               .getFirst()
               .energyData()
               .forEach(energyData -> ((SimpleEnergyData) energyData).setMeterCode("1-1:1.8.0 unmapped"));
-        when(streams.consumptionRecordStream()).thenReturn(Flux.just(record));
+        when(streams.consumptionRecordStream()).thenReturn(Flux.just(unmappedRecord));
         var provider = new EdaValidatedHistoricalDataMarketDocumentProviderV112(cimConfig, meterCodeMapping(), streams);
 
         // When

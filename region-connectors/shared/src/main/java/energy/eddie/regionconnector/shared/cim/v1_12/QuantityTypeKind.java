@@ -18,42 +18,42 @@ import static energy.eddie.regionconnector.shared.cim.v1_12.QuantityTypeKind.Uni
 
 @SuppressWarnings("java:S115")
 public enum QuantityTypeKind {
-    Total_Active_Energy_Consumed_kWh("Active Energy", CONSUMPTION, "Total", KILOWATT_HOUR, NONE),
-    Total_Active_Energy_Produced_kWh("Active Energy", PRODUCTION, "Total", KILOWATT_HOUR, NONE),
-    Instantaneous_Active_Power_Consumption_kW("Active Power", CONSUMPTION, "Instantaneous", KILOWATT, NONE),
-    Instantaneous_Active_Power_Generation_kW("Active Power", PRODUCTION, "Instantaneous", KILOWATT, NONE),
-    Instantaneous_Voltage_V_in_phase_L1("Voltage", null, "Instantaneous L1", KILOVOLT, VOLT_TO_KILOVOLT),
-    Instantaneous_Voltage_V_in_phase_L2("Voltage", null, "Instantaneous L2", KILOVOLT, VOLT_TO_KILOVOLT),
-    Instantaneous_Voltage_V_in_phase_L3("Voltage", null, "Instantaneous L3", KILOVOLT, VOLT_TO_KILOVOLT),
-    Instantaneous_Current_A_in_phase_L1("Current", null, "Instantaneous L1", AMPERE, NONE),
-    Instantaneous_Current_A_in_phase_L2("Current", null, "Instantaneous L2", AMPERE, NONE),
-    Instantaneous_Current_A_in_phase_L3("Current", null, "Instantaneous L3", AMPERE, NONE),
-    Instantaneous_PowerFactor("Power Factor", null, "Instantaneous", ONE, NONE),
-    Total_Active_Energy_Consumed_kWh_in_phase_L1("Active Energy", CONSUMPTION, "Total L1", KILOWATT_HOUR, NONE),
-    Total_Active_Energy_Consumed_kWh_in_phase_L2("Active Energy", CONSUMPTION, "Total L2", KILOWATT_HOUR, NONE),
-    Total_Active_Energy_Consumed_kWh_in_phase_L3("Active Energy", CONSUMPTION, "Total L3", KILOWATT_HOUR, NONE),
-    Total_Active_Energy_Produced_kWh_in_phase_L1("Active Energy", PRODUCTION, "Total L1", KILOWATT_HOUR, NONE),
-    Total_Active_Energy_Produced_kWh_in_phase_L2("Active Energy", PRODUCTION, "Total L2", KILOWATT_HOUR, NONE),
-    Total_Active_Energy_Produced_kWh_in_phase_L3("Active Energy", PRODUCTION, "Total L3", KILOWATT_HOUR, NONE),
-    Instantaneous_Active_Power_Consumption_kW_in_phase_L1("Active Power", CONSUMPTION, "Instantaneous L1", KILOWATT, NONE),
-    Instantaneous_Active_Power_Consumption_kW_in_phase_L2("Active Power", CONSUMPTION, "Instantaneous L2", KILOWATT, NONE),
-    Instantaneous_Active_Power_Consumption_kW_in_phase_L3("Active Power", CONSUMPTION, "Instantaneous L3", KILOWATT, NONE),
-    Instantaneous_Reactive_Power_Consumption_kvar("Reactive Power", CONSUMPTION, "Instantaneous", KILOVOLT_AMPERE_REACTIVE, NONE),
-    Instantaneous_Reactive_Power_Consumption_kvar_in_phase_L1("Reactive Power", CONSUMPTION, "Instantaneous L1", KILOVOLT_AMPERE_REACTIVE, NONE),
-    Instantaneous_Reactive_Power_Consumption_kvar_in_phase_L2("Reactive Power", CONSUMPTION, "Instantaneous L2", KILOVOLT_AMPERE_REACTIVE, NONE),
-    Instantaneous_Reactive_Power_Consumption_kvar_in_phase_L3("Reactive Power", CONSUMPTION, "Instantaneous L3", KILOVOLT_AMPERE_REACTIVE, NONE),
-    Instantaneous_Reactive_Power_Generation_kvar("Reactive Power", PRODUCTION, "Instantaneous", KILOVOLT_AMPERE_REACTIVE, NONE),
-    Instantaneous_Voltage_V("Voltage", null, "Instantaneous", KILOVOLT, VOLT_TO_KILOVOLT),
-    Instantaneous_Current_A("Current", null, "Instantaneous", AMPERE, NONE),
-    Instantaneous_Current_A_in_phase_neutral("Current", null, "Instantaneous neutral", AMPERE, NONE),
-    Maximum_Current_A("Current", null, "Maximum", AMPERE, NONE),
-    Maximum_Current_A_in_phase_L1("Current", null, "Maximum L1", AMPERE, NONE),
-    Maximum_Current_A_in_phase_L2("Current", null, "Maximum L2", AMPERE, NONE),
-    Maximum_Current_A_in_phase_L3("Current", null, "Maximum L3", AMPERE, NONE),
-    Instantaneous_Power_Factor_in_phase_L1("Power Factor", null, "Instantaneous L1", ONE, NONE),
-    Instantaneous_Power_Factor_in_phase_L2("Power Factor", null, "Instantaneous L2", ONE, NONE),
-    Instantaneous_Power_Factor_in_phase_L3("Power Factor", null, "Instantaneous L3", ONE, NONE),
-    Frequency_Hz("Frequency", null, null, HERTZ, NONE);
+    Total_Active_Energy_Consumed_kWh(Labels.ACTIVE_ENERGY, CONSUMPTION, Labels.TOTAL, KILOWATT_HOUR, NONE),
+    Total_Active_Energy_Produced_kWh(Labels.ACTIVE_ENERGY, PRODUCTION, Labels.TOTAL, KILOWATT_HOUR, NONE),
+    Instantaneous_Active_Power_Consumption_kW(Labels.ACTIVE_POWER, CONSUMPTION, Labels.INSTANTANEOUS, KILOWATT, NONE),
+    Instantaneous_Active_Power_Generation_kW(Labels.ACTIVE_POWER, PRODUCTION, Labels.INSTANTANEOUS, KILOWATT, NONE),
+    Instantaneous_Voltage_V_in_phase_L1(Labels.VOLTAGE, null, Labels.INSTANTANEOUS_L1, KILOVOLT, VOLT_TO_KILOVOLT),
+    Instantaneous_Voltage_V_in_phase_L2(Labels.VOLTAGE, null, Labels.INSTANTANEOUS_L2, KILOVOLT, VOLT_TO_KILOVOLT),
+    Instantaneous_Voltage_V_in_phase_L3(Labels.VOLTAGE, null, Labels.INSTANTANEOUS_L3, KILOVOLT, VOLT_TO_KILOVOLT),
+    Instantaneous_Current_A_in_phase_L1(Labels.CURRENT, null, Labels.INSTANTANEOUS_L1, AMPERE, NONE),
+    Instantaneous_Current_A_in_phase_L2(Labels.CURRENT, null, Labels.INSTANTANEOUS_L2, AMPERE, NONE),
+    Instantaneous_Current_A_in_phase_L3(Labels.CURRENT, null, Labels.INSTANTANEOUS_L3, AMPERE, NONE),
+    Instantaneous_PowerFactor(Labels.POWER_FACTOR, null, Labels.INSTANTANEOUS, ONE, NONE),
+    Total_Active_Energy_Consumed_kWh_in_phase_L1(Labels.ACTIVE_ENERGY, CONSUMPTION, Labels.TOTAL_L1, KILOWATT_HOUR, NONE),
+    Total_Active_Energy_Consumed_kWh_in_phase_L2(Labels.ACTIVE_ENERGY, CONSUMPTION, Labels.TOTAL_L2, KILOWATT_HOUR, NONE),
+    Total_Active_Energy_Consumed_kWh_in_phase_L3(Labels.ACTIVE_ENERGY, CONSUMPTION, Labels.TOTAL_L3, KILOWATT_HOUR, NONE),
+    Total_Active_Energy_Produced_kWh_in_phase_L1(Labels.ACTIVE_ENERGY, PRODUCTION, Labels.TOTAL_L1, KILOWATT_HOUR, NONE),
+    Total_Active_Energy_Produced_kWh_in_phase_L2(Labels.ACTIVE_ENERGY, PRODUCTION, Labels.TOTAL_L2, KILOWATT_HOUR, NONE),
+    Total_Active_Energy_Produced_kWh_in_phase_L3(Labels.ACTIVE_ENERGY, PRODUCTION, Labels.TOTAL_L3, KILOWATT_HOUR, NONE),
+    Instantaneous_Active_Power_Consumption_kW_in_phase_L1(Labels.ACTIVE_POWER, CONSUMPTION, Labels.INSTANTANEOUS_L1, KILOWATT, NONE),
+    Instantaneous_Active_Power_Consumption_kW_in_phase_L2(Labels.ACTIVE_POWER, CONSUMPTION, Labels.INSTANTANEOUS_L2, KILOWATT, NONE),
+    Instantaneous_Active_Power_Consumption_kW_in_phase_L3(Labels.ACTIVE_POWER, CONSUMPTION, Labels.INSTANTANEOUS_L3, KILOWATT, NONE),
+    Instantaneous_Reactive_Power_Consumption_kvar(Labels.REACTIVE_POWER, CONSUMPTION, Labels.INSTANTANEOUS, KILOVOLT_AMPERE_REACTIVE, NONE),
+    Instantaneous_Reactive_Power_Consumption_kvar_in_phase_L1(Labels.REACTIVE_POWER, CONSUMPTION, Labels.INSTANTANEOUS_L1, KILOVOLT_AMPERE_REACTIVE, NONE),
+    Instantaneous_Reactive_Power_Consumption_kvar_in_phase_L2(Labels.REACTIVE_POWER, CONSUMPTION, Labels.INSTANTANEOUS_L2, KILOVOLT_AMPERE_REACTIVE, NONE),
+    Instantaneous_Reactive_Power_Consumption_kvar_in_phase_L3(Labels.REACTIVE_POWER, CONSUMPTION, Labels.INSTANTANEOUS_L3, KILOVOLT_AMPERE_REACTIVE, NONE),
+    Instantaneous_Reactive_Power_Generation_kvar(Labels.REACTIVE_POWER, PRODUCTION, Labels.INSTANTANEOUS, KILOVOLT_AMPERE_REACTIVE, NONE),
+    Instantaneous_Voltage_V(Labels.VOLTAGE, null, Labels.INSTANTANEOUS, KILOVOLT, VOLT_TO_KILOVOLT),
+    Instantaneous_Current_A(Labels.CURRENT, null, Labels.INSTANTANEOUS, AMPERE, NONE),
+    Instantaneous_Current_A_in_phase_neutral(Labels.CURRENT, null, Labels.INSTANTANEOUS_NEUTRAL, AMPERE, NONE),
+    Maximum_Current_A(Labels.CURRENT, null, Labels.MAXIMUM, AMPERE, NONE),
+    Maximum_Current_A_in_phase_L1(Labels.CURRENT, null, Labels.MAXIMUM_L1, AMPERE, NONE),
+    Maximum_Current_A_in_phase_L2(Labels.CURRENT, null, Labels.MAXIMUM_L2, AMPERE, NONE),
+    Maximum_Current_A_in_phase_L3(Labels.CURRENT, null, Labels.MAXIMUM_L3, AMPERE, NONE),
+    Instantaneous_Power_Factor_in_phase_L1(Labels.POWER_FACTOR, null, Labels.INSTANTANEOUS_L1, ONE, NONE),
+    Instantaneous_Power_Factor_in_phase_L2(Labels.POWER_FACTOR, null, Labels.INSTANTANEOUS_L2, ONE, NONE),
+    Instantaneous_Power_Factor_in_phase_L3(Labels.POWER_FACTOR, null, Labels.INSTANTANEOUS_L3, ONE, NONE),
+    Frequency_Hz(Labels.FREQUENCY, null, null, HERTZ, NONE);
 
     private final String quantityType;
     @Nullable
@@ -165,5 +165,31 @@ public enum QuantityTypeKind {
         abstract String sourceUnit(StandardUnitOfMeasureTypeList cimUnit);
 
         abstract BigDecimal apply(BigDecimal quantity);
+    }
+
+    private static final class Labels {
+        static final String ACTIVE_ENERGY = "Active Energy";
+        static final String ACTIVE_POWER = "Active Power";
+        static final String REACTIVE_POWER = "Reactive Power";
+        static final String VOLTAGE = "Voltage";
+        static final String CURRENT = "Current";
+        static final String POWER_FACTOR = "Power Factor";
+        static final String FREQUENCY = "Frequency";
+        static final String TOTAL = "Total";
+        static final String TOTAL_L1 = "Total L1";
+        static final String TOTAL_L2 = "Total L2";
+        static final String TOTAL_L3 = "Total L3";
+        static final String INSTANTANEOUS = "Instantaneous";
+        static final String INSTANTANEOUS_L1 = "Instantaneous L1";
+        static final String INSTANTANEOUS_L2 = "Instantaneous L2";
+        static final String INSTANTANEOUS_L3 = "Instantaneous L3";
+        static final String INSTANTANEOUS_NEUTRAL = "Instantaneous neutral";
+        static final String MAXIMUM = "Maximum";
+        static final String MAXIMUM_L1 = "Maximum L1";
+        static final String MAXIMUM_L2 = "Maximum L2";
+        static final String MAXIMUM_L3 = "Maximum L3";
+
+        private Labels() {
+        }
     }
 }
