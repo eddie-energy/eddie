@@ -20,7 +20,10 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Configuration
 @EnableWebSecurity
@@ -33,10 +36,20 @@ public class CoreSecurityConfig {
     @Bean
     public SecurityFilterChain coreSecurityFilterChain(
             HttpSecurity http,
-            CorsConfigurationSource corsConfigurationSource
+            CorsConfigurationSource corsConfigurationSource,
+            @Value("${eddie.csrf.trusted-origins:}") String trustedOrigins
     ) {
+        var origins = Arrays.stream(trustedOrigins.split(","))
+                                    .map(String::trim)
+                                    .filter(origin -> !origin.isEmpty())
+                                    .collect(Collectors.toUnmodifiableSet());
         http.securityMatcher("/lib/**")
             .authorizeHttpRequests(requests -> requests.anyRequest().permitAll())
+            .csrf(csrf -> csrf.ignoringRequestMatchers(request -> {
+                var originHeaders = Collections.list(request.getHeaders("Origin"));
+                var hasSingleTrustedOrigin = originHeaders.size() == 1 && origins.contains(originHeaders.getFirst());
+                return hasSingleTrustedOrigin;
+            }))
             .cors(cors -> cors.configurationSource(corsConfigurationSource));
 
         return http.build();

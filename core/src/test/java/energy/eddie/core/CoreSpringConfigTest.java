@@ -19,13 +19,21 @@ import org.springframework.context.annotation.FilterType;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SuppressWarnings("unused")
 class CoreSpringConfigTest {
+    @RestController
+    static class CsrfTestController {
+        @PostMapping("/lib/csrf-test")
+        void post() { }
+    }
     // Need to use nested classes to be able to pass different properties, didn't work with WebApplicationContextRunner
     @Nested
     @WebMvcTest(
@@ -55,8 +63,8 @@ class CoreSpringConfigTest {
 
     @Nested
     @WebMvcTest(
-            properties = {"eddie.cors.allowed-origins=https://example.com", "eddie.jwt.hmac.secret=mPZzVhT7SJqg9jxuJKdtddswKYt7U1sn49di0eMoFnc=", "eddie.permission.request.timeout.duration=24"},
-            controllers = PermissionFacadeController.class,
+            properties = {"eddie.cors.allowed-origins=*", "eddie.csrf.trusted-origins=https://example.com, https://other.example.com:8443", "eddie.jwt.hmac.secret=mPZzVhT7SJqg9jxuJKdtddswKYt7U1sn49di0eMoFnc=", "eddie.permission.request.timeout.duration=24"},
+            controllers = {PermissionFacadeController.class, CsrfTestController.class},
             excludeFilters = @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = JwtIssuerFilter.class)
     )
     @Import(CoreSecurityConfig.class)
@@ -80,9 +88,23 @@ class CoreSpringConfigTest {
         }
 
         @Test
-        void givenCorsMappingProperty_withWrongOriginHeader_returnsForbidden() throws Exception {
+        void givenWildcardCorsMapping_allowsOtherOrigins() throws Exception {
             mockMvc.perform(get("/api/region-connectors-metadata").header("Origin",
                                                                           "https://some-other-not-permitted-domain.com"))
+                   .andExpect(status().isOk());
+        }
+
+        @Test
+        void csrfExemptionRequiresAnExactTrustedOrigin() throws Exception {
+            mockMvc.perform(post("/lib/csrf-test").header("Origin", "https://example.com"))
+                   .andExpect(status().isOk());
+            mockMvc.perform(post("/lib/csrf-test").header("Origin", "https://other.example.com:8443"))
+                   .andExpect(status().isOk());
+            mockMvc.perform(post("/lib/csrf-test").header("Origin", "https://example.com.evil.test"))
+                   .andExpect(status().isForbidden());
+            mockMvc.perform(post("/lib/csrf-test").header("Origin", "https://example.com:8443"))
+                   .andExpect(status().isForbidden());
+            mockMvc.perform(post("/lib/csrf-test"))
                    .andExpect(status().isForbidden());
         }
 
