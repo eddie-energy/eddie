@@ -18,8 +18,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.time.ZoneOffset;
-import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -44,7 +42,7 @@ class SimulationConstraintsTest {
                         ),
                         new ValidatedHistoricalDataStep(
                                 new SimulatedValidatedHistoricalData("mid",
-                                                                     Optional.of(ZonedDateTime.now(ZoneOffset.UTC)),
+                                                                     Optional.of(TestSimulationContext.energyTimeframeStart(ctx)),
                                                                      Granularity.PT15M.duration(),
                                                                      List.of(
                                                                              new Measurement(10.0,

@@ -38,7 +38,7 @@ class ValidatedHistoricalDataStepConstraintTest {
     void testConstraint_nonMatchingCalculationResult_returnsOk() {
         var ctx = ctx(new DataNeedNotSupportedResult("test"));
         var constraint = new ValidatedHistoricalDataStepConstraint(ctx);
-        var step = step(ZonedDateTime.now(ZoneOffset.UTC));
+        var step = step(TestSimulationContext.energyTimeframeStart(DEFAULT_CTX));
 
         var res = constraint.violatesConstraint(step);
 
@@ -87,7 +87,7 @@ class ValidatedHistoricalDataStepConstraintTest {
     @Test
     void testConstraint_validStep_returnsOk() {
         var constraint = new ValidatedHistoricalDataStepConstraint(DEFAULT_CTX);
-        var step = step(ZonedDateTime.now(ZoneOffset.UTC));
+        var step = step(TestSimulationContext.energyTimeframeStart(DEFAULT_CTX));
 
         var res = constraint.violatesConstraint(step);
 

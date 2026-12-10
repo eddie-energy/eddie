@@ -29,10 +29,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 
-import java.time.Period;
-import java.time.ZoneId;
-import java.time.ZoneOffset;
-import java.time.ZonedDateTime;
+import java.time.*;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -193,6 +190,45 @@ class DataNeedCalculationServiceImplTest {
         // Then
         var result = assertInstanceOf(ValidatedHistoricalDataDataNeedResult.class, res);
         assertEquals(List.of(Granularity.PT15M, Granularity.P1D), result.granularities());
+    }
+
+    @Test
+    void testCalculate_withReferenceInOtherTimeZone_calculatesDatesInRegionConnectorTimeZone() {
+        // Given
+        var viennaMetadata = new RegionConnectorMetadataImpl(
+                "id",
+                "AT",
+                1,
+                Period.ofDays(-10),
+                Period.ofDays(10),
+                List.of(Granularity.PT15M, Granularity.P1D),
+                List.of(ValidatedHistoricalDataDataNeed.class),
+                ZoneId.of("Europe/Vienna"),
+                List.of(EnergyType.ELECTRICITY));
+        var value = new ValidatedHistoricalDataDataNeed(
+                new RelativeDuration(Period.ofDays(-1), Period.ofDays(-1), null),
+                EnergyType.ELECTRICITY,
+                Granularity.PT15M,
+                Granularity.P1D
+        );
+        var calculationService = new DataNeedCalculationServiceImpl(
+                dataNeedsService,
+                viennaMetadata,
+                () -> List.of(new ValidatedHistoricalDataDataNeedRule(
+                        EnergyType.ELECTRICITY,
+                        List.of(Granularity.PT15M, Granularity.P1D)
+                ))
+        );
+        // 2026-01-16T00:30 in Vienna, but still 2026-01-15 in UTC
+        var reference = ZonedDateTime.of(2026, 1, 15, 23, 30, 0, 0, ZoneOffset.UTC);
+
+        // When
+        var res = calculationService.calculate(value, reference);
+
+        // Then
+        var result = assertInstanceOf(ValidatedHistoricalDataDataNeedResult.class, res);
+        var yesterdayInVienna = LocalDate.of(2026, 1, 15);
+        assertEquals(new Timeframe(yesterdayInVienna, yesterdayInVienna), result.energyTimeframe());
     }
 
     @Test

@@ -38,6 +38,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -95,7 +96,7 @@ class CMRejectHandlerTest {
         var cmRequestStatus = cmRequestStatus(ResponseCode.KnownResponseCodes.REQUESTED_DATA_NOT_DELIVERABLE);
         var now = LocalDate.now(ZoneOffset.UTC);
         var timeframe = new Timeframe(now, now);
-        when(dataNeedCalculationService.calculate("dnid"))
+        when(dataNeedCalculationService.calculate(eq("dnid"), any()))
                 .thenReturn(new ValidatedHistoricalDataDataNeedResult(List.of(Granularity.PT15M, Granularity.P1D),
                                                                       timeframe,
                                                                       timeframe,
@@ -118,7 +119,7 @@ class CMRejectHandlerTest {
         CMRequestStatus cmRequestStatus = cmRequestStatus(ResponseCode.KnownResponseCodes.REQUESTED_DATA_NOT_DELIVERABLE);
         var now = LocalDate.now(ZoneOffset.UTC);
         var timeframe = new Timeframe(now, now);
-        when(dataNeedCalculationService.calculate("dnid"))
+        when(dataNeedCalculationService.calculate(eq("dnid"), any()))
                 .thenReturn(new ValidatedHistoricalDataDataNeedResult(List.of(Granularity.PT15M),
                                                                       timeframe,
                                                                       timeframe,

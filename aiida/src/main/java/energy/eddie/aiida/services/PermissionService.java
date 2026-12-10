@@ -553,7 +553,7 @@ public class PermissionService {
 
     private void validatePermissionStartInTheFuture(FetchedDetails fetched) throws PermissionStartInThePastException {
         var start = fetched.startTime().atZone(AIIDA_ZONE_ID);
-        var today = LocalDate.now(AIIDA_ZONE_ID).atStartOfDay(AIIDA_ZONE_ID);
+        var today = LocalDate.now(clock).atStartOfDay(AIIDA_ZONE_ID);
         if (start.isBefore(today)) {
             var exception = new PermissionStartInThePastException(fetched.permissionId(), start);
             denotePermissionAsUnfulfillable(fetched.target(), fetched.permissionId(), exception.getMessage());
