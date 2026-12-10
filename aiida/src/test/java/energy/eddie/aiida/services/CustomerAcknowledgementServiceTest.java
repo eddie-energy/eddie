@@ -3,7 +3,9 @@
 
 package energy.eddie.aiida.services;
 
-import energy.eddie.aiida.errors.acknowledgement.InvalidSemanticAcknowledgementException;
+import energy.eddie.aiida.dtos.acknowledgement.CustomerAcknowledgementDto;
+import energy.eddie.aiida.dtos.acknowledgement.CustomerAcknowledgementStatus;
+import energy.eddie.aiida.errors.acknowledgement.InvalidCustomerAcknowledgementException;
 import energy.eddie.aiida.models.datasource.mqtt.inbound.InboundDataSource;
 import energy.eddie.aiida.models.datasource.mqtt.inbound.InboundProvisioningType;
 import energy.eddie.aiida.models.permission.InboundPermission;
@@ -11,8 +13,6 @@ import energy.eddie.aiida.models.permission.dataneed.InboundAiidaLocalDataNeed;
 import energy.eddie.aiida.repositories.PermissionRepository;
 import energy.eddie.aiida.services.inbound.AcknowledgementPublisher;
 import energy.eddie.aiida.services.secrets.SecretsService;
-import energy.eddie.api.agnostic.aiida.SemanticAcknowledgementDto;
-import energy.eddie.api.agnostic.aiida.SemanticAcknowledgementStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-class SemanticAcknowledgementServiceTest {
+class CustomerAcknowledgementServiceTest {
     private static final UUID PERMISSION_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
     private static final String ACCESS_CODE = "access-code";
     @Mock
@@ -42,11 +42,11 @@ class SemanticAcknowledgementServiceTest {
     @Mock
     private InboundDataSource dataSource;
 
-    private SemanticAcknowledgementService service;
+    private CustomerAcknowledgementService service;
 
     @BeforeEach
     void setUp() {
-        service = new SemanticAcknowledgementService(
+        service = new CustomerAcknowledgementService(
                 permissionRepository,
                 secretsService,
                 acknowledgementPublisher
@@ -58,11 +58,11 @@ class SemanticAcknowledgementServiceTest {
         arrangePermission(true, InboundProvisioningType.REST_BEARER);
         when(dataSource.accessCode()).thenReturn("secret-alias");
         when(secretsService.loadSecret("secret-alias")).thenReturn(ACCESS_CODE);
-        var dto = acknowledgement(SemanticAcknowledgementStatus.ACCEPTED);
+        var dto = acknowledgement(CustomerAcknowledgementStatus.ACCEPTED);
 
         service.acknowledgeFromRest(PERMISSION_ID, ACCESS_CODE, InboundProvisioningType.REST_BEARER, dto);
 
-        verify(acknowledgementPublisher).publishSemanticAcknowledgement(dataSource, dto);
+        verify(acknowledgementPublisher).publishCustomerAcknowledgement(dataSource, dto);
     }
 
     @Test
@@ -70,9 +70,9 @@ class SemanticAcknowledgementServiceTest {
         arrangePermission(false, InboundProvisioningType.MQTT_SERVER);
 
         assertThrows(
-                InvalidSemanticAcknowledgementException.class,
+                InvalidCustomerAcknowledgementException.class,
                 () -> service.acknowledgeFromMqtt(PERMISSION_ID,
-                                                  acknowledgement(SemanticAcknowledgementStatus.ACCEPTED))
+                                                  acknowledgement(CustomerAcknowledgementStatus.ACCEPTED))
         );
 
         verifyNoInteractions(acknowledgementPublisher);
@@ -81,26 +81,26 @@ class SemanticAcknowledgementServiceTest {
     @Test
     void acknowledgeFromMqtt_withRejectedResult_forwardsToEddie() throws Exception {
         arrangePermission(true, InboundProvisioningType.MQTT_CLIENT);
-        var acknowledgement = acknowledgement(SemanticAcknowledgementStatus.REJECTED);
+        var acknowledgement = acknowledgement(CustomerAcknowledgementStatus.REJECTED);
 
         service.acknowledgeFromMqtt(PERMISSION_ID, acknowledgement);
 
-        verify(acknowledgementPublisher).publishSemanticAcknowledgement(dataSource, acknowledgement);
+        verify(acknowledgementPublisher).publishCustomerAcknowledgement(dataSource, acknowledgement);
     }
 
     @Test
     void acknowledgeFromMqtt_withMismatchedPermissionId_rejectsResult() {
         arrangePermissionForValidation();
-        var acknowledgement = new SemanticAcknowledgementDto(
+        var acknowledgement = new CustomerAcknowledgementDto(
                 UUID.fromString("00000000-0000-0000-0000-000000000099"),
                 "document-1",
                 2,
-                SemanticAcknowledgementStatus.ACCEPTED,
+                CustomerAcknowledgementStatus.ACCEPTED,
                 null
         );
 
         assertThrows(
-                InvalidSemanticAcknowledgementException.class,
+                InvalidCustomerAcknowledgementException.class,
                 () -> service.acknowledgeFromMqtt(PERMISSION_ID, acknowledgement)
         );
 
@@ -113,9 +113,9 @@ class SemanticAcknowledgementServiceTest {
         when(permission.supportsConnectionLimits()).thenReturn(false);
 
         assertThrows(
-                InvalidSemanticAcknowledgementException.class,
+                InvalidCustomerAcknowledgementException.class,
                 () -> service.acknowledgeFromMqtt(PERMISSION_ID,
-                                                  acknowledgement(SemanticAcknowledgementStatus.ACCEPTED))
+                                                  acknowledgement(CustomerAcknowledgementStatus.ACCEPTED))
         );
 
         verifyNoInteractions(acknowledgementPublisher);
@@ -125,7 +125,7 @@ class SemanticAcknowledgementServiceTest {
     void acknowledgeFromMqtt_withNoProvisioning_ignoresAcknowledgement() throws Exception {
         arrangePermission(true, InboundProvisioningType.NONE);
 
-        service.acknowledgeFromMqtt(PERMISSION_ID, acknowledgement(SemanticAcknowledgementStatus.ACCEPTED));
+        service.acknowledgeFromMqtt(PERMISSION_ID, acknowledgement(CustomerAcknowledgementStatus.ACCEPTED));
 
         verifyNoInteractions(acknowledgementPublisher);
         verify(permission, never()).supportsConnectionLimits();
@@ -139,7 +139,7 @@ class SemanticAcknowledgementServiceTest {
                 PERMISSION_ID,
                 ACCESS_CODE,
                 InboundProvisioningType.REST_BEARER,
-                acknowledgement(SemanticAcknowledgementStatus.ACCEPTED)
+                acknowledgement(CustomerAcknowledgementStatus.ACCEPTED)
         );
 
         verifyNoInteractions(secretsService, acknowledgementPublisher);
@@ -165,7 +165,7 @@ class SemanticAcknowledgementServiceTest {
         when(permission.id()).thenReturn(PERMISSION_ID);
     }
 
-    private SemanticAcknowledgementDto acknowledgement(SemanticAcknowledgementStatus status) {
-        return new SemanticAcknowledgementDto(PERMISSION_ID, "document-1", 2, status, null);
+    private CustomerAcknowledgementDto acknowledgement(CustomerAcknowledgementStatus status) {
+        return new CustomerAcknowledgementDto(PERMISSION_ID, "document-1", 2, status, null);
     }
 }

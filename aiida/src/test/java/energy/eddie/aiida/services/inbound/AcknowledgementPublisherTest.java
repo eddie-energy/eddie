@@ -5,12 +5,13 @@ package energy.eddie.aiida.services.inbound;
 
 import energy.eddie.aiida.adapters.datasource.inbound.InboundMqttClientRegistry;
 import energy.eddie.aiida.adapters.datasource.inbound.ack.AckFormatterStrategy;
+import energy.eddie.aiida.adapters.datasource.inbound.ack.CustomerAcknowledgementFormatter;
+import energy.eddie.aiida.dtos.acknowledgement.CustomerAcknowledgementDto;
+import energy.eddie.aiida.dtos.acknowledgement.CustomerAcknowledgementStatus;
 import energy.eddie.aiida.models.datasource.mqtt.inbound.InboundDataSource;
 import energy.eddie.aiida.models.record.InboundProcessingResult;
 import energy.eddie.aiida.models.record.InboundRecord;
 import energy.eddie.api.agnostic.aiida.AiidaSchema;
-import energy.eddie.api.agnostic.aiida.SemanticAcknowledgementDto;
-import energy.eddie.api.agnostic.aiida.SemanticAcknowledgementStatus;
 import energy.eddie.cim.v1_12.ack.AcknowledgementEnvelope;
 import org.eclipse.paho.mqttv5.client.IMqttAsyncClient;
 import org.junit.jupiter.api.Test;
@@ -38,6 +39,8 @@ class AcknowledgementPublisherTest {
     private ObjectMapper objectMapper;
     @Mock
     private AckFormatterStrategy formatter;
+    @Mock
+    private CustomerAcknowledgementFormatter customerAcknowledgementFormatter;
     @Mock
     private IMqttAsyncClient mqttClient;
     @Mock
@@ -107,22 +110,24 @@ class AcknowledgementPublisherTest {
     }
 
     @Test
-    void publish_semanticAcknowledgement_usesDedicatedTopic() throws Exception {
-        var acknowledgement = new SemanticAcknowledgementDto(
+    void publish_customerAcknowledgement_usesExistingCimTopic() throws Exception {
+        var acknowledgement = new CustomerAcknowledgementDto(
                 PERMISSION_ID,
                 "document-1",
                 2,
-                SemanticAcknowledgementStatus.ACCEPTED,
+                CustomerAcknowledgementStatus.ACCEPTED,
                 null
         );
         when(dataSource.acknowledgementTopic()).thenReturn("ack/topic");
         when(dataSource.id()).thenReturn(DATA_SOURCE_ID);
         when(mqttClientRegistry.clientFor(DATA_SOURCE_ID)).thenReturn(Optional.of(mqttClient));
-        when(objectMapper.writeValueAsBytes(acknowledgement)).thenReturn(new byte[]{4, 5, 6});
+        var envelope = new AcknowledgementEnvelope();
+        when(customerAcknowledgementFormatter.convert(dataSource, acknowledgement)).thenReturn(envelope);
+        when(objectMapper.writeValueAsBytes(envelope)).thenReturn(new byte[]{4, 5, 6});
 
-        publisher(List.of()).publishSemanticAcknowledgement(dataSource, acknowledgement);
+        publisher(List.of()).publishCustomerAcknowledgement(dataSource, acknowledgement);
 
-        verify(mqttClient).publish(eq("ack/topic/semantic-acknowledgement"),
+        verify(mqttClient).publish(eq("ack/topic/acknowledgement-cim-v1-12"),
                                    aryEq(new byte[]{4, 5, 6}),
                                    eq(0),
                                    eq(false));
@@ -139,6 +144,9 @@ class AcknowledgementPublisherTest {
     }
 
     private AcknowledgementPublisher publisher(List<AckFormatterStrategy> formatters) {
-        return new AcknowledgementPublisher(mqttClientRegistry, objectMapper, formatters);
+        return new AcknowledgementPublisher(mqttClientRegistry,
+                                            objectMapper,
+                                            customerAcknowledgementFormatter,
+                                            formatters);
     }
 }

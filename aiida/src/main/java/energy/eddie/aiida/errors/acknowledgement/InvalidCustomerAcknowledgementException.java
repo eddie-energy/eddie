@@ -3,8 +3,8 @@
 
 package energy.eddie.aiida.errors.acknowledgement;
 
-public class InvalidSemanticAcknowledgementException extends Exception {
-    public InvalidSemanticAcknowledgementException(String message) {
+public class InvalidCustomerAcknowledgementException extends Exception {
+    public InvalidCustomerAcknowledgementException(String message) {
         super(message);
     }
 }
