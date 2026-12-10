@@ -95,6 +95,7 @@ public class GlobalExceptionHandler {
             ImageReadException.class,
             InvalidDataSourceTypeException.class,
             IncompatibleDataSourceException.class,
+            InvalidSimulationRangeException.class,
             InvalidInboundPermissionException.class,
             InvalidOutboundPermissionException.class,
             InvalidInstantOrDurationException.class,
