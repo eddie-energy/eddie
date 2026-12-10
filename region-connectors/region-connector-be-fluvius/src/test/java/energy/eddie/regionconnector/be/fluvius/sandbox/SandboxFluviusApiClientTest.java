@@ -10,7 +10,7 @@ import energy.eddie.dataneeds.duration.RelativeDuration;
 import energy.eddie.dataneeds.needs.ValidatedHistoricalDataDataNeed;
 import energy.eddie.dataneeds.services.DataNeedsService;
 import energy.eddie.regionconnector.be.fluvius.client.DataServiceType;
-import energy.eddie.regionconnector.be.fluvius.client.FluviusApi;
+import energy.eddie.regionconnector.be.fluvius.client.FluviusApiClient;
 import energy.eddie.regionconnector.be.fluvius.client.model.v3.ApiMetaData;
 import energy.eddie.regionconnector.be.fluvius.client.model.v3.energy.GetEnergyResponseModel;
 import energy.eddie.regionconnector.be.fluvius.client.model.v3.energy.GetEnergyResponseModelApiDataResponse;
@@ -38,7 +38,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class SandboxFluviusApiClientTest {
     @Mock
-    private FluviusApi api;
+    private FluviusApiClient api;
     @Mock
     private BePermissionRequestRepository repository;
     @Mock
