@@ -7,59 +7,63 @@ import energy.eddie.aiida.errors.datasource.modbus.ModbusDeviceConfigException;
 import energy.eddie.aiida.models.modbus.*;
 import jakarta.annotation.Nullable;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.dataformat.yaml.YAMLMapper;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
 @Service
 public class ModbusDeviceService {
 
+    private static final String CATALOG_LOCATION = "modbus-configs/modbus-general-config.yml";
+    private static final ObjectMapper YAML_MAPPER = YAMLMapper.builder()
+                                                              .disable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
+                                                              .build();
+
     private final List<ModbusVendor> vendors;
     private final List<ModbusModel> modbusModels;
     private final List<Device> devices;
 
     public ModbusDeviceService() {
-        this.vendors = List.of(
-                new ModbusVendor("cbdfbd39-24c9-469f-bc7f-ef73b9834ec1", "Carlo Gavazzi"),
-                new ModbusVendor("07e0b9ae-8b30-4cf9-8c3c-32de49e3aa56", "Oesterreichs Energie")
-        );
+        ModbusDeviceCatalog catalog = catalog();
+        List<ModbusVendor> configuredVendors = new ArrayList<>();
+        List<ModbusModel> configuredModels = new ArrayList<>();
+        List<Device> configuredDevices = new ArrayList<>();
 
-        this.modbusModels = List.of(
-                new ModbusModel("9875b409-2040-4a2e-b8df-80c3e81bd3d7",
-                                "Carlo Gavazzi EM24",
-                                String.valueOf(vendors.getFirst().id())),
-                new ModbusModel("91d8b15b-bb88-47d3-8425-15cf997bd1d9",
-                                "Oesterreichs Energie Adapter",
-                                String.valueOf(vendors.get(1).id()))
-        );
+        for (ModbusDeviceCatalog.Vendor vendor : catalog.getVendors()) {
+            configuredVendors.add(new ModbusVendor(vendor.id(), vendor.name()));
+            for (ModbusDeviceCatalog.Model model : vendor.getModels()) {
+                configuredModels.add(new ModbusModel(model.id(), model.name(), vendor.id()));
+                for (ModbusDeviceCatalog.DeviceEntry device : model.getDevices()) {
+                    configuredDevices.add(new Device(device.id(), device.name(), model.id()));
+                }
+            }
+        }
 
-        this.devices = List.of(
-                new Device("26f5dbb2-d1a3-42cb-93d0-5e71ac62e5fc",
-                           "Carlo Gavazzi EM24 Default",
-                           String.valueOf(modbusModels.getFirst().id())),
-                new Device("cfd870cd-fc1d-4288-bba5-414ceaf6e2d7",
-                           "Oesterreichs Energie Adapter",
-                           String.valueOf(modbusModels.get(1).id()))
-        );
+        this.vendors = List.copyOf(configuredVendors);
+        this.modbusModels = List.copyOf(configuredModels);
+        this.devices = List.copyOf(configuredDevices);
     }
 
     public static ModbusDevice loadConfig(@Nullable UUID deviceId) {
         if (deviceId == null) {
             throw new ModbusDeviceConfigException("Device UUID must not be null");
         }
+        if (!isConfiguredDevice(deviceId)) {
+            throw new ModbusDeviceConfigException("Device " + deviceId + " is not configured in " + CATALOG_LOCATION);
+        }
         try {
             String filename = "modbus-configs/" + deviceId + ".yml";
             ClassPathResource resource = new ClassPathResource(filename);
 
-            ObjectMapper mapper = YAMLMapper.builder()
-                                            .disable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
-                                            .build();
-            DeviceConfigWrapper configWrapper = mapper.readValue(resource.getInputStream(), DeviceConfigWrapper.class);
+            DeviceConfigWrapper configWrapper = readYaml(resource, DeviceConfigWrapper.class);
 
             if (configWrapper == null || configWrapper.devices() == null || configWrapper.devices().isEmpty()) {
                 throw new IllegalStateException("Failed to load device config for " + deviceId);
@@ -93,5 +97,49 @@ public class ModbusDeviceService {
 
     public List<Device> devices(String modelId) {
         return devices(UUID.fromString(modelId));
+    }
+
+    private static ModbusDeviceCatalog catalog() {
+        return CatalogHolder.CATALOG;
+    }
+
+    private static boolean isConfiguredDevice(UUID deviceId) {
+        for (ModbusDeviceCatalog.Vendor vendor : catalog().getVendors()) {
+            for (ModbusDeviceCatalog.Model model : vendor.getModels()) {
+                for (ModbusDeviceCatalog.DeviceEntry device : model.getDevices()) {
+                    if (device.id().equals(deviceId)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    private static <T> T readYaml(Resource resource, Class<T> valueType) throws IOException {
+        try (InputStream input = resource.getInputStream()) {
+            return YAML_MAPPER.readValue(input, valueType);
+        }
+    }
+
+    private static final class CatalogHolder {
+        private static final ModbusDeviceCatalog CATALOG = loadCatalog();
+
+        private CatalogHolder() {
+        }
+
+        private static ModbusDeviceCatalog loadCatalog() {
+            try {
+                ModbusDeviceCatalog catalog = readYaml(
+                        new ClassPathResource(CATALOG_LOCATION), ModbusDeviceCatalog.class
+                );
+                if (catalog.getVendors().isEmpty()) {
+                    throw new ModbusDeviceConfigException("No Modbus vendors configured in " + CATALOG_LOCATION);
+                }
+                return catalog;
+            } catch (IOException e) {
+                throw new ModbusDeviceConfigException("Failed to load Modbus device catalog " + CATALOG_LOCATION, e);
+            }
+        }
     }
 }
