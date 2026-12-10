@@ -13,6 +13,7 @@ public enum DataSourceType {
     SINAPSI_ALFA(Identifiers.SINAPSI_ALFA, "Sinapsi ALFA"),
     SMART_GATEWAYS_ADAPTER(Identifiers.SMART_GATEWAYS_ADAPTER, "Smart Gateways Adapter"),
     SHELLY(Identifiers.SHELLY, "Shelly"),
+    TASMOTA(Identifiers.TASMOTA, "Tasmota"),
     INBOUND(Identifiers.INBOUND, "Inbound"),
     SIMULATION(Identifiers.SIMULATION, "Simulation"),
     MODBUS(Identifiers.MODBUS_TCP, "Modbus"),
@@ -46,6 +47,7 @@ public enum DataSourceType {
         public static final String SINAPSI_ALFA = "SINAPSI_ALFA";
         public static final String SMART_GATEWAYS_ADAPTER = "SMART_GATEWAYS_ADAPTER";
         public static final String SHELLY = "SHELLY";
+        public static final String TASMOTA = "TASMOTA";
         public static final String INBOUND = "INBOUND";
         public static final String SIMULATION = "SIMULATION";
         public static final String MODBUS_TCP = "MODBUS";
