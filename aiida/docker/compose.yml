@@ -35,6 +35,11 @@ services:
       - "8081:8080"
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://${SPRING_DATASOURCE_HOST}:${SPRING_DATASOURCE_PORT}/${SPRING_DATASOURCE_DATABASE}
+      SPRING_MAIL_HOST: mailpit
+      SPRING_MAIL_PORT: 1025
+      SPRING_MAIL_USERNAME: aiida@localhost
+      AIIDA_CONNECTION_LIMIT_VIOLATION_DETECTION_INTERVAL_MS: 2000
+      AIIDA_CONNECTION_LIMIT_VIOLATION_DETECTION_RECOVERY_HOLD_MS: 5000
     env_file:
       - .env
       - path: .env.local
@@ -88,8 +93,6 @@ services:
 
   mailpit:
     image: axllent/mailpit:v1.31
-    profiles:
-      - mail
     ports:
       - "1025:1025"
       - "8025:8025"
@@ -123,3 +126,8 @@ volumes:
   emqx_data:
   keycloak_data:
   aiida_security:
+
+networks:
+  default:
+    external: true
+    name: "e2e-tests-network"

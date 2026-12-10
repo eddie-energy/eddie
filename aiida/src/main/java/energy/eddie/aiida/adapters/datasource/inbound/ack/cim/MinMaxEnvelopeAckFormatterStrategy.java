@@ -3,6 +3,7 @@
 
 package energy.eddie.aiida.adapters.datasource.inbound.ack.cim;
 
+import energy.eddie.aiida.adapters.datasource.inbound.ack.AckFormatterStrategy;
 import energy.eddie.aiida.adapters.datasource.inbound.ack.BaseAckFormatterStrategy;
 import energy.eddie.aiida.errors.formatter.MinMaxEnvelopeAcknowledgementFormattingException;
 import energy.eddie.aiida.models.record.InboundProcessingResult;
@@ -24,7 +25,7 @@ import java.time.ZonedDateTime;
 import java.util.UUID;
 
 @Component
-public class MinMaxEnvelopeAckFormatterStrategy extends BaseAckFormatterStrategy {
+public class MinMaxEnvelopeAckFormatterStrategy extends BaseAckFormatterStrategy implements AckFormatterStrategy {
     public MinMaxEnvelopeAckFormatterStrategy(
             ApplicationInformationService applicationInformationService,
             ObjectMapper objectMapper

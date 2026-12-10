@@ -29,5 +29,6 @@ class InboundProvisioningMqttConfigTest {
         assertThat(config.connection().password()).isEqualTo(PASSWORD);
         assertThat(config.accessControlEntry().topic()).isEqualTo(TOPIC);
         assertThat(config.topic()).isEqualTo(TOPIC);
+        assertThat(config.customerAcknowledgementTopic()).isEqualTo(TOPIC + "/acknowledgement");
     }
 }

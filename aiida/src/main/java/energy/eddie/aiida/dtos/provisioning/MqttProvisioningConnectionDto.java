@@ -4,14 +4,16 @@
 package energy.eddie.aiida.dtos.provisioning;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import energy.eddie.aiida.models.datasource.mqtt.inbound.InboundProvisioningMqttConfig;
 
 /**
  * Connection details returned after MQTT provisioning is configured.
  *
- * @param host     MQTT broker host exposed to the provisioning client.
- * @param username MQTT username used for publishing.
- * @param password MQTT password used for publishing.
- * @param topic    Topic to which inbound records are published.
+ * @param host                         MQTT broker host exposed to the provisioning client.
+ * @param username                     MQTT username used for publishing.
+ * @param password                     MQTT password used for publishing.
+ * @param topic                        Topic to which inbound records are published.
+ * @param acknowledgementTopic Topic to which the EMS publishes acknowledgements.
  */
 public record MqttProvisioningConnectionDto(
         @JsonProperty("host")
@@ -24,8 +26,20 @@ public record MqttProvisioningConnectionDto(
         String password,
 
         @JsonProperty("topic")
-        String topic
+        String topic,
+
+        @JsonProperty("acknowledgementTopic")
+        String acknowledgementTopic
 ) {
+    public MqttProvisioningConnectionDto(String host, String username, String password, String topic) {
+        this(host,
+             username,
+             password,
+             topic,
+             InboundProvisioningMqttConfig.customerAcknowledgementTopicFor(
+                     topic));
+    }
+
     /**
      * Creates a connection DTO with empty values for provisioning types
      * that do not require connection details such as the REST options.
@@ -33,6 +47,6 @@ public record MqttProvisioningConnectionDto(
      * @return A provisioning connection DTO whose fields are empty strings.
      */
     public static MqttProvisioningConnectionDto empty() {
-        return new MqttProvisioningConnectionDto("", "", "", "");
+        return new MqttProvisioningConnectionDto("", "", "", "", "");
     }
 }

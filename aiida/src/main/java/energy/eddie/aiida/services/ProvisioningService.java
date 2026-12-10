@@ -5,6 +5,7 @@ package energy.eddie.aiida.services;
 
 import energy.eddie.aiida.aggregator.InboundAggregator;
 import energy.eddie.aiida.config.MqttConfiguration;
+import energy.eddie.aiida.dtos.acknowledgement.CustomerAcknowledgementDto;
 import energy.eddie.aiida.dtos.provisioning.*;
 import energy.eddie.aiida.errors.SecretStoringException;
 import energy.eddie.aiida.errors.auth.InvalidUserException;
@@ -31,6 +32,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import reactor.core.Disposable;
 import reactor.core.scheduler.Schedulers;
+import tools.jackson.databind.ObjectMapper;
 
 import java.util.Map;
 import java.util.Set;
@@ -55,6 +57,8 @@ public class ProvisioningService {
     private final BCryptPasswordEncoder passwordEncoder;
     private final AuthService authService;
     private final SecretsService secretsService;
+    private final CustomerAcknowledgementService customerAcknowledgementService;
+    private final ObjectMapper objectMapper;
 
     private final Map<UUID, ProvisioningMqttPublisher> mqttPublishers =
             new ConcurrentHashMap<>();
@@ -69,7 +73,9 @@ public class ProvisioningService {
             BCryptPasswordEncoder passwordEncoder,
             InboundDataSourceRepository inboundDataSourceRepository,
             AuthService authService,
-            SecretsService secretsService
+            SecretsService secretsService,
+            CustomerAcknowledgementService customerAcknowledgementService,
+            ObjectMapper objectMapper
     ) {
         this.inboundAggregator = inboundAggregator;
         this.permissionRepository = permissionRepository;
@@ -78,6 +84,8 @@ public class ProvisioningService {
         this.inboundDataSourceRepository = inboundDataSourceRepository;
         this.authService = authService;
         this.secretsService = secretsService;
+        this.customerAcknowledgementService = customerAcknowledgementService;
+        this.objectMapper = objectMapper;
     }
 
     /**
@@ -304,18 +312,38 @@ public class ProvisioningService {
     private void replacePublisher(InboundDataSource dataSource) throws ProvisioningConfigurationException {
         var connection = dataSource.provisioningConnection();
         var topic = dataSource.provisioningTopic();
+        var customerAcknowledgementTopic = dataSource.customerAcknowledgementTopic();
+        var permissionId = dataSource.permission().id();
         var publisher = dataSource.inboundProvisioningType() == InboundProvisioningType.MQTT_SERVER
                 ? new ProvisioningMqttPublisher(
                 connection,
                 topic,
+                customerAcknowledgementTopic,
                 mqttConfiguration.username(),
-                mqttConfiguration.password()
+                mqttConfiguration.password(),
+                payload -> handleCustomerAcknowledgement(permissionId, payload)
         )
-                : new ProvisioningMqttPublisher(connection, topic);
+                : new ProvisioningMqttPublisher(
+                connection,
+                topic,
+                customerAcknowledgementTopic,
+                connection.username(),
+                connection.password(),
+                payload -> handleCustomerAcknowledgement(permissionId, payload)
+        );
 
         var previous = mqttPublishers.put(dataSource.id(), publisher);
         if (previous != null) {
             previous.close();
+        }
+    }
+
+    private void handleCustomerAcknowledgement(UUID permissionId, byte[] payload) {
+        try {
+            var acknowledgement = objectMapper.readValue(payload, CustomerAcknowledgementDto.class);
+            customerAcknowledgementService.acknowledgeFromMqtt(permissionId, acknowledgement);
+        } catch (Exception exception) {
+            LOGGER.warn("Could not process acknowledgement for permission {}", permissionId, exception);
         }
     }
 

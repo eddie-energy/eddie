@@ -16,6 +16,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import reactor.core.publisher.Sinks;
 import reactor.test.StepVerifier;
 
+
 @ExtendWith(MockitoExtension.class)
 class IdentifiableStreamsTest {
     @Mock
@@ -40,7 +41,12 @@ class IdentifiableStreamsTest {
         ackSink = Sinks.many().unicast().onBackpressureBuffer();
         opaqueSink = Sinks.many().unicast().onBackpressureBuffer();
         rawSink = Sinks.many().unicast().onBackpressureBuffer();
-        streams = new IdentifiableStreams(rtdCimV104Sink, rtdCimV112Sink, minMaxSink, ackSink, opaqueSink, rawSink);
+        streams = new IdentifiableStreams(rtdCimV104Sink,
+                                          rtdCimV112Sink,
+                                          minMaxSink,
+                                          ackSink,
+                                          opaqueSink,
+                                          rawSink);
     }
 
     @Test

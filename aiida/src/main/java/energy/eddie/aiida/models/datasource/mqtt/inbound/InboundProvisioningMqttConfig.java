@@ -7,6 +7,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import energy.eddie.aiida.models.datasource.mqtt.MqttAccessControlEntry;
 import energy.eddie.aiida.models.mqtt.MqttConnection;
+import energy.eddie.api.agnostic.aiida.mqtt.MqttAction;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.*;
 
@@ -26,6 +27,11 @@ public class InboundProvisioningMqttConfig {
     @JsonIgnore
     private MqttAccessControlEntry accessControlEntry;
 
+    @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true, optional = false)
+    @JoinColumn(name = "customer_acknowledgement_mqtt_acl_id", nullable = false, referencedColumnName = "id")
+    @JsonIgnore
+    private MqttAccessControlEntry customerAcknowledgementAccessControlEntry;
+
     @Schema(description = "The MQTT connection used for inbound provisioning.")
     @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true, optional = false)
     @JoinColumn(name = "mqtt_connection_id", nullable = false, referencedColumnName = "id")
@@ -38,10 +44,12 @@ public class InboundProvisioningMqttConfig {
     @SuppressWarnings("NullAway")
     private InboundProvisioningMqttConfig(
             MqttConnection connection,
-            MqttAccessControlEntry accessControlEntry
+            MqttAccessControlEntry accessControlEntry,
+            MqttAccessControlEntry customerAcknowledgementAccessControlEntry
     ) {
         this.connection = connection;
         this.accessControlEntry = accessControlEntry;
+        this.customerAcknowledgementAccessControlEntry = customerAcknowledgementAccessControlEntry;
     }
 
     public static InboundProvisioningMqttConfig create(
@@ -56,8 +64,15 @@ public class InboundProvisioningMqttConfig {
 
         return new InboundProvisioningMqttConfig(
                 connection,
-                new MqttAccessControlEntry(username, topic)
+                new MqttAccessControlEntry(username, topic),
+                new MqttAccessControlEntry(username,
+                                           customerAcknowledgementTopicFor(topic),
+                                           MqttAction.PUBLISH)
         );
+    }
+
+    public static String customerAcknowledgementTopicFor(String provisioningTopic) {
+        return String.join("/", provisioningTopic, "acknowledgement");
     }
 
     @JsonProperty
@@ -71,5 +86,10 @@ public class InboundProvisioningMqttConfig {
 
     public MqttAccessControlEntry accessControlEntry() {
         return accessControlEntry;
+    }
+
+    @JsonProperty("acknowledgementTopic")
+    public String customerAcknowledgementTopic() {
+        return customerAcknowledgementAccessControlEntry.topic();
     }
 }

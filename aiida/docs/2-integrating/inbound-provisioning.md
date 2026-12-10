@@ -62,6 +62,38 @@ The client uses these credentials to subscribe to the topic.
 Save the password when AIIDA shows it.
 AIIDA stores only a hash and cannot show the password again.
 
+### Acknowledgements
+
+For connection-limit permissions that request acknowledgements, an EMS can report whether it accepted or rejected a
+provisioned document. The acknowledgement identifies the original document by permission ID, market-document mRID, and
+revision number. Not sending an acknowledgement is allowed and leaves the outcome unknown.
+
+For REST provisioning, post the result using the same API key that is used to retrieve inbound data:
+
+```http
+POST /inbound/{PERMISSION_ID}/acknowledgement
+X-API-Key: {API_KEY}
+Content-Type: application/json
+```
+
+For MQTT provisioning, publish the same JSON document to the `acknowledgementTopic` returned with the MQTT
+connection details. The original provisioned MinMaxEnvelope is not modified.
+
+```json
+{
+  "permissionId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "documentId": "connection-limit-document-1",
+  "revisionNumber": 2,
+  "status": "ACCEPTED",
+  "reason": null
+}
+```
+
+The currently supported statuses are `ACCEPTED` and `REJECTED`. AIIDA validates the EMS result, converts it to a CIM
+acknowledgement document, and publishes it to EDDIE on the permission's existing
+`acknowledgement/acknowledgement-cim-v1-12` topic. AIIDA does not persist the EMS result. Consumers must tolerate
+duplicate MQTT deliveries.
+
 ## Record Format
 
 The REST modes return a record with the following fields:
