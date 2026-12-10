@@ -98,6 +98,10 @@ export default withMermaid(
                       text: "Sinapsi Alfa (Italy)",
                       link: "/1-running/data-sources/mqtt/it/sinapsi-alfa-data-source.md",
                     },
+                    {
+                      text: "Tasmota",
+                      link: "/1-running/data-sources/mqtt/tasmota/tasmota-data-source.md",
+                    },
                   ],
                 },
                 {

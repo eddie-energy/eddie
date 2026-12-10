@@ -11,6 +11,7 @@ The following MQTT data sources are supported:
 - [Shelly](shelly/shelly-data-source.md)
 - [Sinapsi Alfa](it/sinapsi-alfa-data-source.md)
 - [Smart Gateways](sga/sga-data-source.md)
+- [Tasmota](tasmota/tasmota-data-source.md)
 
 #### Common Properties
 
