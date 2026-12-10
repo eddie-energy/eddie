@@ -500,8 +500,8 @@ class ProvisioningServiceIntegrationTest {
         }
 
         @Bean
-        SemanticAcknowledgementService semanticAcknowledgementService() {
-            return mock(SemanticAcknowledgementService.class);
+        CustomerAcknowledgementService customerAcknowledgementService() {
+            return mock(CustomerAcknowledgementService.class);
         }
 
         @Bean

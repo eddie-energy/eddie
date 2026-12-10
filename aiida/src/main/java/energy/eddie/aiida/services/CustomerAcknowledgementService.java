@@ -3,8 +3,9 @@
 
 package energy.eddie.aiida.services;
 
+import energy.eddie.aiida.dtos.acknowledgement.CustomerAcknowledgementDto;
 import energy.eddie.aiida.errors.SecretLoadingException;
-import energy.eddie.aiida.errors.acknowledgement.InvalidSemanticAcknowledgementException;
+import energy.eddie.aiida.errors.acknowledgement.InvalidCustomerAcknowledgementException;
 import energy.eddie.aiida.errors.auth.UnauthorizedException;
 import energy.eddie.aiida.errors.datasource.InvalidDataSourceTypeException;
 import energy.eddie.aiida.errors.inbound.ProvisioningTypeNotConfiguredException;
@@ -16,19 +17,18 @@ import energy.eddie.aiida.models.permission.Permission;
 import energy.eddie.aiida.repositories.PermissionRepository;
 import energy.eddie.aiida.services.inbound.AcknowledgementPublisher;
 import energy.eddie.aiida.services.secrets.SecretsService;
-import energy.eddie.api.agnostic.aiida.SemanticAcknowledgementDto;
 import org.springframework.stereotype.Service;
 
 import java.util.Objects;
 import java.util.UUID;
 
 @Service
-public class SemanticAcknowledgementService {
+public class CustomerAcknowledgementService {
     private final PermissionRepository permissionRepository;
     private final SecretsService secretsService;
     private final AcknowledgementPublisher acknowledgementPublisher;
 
-    public SemanticAcknowledgementService(
+    public CustomerAcknowledgementService(
             PermissionRepository permissionRepository,
             SecretsService secretsService,
             AcknowledgementPublisher acknowledgementPublisher
@@ -42,9 +42,9 @@ public class SemanticAcknowledgementService {
             UUID permissionId,
             String accessCode,
             InboundProvisioningType provisioningType,
-            SemanticAcknowledgementDto acknowledgement
+            CustomerAcknowledgementDto acknowledgement
     ) throws PermissionNotFoundException, InvalidDataSourceTypeException, ProvisioningTypeNotConfiguredException,
-             SecretLoadingException, UnauthorizedException, InvalidSemanticAcknowledgementException {
+             SecretLoadingException, UnauthorizedException, InvalidCustomerAcknowledgementException {
         var permission = permission(permissionId);
         var dataSource = inboundDataSource(permission);
         var configuredType = dataSource.inboundProvisioningType();
@@ -64,8 +64,8 @@ public class SemanticAcknowledgementService {
 
     public void acknowledgeFromMqtt(
             UUID permissionId,
-            SemanticAcknowledgementDto acknowledgement
-    ) throws PermissionNotFoundException, InvalidDataSourceTypeException, InvalidSemanticAcknowledgementException {
+            CustomerAcknowledgementDto acknowledgement
+    ) throws PermissionNotFoundException, InvalidDataSourceTypeException, InvalidCustomerAcknowledgementException {
         var permission = permission(permissionId);
         var dataSource = inboundDataSource(permission);
         var provisioningType = dataSource.inboundProvisioningType();
@@ -78,26 +78,27 @@ public class SemanticAcknowledgementService {
     private void acknowledge(
             Permission permission,
             InboundDataSource dataSource,
-            SemanticAcknowledgementDto acknowledgement
-    ) throws InvalidSemanticAcknowledgementException {
+            CustomerAcknowledgementDto acknowledgement
+    ) throws InvalidCustomerAcknowledgementException {
         if (acknowledgement.permissionId() == null || acknowledgement.documentId() == null ||
-            acknowledgement.documentId().isBlank() || acknowledgement.status() == null) {
-            throw new InvalidSemanticAcknowledgementException("Semantic acknowledgement is missing required fields.");
+            acknowledgement.documentId().isBlank() || acknowledgement.revisionNumber() < 1 ||
+            acknowledgement.status() == null) {
+            throw new InvalidCustomerAcknowledgementException("Acknowledgement is missing required fields.");
         }
         if (!permission.id().equals(acknowledgement.permissionId())) {
-            throw new InvalidSemanticAcknowledgementException(
+            throw new InvalidCustomerAcknowledgementException(
                     "Acknowledgement permission ID does not match its destination.");
         }
         var dataNeed = permission.dataNeed();
         if (!(permission instanceof InboundPermission inboundPermission) ||
             !inboundPermission.supportsConnectionLimits()) {
-            throw new InvalidSemanticAcknowledgementException("Permission does not support connection limits.");
+            throw new InvalidCustomerAcknowledgementException("Permission does not support connection limits.");
         }
         if (dataNeed == null || !dataNeed.acknowledgementRequired()) {
-            throw new InvalidSemanticAcknowledgementException("Permission does not request acknowledgements.");
+            throw new InvalidCustomerAcknowledgementException("Permission does not request acknowledgements.");
         }
 
-        acknowledgementPublisher.publishSemanticAcknowledgement(dataSource, acknowledgement);
+        acknowledgementPublisher.publishCustomerAcknowledgement(dataSource, acknowledgement);
     }
 
     private Permission permission(UUID permissionId) throws PermissionNotFoundException {

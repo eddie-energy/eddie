@@ -30,7 +30,7 @@ class ProvisioningMqttPublisherTest {
     private static final String AIIDA_USERNAME = "aiida";
     private static final String AIIDA_PASSWORD = "aiida-password";
     private static final String TOPIC = "aiida/inbound/test";
-    private static final String ACKNOWLEDGEMENT_TOPIC = TOPIC + "/semantic-acknowledgement";
+    private static final String ACKNOWLEDGEMENT_TOPIC = TOPIC + "/acknowledgement";
 
     private MqttConnection mqttConnection;
     private MqttAsyncClient client;
@@ -130,7 +130,7 @@ class ProvisioningMqttPublisherTest {
     }
 
     @Test
-    void semanticAcknowledgement_isReceivedOnDedicatedTopic() throws Exception {
+    void customerAcknowledgement_isReceivedOnDedicatedTopic() throws Exception {
         @SuppressWarnings("unchecked")
         var handler = (Consumer<byte[]>) mock(Consumer.class);
         var payload = "{\"status\":\"ACCEPTED\"}".getBytes(StandardCharsets.UTF_8);

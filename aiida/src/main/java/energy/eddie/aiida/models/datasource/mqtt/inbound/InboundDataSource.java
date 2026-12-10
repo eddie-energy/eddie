@@ -93,7 +93,7 @@ public class InboundDataSource extends MqttDataSource {
                 username,
                 plaintextPassword,
                 serverModeTopic,
-                this.inboundProvisioningMqttConfig.semanticAcknowledgementTopic()
+                this.inboundProvisioningMqttConfig.customerAcknowledgementTopic()
         );
     }
 
@@ -149,8 +149,8 @@ public class InboundDataSource extends MqttDataSource {
         return mqttProvisioningConfig().accessControlEntry().topic();
     }
 
-    public String semanticAcknowledgementTopic() throws ProvisioningConfigurationException {
-        return mqttProvisioningConfig().semanticAcknowledgementTopic();
+    public String customerAcknowledgementTopic() throws ProvisioningConfigurationException {
+        return mqttProvisioningConfig().customerAcknowledgementTopic();
     }
 
     /**
@@ -192,7 +192,7 @@ public class InboundDataSource extends MqttDataSource {
                 username,
                 password,
                 topic,
-                this.inboundProvisioningMqttConfig.semanticAcknowledgementTopic()
+                this.inboundProvisioningMqttConfig.customerAcknowledgementTopic()
         );
     }
 
@@ -211,7 +211,7 @@ public class InboundDataSource extends MqttDataSource {
                 connection.username(),
                 plaintextPassword,
                 provisioningConfig.topic(),
-                provisioningConfig.semanticAcknowledgementTopic()
+                provisioningConfig.customerAcknowledgementTopic()
         );
     }
 

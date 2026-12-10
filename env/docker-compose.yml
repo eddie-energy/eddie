@@ -26,6 +26,9 @@ services:
     build:
       dockerfile: src/main/docker/Dockerfile
       context: ../core
+    environment:
+      EDDIE_PUBLIC_URL: http://host.docker.internal:8080
+      OUTBOUND_CONNECTOR_REST_ENABLED: "true"
     env_file:
       - .env
       - path: .env.local
@@ -133,3 +136,8 @@ volumes:
   postgres_data:
   keycloak_data:
   emqx_data:
+
+networks:
+  default:
+    external: true
+    name: "e2e-tests-network"

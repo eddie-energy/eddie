@@ -30,9 +30,9 @@ public class ProvisioningMqttPublisher implements MqttCallback, AutoCloseable {
     private final String connectionPassword;
     private final String topic;
     @Nullable
-    private final String semanticAcknowledgementTopic;
+    private final String customerAcknowledgementTopic;
     @Nullable
-    private final Consumer<byte[]> semanticAcknowledgementHandler;
+    private final Consumer<byte[]> customerAcknowledgementHandler;
     @Nullable
     private IMqttAsyncClient client;
 
@@ -68,17 +68,17 @@ public class ProvisioningMqttPublisher implements MqttCallback, AutoCloseable {
     public ProvisioningMqttPublisher(
             MqttConnection mqttConnection,
             String topic,
-            @Nullable String semanticAcknowledgementTopic,
+            @Nullable String customerAcknowledgementTopic,
             String connectionUsername,
             String connectionPassword,
-            @Nullable Consumer<byte[]> semanticAcknowledgementHandler
+            @Nullable Consumer<byte[]> customerAcknowledgementHandler
     ) {
         this.mqttConnection = mqttConnection;
         this.topic = topic;
-        this.semanticAcknowledgementTopic = semanticAcknowledgementTopic;
+        this.customerAcknowledgementTopic = customerAcknowledgementTopic;
         this.connectionUsername = connectionUsername;
         this.connectionPassword = connectionPassword;
-        this.semanticAcknowledgementHandler = semanticAcknowledgementHandler;
+        this.customerAcknowledgementHandler = customerAcknowledgementHandler;
 
         connect();
     }
@@ -149,8 +149,8 @@ public class ProvisioningMqttPublisher implements MqttCallback, AutoCloseable {
      */
     @Override
     public void messageArrived(String topic, MqttMessage message) throws Exception {
-        if (topic.equals(semanticAcknowledgementTopic) && semanticAcknowledgementHandler != null) {
-            semanticAcknowledgementHandler.accept(message.getPayload());
+        if (topic.equals(customerAcknowledgementTopic) && customerAcknowledgementHandler != null) {
+            customerAcknowledgementHandler.accept(message.getPayload());
         }
     }
 
@@ -171,12 +171,12 @@ public class ProvisioningMqttPublisher implements MqttCallback, AutoCloseable {
                     mqttConnection.internalHost(),
                     serverURI,
                     reconnect);
-        if (semanticAcknowledgementTopic != null && client != null) {
+        if (customerAcknowledgementTopic != null && client != null) {
             try {
-                client.subscribe(semanticAcknowledgementTopic, 1);
+                client.subscribe(customerAcknowledgementTopic, 1);
             } catch (MqttException exception) {
-                LOGGER.error("Could not subscribe to semantic acknowledgement topic {}",
-                             semanticAcknowledgementTopic,
+                LOGGER.error("Could not subscribe to acknowledgement topic {}",
+                             customerAcknowledgementTopic,
                              exception);
             }
         }

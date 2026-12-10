@@ -13,7 +13,7 @@ import energy.eddie.aiida.models.datasource.mqtt.inbound.InboundProvisioningMqtt
  * @param username                     MQTT username used for publishing.
  * @param password                     MQTT password used for publishing.
  * @param topic                        Topic to which inbound records are published.
- * @param semanticAcknowledgementTopic Topic to which the EMS publishes semantic acknowledgements.
+ * @param acknowledgementTopic Topic to which the EMS publishes acknowledgements.
  */
 public record MqttProvisioningConnectionDto(
         @JsonProperty("host")
@@ -28,15 +28,15 @@ public record MqttProvisioningConnectionDto(
         @JsonProperty("topic")
         String topic,
 
-        @JsonProperty("semanticAcknowledgementTopic")
-        String semanticAcknowledgementTopic
+        @JsonProperty("acknowledgementTopic")
+        String acknowledgementTopic
 ) {
     public MqttProvisioningConnectionDto(String host, String username, String password, String topic) {
         this(host,
              username,
              password,
              topic,
-             InboundProvisioningMqttConfig.semanticAcknowledgementTopicFor(
+             InboundProvisioningMqttConfig.customerAcknowledgementTopicFor(
                      topic));
     }
 

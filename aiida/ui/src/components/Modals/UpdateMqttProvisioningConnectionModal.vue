@@ -52,7 +52,7 @@ const credentialsText = computed(() => {
     `MQTT_USERNAME=${provisioningResult.value.username}`,
     `MQTT_PASSWORD=${provisioningResult.value.password}`,
     `MQTT_TOPIC=${provisioningResult.value.topic}`,
-    `MQTT_SEMANTIC_ACKNOWLEDGEMENT_TOPIC=${provisioningResult.value.semanticAcknowledgementTopic}`,
+    `MQTT_ACKNOWLEDGEMENT_TOPIC=${provisioningResult.value.acknowledgementTopic}`,
   ].join('\n')
 })
 

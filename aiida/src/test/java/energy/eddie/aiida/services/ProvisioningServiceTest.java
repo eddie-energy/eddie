@@ -5,6 +5,8 @@ package energy.eddie.aiida.services;
 
 import energy.eddie.aiida.aggregator.InboundAggregator;
 import energy.eddie.aiida.config.MqttConfiguration;
+import energy.eddie.aiida.dtos.acknowledgement.CustomerAcknowledgementDto;
+import energy.eddie.aiida.dtos.acknowledgement.CustomerAcknowledgementStatus;
 import energy.eddie.aiida.dtos.provisioning.MqttClientProvisioningTypePatchDto;
 import energy.eddie.aiida.dtos.provisioning.MqttProvisioningConnectionDto;
 import energy.eddie.aiida.dtos.provisioning.ProvisioningTypePatchDto;
@@ -26,8 +28,6 @@ import energy.eddie.aiida.repositories.InboundDataSourceRepository;
 import energy.eddie.aiida.repositories.PermissionRepository;
 import energy.eddie.aiida.services.secrets.SecretType;
 import energy.eddie.aiida.services.secrets.SecretsService;
-import energy.eddie.api.agnostic.aiida.SemanticAcknowledgementDto;
-import energy.eddie.api.agnostic.aiida.SemanticAcknowledgementStatus;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -83,7 +83,7 @@ class ProvisioningServiceTest {
     @Mock
     private SecretsService secretsService;
     @Mock
-    private SemanticAcknowledgementService semanticAcknowledgementService;
+    private CustomerAcknowledgementService customerAcknowledgementService;
     @Mock
     private ObjectMapper objectMapper;
 
@@ -335,15 +335,15 @@ class ProvisioningServiceTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void mqttSemanticAcknowledgement_isDeserializedAndDelegatedToSharedService() throws Exception {
+    void mqttCustomerAcknowledgement_isDeserializedAndDelegatedToSharedService() throws Exception {
         var dataSource = inboundDataSource();
         var connection = mock(MqttConnection.class);
         var payload = new byte[]{1, 2, 3};
-        var acknowledgement = new SemanticAcknowledgementDto(
+        var acknowledgement = new CustomerAcknowledgementDto(
                 PERMISSION_ID,
                 "document-1",
                 2,
-                SemanticAcknowledgementStatus.ACCEPTED,
+                CustomerAcknowledgementStatus.ACCEPTED,
                 null
         );
         var handler = new AtomicReference<Consumer<byte[]>>();
@@ -352,8 +352,8 @@ class ProvisioningServiceTest {
                 .thenReturn(new MqttProvisioningConnectionDto(HOST, USERNAME, PASSWORD, TOPIC));
         when(dataSource.provisioningConnection()).thenReturn(connection);
         when(dataSource.provisioningTopic()).thenReturn(TOPIC);
-        when(dataSource.semanticAcknowledgementTopic()).thenReturn(TOPIC + "/semantic-acknowledgement");
-        when(objectMapper.readValue(payload, SemanticAcknowledgementDto.class)).thenReturn(acknowledgement);
+        when(dataSource.customerAcknowledgementTopic()).thenReturn(TOPIC + "/acknowledgement");
+        when(objectMapper.readValue(payload, CustomerAcknowledgementDto.class)).thenReturn(acknowledgement);
 
         try (MockedConstruction<ProvisioningMqttPublisher> ignored = mockConstruction(
                 ProvisioningMqttPublisher.class,
@@ -362,7 +362,7 @@ class ProvisioningServiceTest {
             handler.get().accept(payload);
         }
 
-        verify(semanticAcknowledgementService).acknowledgeFromMqtt(PERMISSION_ID, acknowledgement);
+        verify(customerAcknowledgementService).acknowledgeFromMqtt(PERMISSION_ID, acknowledgement);
     }
 
     @Test

@@ -19,7 +19,7 @@ import java.util.Base64;
 import java.util.Objects;
 import java.util.UUID;
 
-public abstract class BaseAckFormatterStrategy implements AckFormatterStrategy {
+public abstract class BaseAckFormatterStrategy {
     protected static final String REGION_CONNECTOR = "aiida";
     protected static final String DOCUMENT_TYPE = "acknowledgement-market-document";
     protected static final ZoneId UTC = ZoneId.of("UTC");

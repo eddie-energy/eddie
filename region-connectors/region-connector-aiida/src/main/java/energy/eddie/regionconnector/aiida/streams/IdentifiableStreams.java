@@ -3,7 +3,6 @@
 
 package energy.eddie.regionconnector.aiida.streams;
 
-import energy.eddie.api.agnostic.aiida.SemanticAcknowledgementDto;
 import energy.eddie.cim.agnostic.OpaqueEnvelope;
 import energy.eddie.cim.agnostic.RawDataMessage;
 import energy.eddie.cim.v1_12.ack.AcknowledgementEnvelope;
@@ -18,7 +17,6 @@ public class IdentifiableStreams {
     private final Sinks.Many<energy.eddie.cim.v1_12.rtd.RTDEnvelope> nearRealTimeDataCimV112Sink;
     private final Sinks.Many<RECMMOEEnvelope> minMaxEnvelopeCimV112Sink;
     private final Sinks.Many<AcknowledgementEnvelope> acknowledgementCimSink;
-    private final Sinks.Many<SemanticAcknowledgementDto> semanticAcknowledgementSink;
     private final Sinks.Many<OpaqueEnvelope> opaqueEnvelopeSink;
     private final Sinks.Many<RawDataMessage> rawDataMessageSink;
 
@@ -27,7 +25,6 @@ public class IdentifiableStreams {
             Sinks.Many<energy.eddie.cim.v1_12.rtd.RTDEnvelope> nearRealTimeDataCimV112Sink,
             Sinks.Many<RECMMOEEnvelope> minMaxEnvelopeCimV112Sink,
             Sinks.Many<AcknowledgementEnvelope> acknowledgementCimSink,
-            Sinks.Many<SemanticAcknowledgementDto> semanticAcknowledgementSink,
             Sinks.Many<OpaqueEnvelope> opaqueEnvelopeSink,
             Sinks.Many<RawDataMessage> rawDataMessageSink
     ) {
@@ -35,7 +32,6 @@ public class IdentifiableStreams {
         this.nearRealTimeDataCimV112Sink = nearRealTimeDataCimV112Sink;
         this.minMaxEnvelopeCimV112Sink = minMaxEnvelopeCimV112Sink;
         this.acknowledgementCimSink = acknowledgementCimSink;
-        this.semanticAcknowledgementSink = semanticAcknowledgementSink;
         this.opaqueEnvelopeSink = opaqueEnvelopeSink;
         this.rawDataMessageSink = rawDataMessageSink;
     }
@@ -54,10 +50,6 @@ public class IdentifiableStreams {
 
     public Flux<AcknowledgementEnvelope> acknowledgementCimFlux() {
         return acknowledgementCimSink.asFlux();
-    }
-
-    public Flux<SemanticAcknowledgementDto> semanticAcknowledgementFlux() {
-        return semanticAcknowledgementSink.asFlux();
     }
 
     public Flux<OpaqueEnvelope> opaqueEnvelopeFlux() {
