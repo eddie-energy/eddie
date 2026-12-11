@@ -11,6 +11,7 @@ import energy.eddie.cim.v1_12.*;
 import energy.eddie.cim.v1_12.vhd.*;
 import energy.eddie.regionconnector.shared.cim.CimCodes;
 import energy.eddie.regionconnector.shared.cim.v1_12.vhd.VhdEnvelopeWrapper;
+import energy.eddie.regionconnector.shared.cim.v1_12.vhd.VhdPoints;
 import energy.eddie.regionconnector.us.green.button.atom.feed.Query;
 import energy.eddie.regionconnector.us.green.button.config.GreenButtonConfiguration;
 import energy.eddie.regionconnector.us.green.button.permission.request.api.UsGreenButtonPermissionRequest;
@@ -18,7 +19,6 @@ import energy.eddie.regionconnector.us.green.button.providers.GreenButtonMeterin
 import energy.eddie.regionconnector.us.green.button.providers.MeasurementScale;
 import energy.eddie.regionconnector.us.green.button.providers.ReadingTypeValueConverter;
 import energy.eddie.regionconnector.us.green.button.providers.UnsupportedUnitException;
-import energy.eddie.regionconnector.shared.cim.v1_12.vhd.VhdPoints;
 import jakarta.xml.bind.Unmarshaller;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

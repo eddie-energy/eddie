@@ -96,7 +96,6 @@ class QuantityTypeKindTest {
     ) {
         assertThat(flow.flowDirection()).isEqualTo(flowDirection);
         assertThat(flow.commodityDirectionKind()).isEqualTo(commodityDirectionKind);
-        assertThat(flow.commodityDirectionKind().value()).isEqualTo(flow.value());
     }
 
     @ParameterizedTest

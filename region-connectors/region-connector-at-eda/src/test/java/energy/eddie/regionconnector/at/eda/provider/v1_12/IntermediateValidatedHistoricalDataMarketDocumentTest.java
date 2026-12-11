@@ -33,7 +33,8 @@ import java.util.Arrays;
 import java.util.List;
 
 import static energy.eddie.regionconnector.at.eda.EdaRegionConnectorMetadata.AT_ZONE_ID;
-import static energy.eddie.regionconnector.at.eda.provider.v1_12.EdaValidatedHistoricalDataMarketDocumentProviderV112Test.meterCodeMapping;
+import static energy.eddie.regionconnector.at.eda.provider.v1_12.EdaVhdV112Fixtures.consumptionRecord;
+import static energy.eddie.regionconnector.at.eda.provider.v1_12.EdaVhdV112Fixtures.meterCodeMapping;
 import static energy.eddie.regionconnector.shared.utils.DateTimeUtils.endOfDay;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
@@ -50,7 +51,7 @@ class IntermediateValidatedHistoricalDataMarketDocumentTest {
     @Test
     void toVhd_mapsConsumptionRecord() {
         // Given
-        var consumptionRecord = EdaValidatedHistoricalDataMarketDocumentProviderV112Test.consumptionRecord(
+        var consumptionRecord = consumptionRecord(
                 List.of(new SimplePermissionRequest("pid", "cid", "dnid"))
         );
         var doc = new IntermediateValidatedHistoricalDataMarketDocument(cimConfig, meterCodeMapping(), consumptionRecord);
@@ -93,7 +94,7 @@ class IntermediateValidatedHistoricalDataMarketDocumentTest {
     @Test
     void toVhd_producesValidXml() throws SerializationException {
         // Given
-        var consumptionRecord = EdaValidatedHistoricalDataMarketDocumentProviderV112Test.consumptionRecord(
+        var consumptionRecord = consumptionRecord(
                 List.of(new SimplePermissionRequest("pid", "cid", "dnid"))
         );
         var doc = new IntermediateValidatedHistoricalDataMarketDocument(cimConfig, meterCodeMapping(), consumptionRecord);
@@ -313,7 +314,7 @@ class IntermediateValidatedHistoricalDataMarketDocumentTest {
     }
 
     @Test
-    void classify_mappedSeries_returnsQuantityTypeKindAndFlow() {
+    void classify_mappedSeries_returnsQuantityTypeKind() {
         // Given
         var doc = new IntermediateValidatedHistoricalDataMarketDocument(
                 cimConfig,
@@ -326,10 +327,7 @@ class IntermediateValidatedHistoricalDataMarketDocumentTest {
 
         // Then
         assertEquals(
-                new IntermediateValidatedHistoricalDataMarketDocument.Mapped(
-                        QuantityTypeKind.Total_Active_Energy_Produced_kWh,
-                        QuantityTypeKind.CommodityFlow.PRODUCTION
-                ),
+                new IntermediateValidatedHistoricalDataMarketDocument.Mapped(QuantityTypeKind.Total_Active_Energy_Produced_kWh),
                 res
         );
     }

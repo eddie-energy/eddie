@@ -122,21 +122,19 @@ public enum QuantityTypeKind {
     }
 
     public enum CommodityFlow {
-        CONSUMPTION("consumption", StandardDirectionTypeList.DOWN, CommodityDirectionKind.CONSUMPTION),
-        PRODUCTION("production", StandardDirectionTypeList.UP, CommodityDirectionKind.PRODUCTION);
+        CONSUMPTION(StandardDirectionTypeList.DOWN, CommodityDirectionKind.CONSUMPTION),
+        PRODUCTION(StandardDirectionTypeList.UP, CommodityDirectionKind.PRODUCTION);
 
-        private final String value;
         private final StandardDirectionTypeList flowDirection;
         private final CommodityDirectionKind commodityDirectionKind;
 
-        CommodityFlow(String value, StandardDirectionTypeList flowDirection, CommodityDirectionKind commodityDirectionKind) {
-            this.value = value;
+        CommodityFlow(StandardDirectionTypeList flowDirection, CommodityDirectionKind commodityDirectionKind) {
             this.flowDirection = flowDirection;
             this.commodityDirectionKind = commodityDirectionKind;
         }
 
         public String value() {
-            return value;
+            return commodityDirectionKind.value();
         }
 
         public StandardDirectionTypeList flowDirection() {
