@@ -5,6 +5,7 @@ package energy.eddie.regionconnector.shared.cim.v1_12;
 
 import energy.eddie.cim.v1_12.StandardDirectionTypeList;
 import energy.eddie.cim.v1_12.vhd.CommodityDirectionKind;
+import energy.eddie.cim.v1_12.vhd.QuantityDefinition;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -132,5 +133,41 @@ class QuantityTypeKindTest {
 
         assertThat(res).isEqualTo(quantity);
         assertThat(kind.conversion()).isEqualTo(QuantityTypeKind.UnitConversion.NONE);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "Total_Active_Energy_Consumed_kWh, CONSUMPTION",
+            "Total_Active_Energy_Produced_kWh, PRODUCTION",
+    })
+    void toQuantityDefinition_describesMemberOnce(QuantityTypeKind kind, CommodityDirectionKind commodityFlowOccurence) {
+        var expected = new QuantityDefinition()
+                .withMRID(kind.name())
+                .withQuantityType("Active Energy")
+                .withCommodityFlowOccurence(commodityFlowOccurence)
+                .withQuantityQualifier("Total")
+                .withMeasurementUnitName("KWH");
+
+        var res = kind.toQuantityDefinition();
+
+        assertThat(res).usingRecursiveComparison().isEqualTo(expected);
+    }
+
+    @ParameterizedTest
+    @EnumSource(QuantityTypeKind.class)
+    void toQuantityDefinition_usesNameAsMridAndCimUnit(QuantityTypeKind kind) {
+        var res = kind.toQuantityDefinition();
+
+        assertThat(res.getMRID()).isEqualTo(kind.name());
+        assertThat(res.getMeasurementUnitName()).isEqualTo(kind.unit().value());
+    }
+
+    @Test
+    void toQuantityDefinition_withoutCommodityFlow_omitsFlowAndQualifier() {
+        var res = QuantityTypeKind.Frequency_Hz.toQuantityDefinition();
+
+        assertThat(res.getCommodityFlowOccurence()).isNull();
+        assertThat(res.getQuantityQualifier()).isNull();
+        assertThat(res.getQuantityType()).isEqualTo("Frequency");
     }
 }

@@ -66,7 +66,8 @@ class JsonMessageSerdeTest {
                 () -> assertEquals("AT", res.getMessageDocumentHeader().getMetaInformation().getRegionCountry()),
                 () -> assertEquals("mrid", res.getVHDMarketDocument().getMRID()),
                 () -> assertEquals("1", timeSeries.getVersion()),
-                () -> assertEquals(1, timeSeries.getSeriesPeriods().getFirst().getPoints().size())
+                () -> assertEquals(1, timeSeries.getSeriesPeriods().getFirst().getPoints().size()),
+                () -> assertEquals("Total_Active_Energy_Consumed_kWh", timeSeries.getQuantityDefinitions().getFirst().getMRID())
         );
     }
 
@@ -82,8 +83,10 @@ class JsonMessageSerdeTest {
         // Then
         assertAll(
                 () -> assertFalse(json.contains("null"), json),
-                () -> assertFalse(json.contains("quantityDefinition"), json),
-                () -> assertTrue(json.contains("\"energy_Quantity.quantity\""), json)
+                () -> assertFalse(json.contains("\"ref\""), json),
+                () -> assertFalse(json.contains("\"referenceType\""), json),
+                () -> assertTrue(json.contains("\"QuantityDefinition\""), json),
+                () -> assertTrue(json.contains("\"Energy_Quantity\""), json)
         );
     }
 

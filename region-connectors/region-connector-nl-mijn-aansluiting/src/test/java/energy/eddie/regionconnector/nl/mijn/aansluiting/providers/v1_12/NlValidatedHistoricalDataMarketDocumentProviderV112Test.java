@@ -156,10 +156,10 @@ class NlValidatedHistoricalDataMarketDocumentProviderV112Test {
             assertEquals(points082.size(), points112.size());
             for (int j = 0; j < points082.size(); j++) {
                 assertEquals(0, points082.get(j).getEnergyQuantityQuantity()
-                                             .compareTo(points112.get(j).getEnergyQuantityQuantity()));
+                                             .compareTo(points112.get(j).getEnergyQuantity().getQuantity()));
                 assertEquals(j + 1, points112.get(j).getPosition());
                 assertEquals(points082.get(j).getEnergyQuantityQuality().value(),
-                             points112.get(j).getEnergyQuantityQuality());
+                             points112.get(j).getEnergyQuantity().getQuality());
             }
         }
     }

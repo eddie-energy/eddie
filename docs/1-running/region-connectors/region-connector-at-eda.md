@@ -81,6 +81,8 @@ For CIM 1.12 validated historical data, every EDA time series is described by a 
 The region connector selects it by the complete MeterCode of the time series, including suffixes such as `G.01T`.
 The metering interval is not part of the lookup, so quarter-hourly and daily data with the same MeterCode get the same
 quantity type.
+The selected `QuantityTypeKind` is written once per `TimeSeries` as its `QuantityDefinition`, with the name of the
+`QuantityTypeKind` as `mRID`, for example `Total_Active_Energy_Consumed_kWh`.
 EDDIE ships the following default mapping in its `application.yml`, which holds the MeterCode mappings of the region
 connectors:
 

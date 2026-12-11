@@ -18,6 +18,7 @@ import energy.eddie.regionconnector.us.green.button.providers.GreenButtonMeterin
 import energy.eddie.regionconnector.us.green.button.providers.MeasurementScale;
 import energy.eddie.regionconnector.us.green.button.providers.ReadingTypeValueConverter;
 import energy.eddie.regionconnector.us.green.button.providers.UnsupportedUnitException;
+import energy.eddie.regionconnector.shared.cim.v1_12.vhd.VhdPoints;
 import jakarta.xml.bind.Unmarshaller;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -131,10 +132,7 @@ class IntermediateValidatedHistoricalDataMarketDocument {
                                       .withTimeInterval(new ESMPDateTimeInterval()
                                                                 .withStart(period.start())
                                                                 .withEnd(period.end()))
-                                      .withPoints(new Point()
-                                                          .withPosition(1)
-                                                          .withEnergyQuantityQuantity(period.value())
-                                                          .withEnergyQuantityQuality(CimCodes.Quality.AS_PROVIDED)));
+                                      .withPoints(VhdPoints.energyPoint(1, period.value(), CimCodes.Quality.AS_PROVIDED)));
         }
         return seriesPeriods;
     }

@@ -66,9 +66,36 @@
       <xs:minInclusive value="1" />
     </xs:restriction>
   </xs:simpleType>
+  <xs:complexType name="Point" sawsdl:modelReference="http://iec.ch/TC57/CIM100#Point">
+    <xs:sequence>
+      <xs:element minOccurs="1" maxOccurs="1" name="position" type="dl:Position_Integer" sawsdl:modelReference="http://iec.ch/TC57/CIM100#Point.position">
+      </xs:element>
+      <xs:element minOccurs="0" maxOccurs="1" name="Energy_Quantity" type="dl:Quantity" sawsdl:modelReference="http://iec.ch/TC57/CIM100#Point.Energy_Quantity">
+      </xs:element>
+      <xs:element minOccurs="0" maxOccurs="1" name="EnergyQuality_Quantity" type="dl:Quantity" sawsdl:modelReference="http://iec.ch/TC57/CIM100#Point.EnergyQuality_Quantity">
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
   <xs:simpleType name="Quality_String" sawsdl:modelReference="http://iec.ch/TC57/CIM100#Quality_String">
     <xs:restriction base="ecl:QualityTypeList" />
   </xs:simpleType>
+  <xs:complexType name="Quantity" sawsdl:modelReference="http://iec.ch/TC57/CIM100#Quantity">
+    <xs:sequence>
+      <xs:element minOccurs="1" maxOccurs="1" name="quantity" type="xs:decimal" sawsdl:modelReference="http://iec.ch/TC57/CIM100#Quantity.quantity">
+      </xs:element>
+      <xs:element minOccurs="0" maxOccurs="1" name="quality" type="dl:Quality_String" sawsdl:modelReference="http://iec.ch/TC57/CIM100#Quantity.quality">
+      </xs:element>
+      <xs:element minOccurs="0" maxOccurs="1" name="type" type="xs:string" sawsdl:modelReference="http://iec.ch/TC57/CIM100#Quantity.type">
+      </xs:element>
+      <xs:element minOccurs="0" maxOccurs="1" name="QuantityDefinition" sawsdl:modelReference="http://iec.ch/TC57/CIM100#Quantity.QuantityDefinition">
+        <xs:complexType>
+          <xs:attribute name="referenceType" type="xs:string" use="optional" />
+          <xs:attribute name="ref" type="xs:string">
+          </xs:attribute>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
   <xs:simpleType name="CommodityDirectionKind" sawsdl:modelReference="http://iec.ch/TC57/CIM100#CommodityDirectionKind">
     <xs:restriction base="xs:string">
       <xs:enumeration value="consumption" />
@@ -82,41 +109,17 @@
   <xs:simpleType name="MeasurementUnitKind_String" sawsdl:modelReference="http://iec.ch/TC57/CIM100#MeasurementUnitKind_String">
     <xs:restriction base="ecl:UnitOfMeasureTypeList" />
   </xs:simpleType>
-  <xs:complexType name="Point" sawsdl:modelReference="http://iec.ch/TC57/CIM100#Point">
+  <xs:complexType name="QuantityDefinition" sawsdl:modelReference="http://iec.ch/TC57/CIM100#QuantityDefinition">
     <xs:sequence>
-      <xs:element minOccurs="1" maxOccurs="1" name="position" type="dl:Position_Integer" sawsdl:modelReference="http://iec.ch/TC57/CIM100#Point.position">
+      <xs:element minOccurs="0" maxOccurs="1" name="mRID" type="xs:string" sawsdl:modelReference="http://iec.ch/TC57/CIM100#IdentifiedObject.mRID">
       </xs:element>
-      <xs:element minOccurs="0" maxOccurs="1" name="energyQuality_Quantity.quantity" type="xs:decimal" sawsdl:modelReference="http://iec.ch/TC57/CIM100#Quantity.quantity">
+      <xs:element minOccurs="0" maxOccurs="1" name="quantityType" type="xs:string" sawsdl:modelReference="http://iec.ch/TC57/CIM100#QuantityDefinition.quantityType">
       </xs:element>
-      <xs:element minOccurs="0" maxOccurs="1" name="energyQuality_Quantity.quality" type="dl:Quality_String" sawsdl:modelReference="http://iec.ch/TC57/CIM100#Quantity.quality">
+      <xs:element minOccurs="0" maxOccurs="1" name="commodityFlowOccurence" type="dl:CommodityDirectionKind" sawsdl:modelReference="http://iec.ch/TC57/CIM100#QuantityDefinition.commodityFlowOccurence">
       </xs:element>
-      <xs:element minOccurs="0" maxOccurs="1" name="energyQuality_Quantity.type" type="xs:string" sawsdl:modelReference="http://iec.ch/TC57/CIM100#Quantity.type">
+      <xs:element minOccurs="0" maxOccurs="1" name="quantityQualifier" type="xs:string" sawsdl:modelReference="http://iec.ch/TC57/CIM100#QuantityDefinition.quantityQualifier">
       </xs:element>
-      <xs:element minOccurs="0" maxOccurs="1" name="energyQuality_Quantity.quantityDefinition.mRID" type="xs:string" sawsdl:modelReference="http://iec.ch/TC57/CIM100#IdentifiedObject.mRID">
-      </xs:element>
-      <xs:element minOccurs="0" maxOccurs="1" name="energyQuality_Quantity.quantityDefinition.quantityType" type="xs:string" sawsdl:modelReference="http://iec.ch/TC57/CIM100#QuantityDefinition.quantityType">
-      </xs:element>
-      <xs:element minOccurs="0" maxOccurs="1" name="energyQuality_Quantity.quantityDefinition.commodityFlowOccurence" type="dl:CommodityDirectionKind" sawsdl:modelReference="http://iec.ch/TC57/CIM100#QuantityDefinition.commodityFlowOccurence">
-      </xs:element>
-      <xs:element minOccurs="0" maxOccurs="1" name="energyQuality_Quantity.quantityDefinition.quantityQualifier" type="xs:string" sawsdl:modelReference="http://iec.ch/TC57/CIM100#QuantityDefinition.quantityQualifier">
-      </xs:element>
-      <xs:element minOccurs="0" maxOccurs="1" name="energyQuality_Quantity.quantityDefinition.measurement_Unit.name" type="dl:MeasurementUnitKind_String" sawsdl:modelReference="http://iec.ch/TC57/CIM100#Unit.name">
-      </xs:element>
-      <xs:element minOccurs="0" maxOccurs="1" name="energy_Quantity.quantity" type="xs:decimal" sawsdl:modelReference="http://iec.ch/TC57/CIM100#Quantity.quantity">
-      </xs:element>
-      <xs:element minOccurs="0" maxOccurs="1" name="energy_Quantity.quality" type="dl:Quality_String" sawsdl:modelReference="http://iec.ch/TC57/CIM100#Quantity.quality">
-      </xs:element>
-      <xs:element minOccurs="0" maxOccurs="1" name="energy_Quantity.type" type="xs:string" sawsdl:modelReference="http://iec.ch/TC57/CIM100#Quantity.type">
-      </xs:element>
-      <xs:element minOccurs="0" maxOccurs="1" name="energy_Quantity.quantityDefinition.mRID" type="xs:string" sawsdl:modelReference="http://iec.ch/TC57/CIM100#IdentifiedObject.mRID">
-      </xs:element>
-      <xs:element minOccurs="0" maxOccurs="1" name="energy_Quantity.quantityDefinition.quantityType" type="xs:string" sawsdl:modelReference="http://iec.ch/TC57/CIM100#QuantityDefinition.quantityType">
-      </xs:element>
-      <xs:element minOccurs="0" maxOccurs="1" name="energy_Quantity.quantityDefinition.commodityFlowOccurence" type="dl:CommodityDirectionKind" sawsdl:modelReference="http://iec.ch/TC57/CIM100#QuantityDefinition.commodityFlowOccurence">
-      </xs:element>
-      <xs:element minOccurs="0" maxOccurs="1" name="energy_Quantity.quantityDefinition.quantityQualifier" type="xs:string" sawsdl:modelReference="http://iec.ch/TC57/CIM100#QuantityDefinition.quantityQualifier">
-      </xs:element>
-      <xs:element minOccurs="0" maxOccurs="1" name="energy_Quantity.quantityDefinition.measurement_Unit.name" type="dl:MeasurementUnitKind_String" sawsdl:modelReference="http://iec.ch/TC57/CIM100#Unit.name">
+      <xs:element minOccurs="1" maxOccurs="1" name="measurement_Unit.name" type="dl:MeasurementUnitKind_String" sawsdl:modelReference="http://iec.ch/TC57/CIM100#Unit.name">
       </xs:element>
     </xs:sequence>
   </xs:complexType>
@@ -334,6 +337,8 @@
       <xs:element minOccurs="0" maxOccurs="1" name="accountingPoint.meterReadings.readings.readingType.accumulation" type="dl:AccumulationKind" sawsdl:modelReference="http://iec.ch/TC57/CIM100#ReadingType.accumulation">
       </xs:element>
       <xs:element minOccurs="0" maxOccurs="1" name="accountingPoint.meterReadings.readings.readingType.commodity" type="dl:CommodityKind" sawsdl:modelReference="http://iec.ch/TC57/CIM100#ReadingType.commodity">
+      </xs:element>
+      <xs:element minOccurs="0" maxOccurs="unbounded" name="QuantityDefinition" type="dl:QuantityDefinition" sawsdl:modelReference="http://iec.ch/TC57/CIM100#TimeSeries.QuantityDefinition">
       </xs:element>
       <xs:element minOccurs="0" maxOccurs="unbounded" name="Series_Period" type="dl:Series_Period" sawsdl:modelReference="http://iec.ch/TC57/CIM100#TimeSeries.Series_Period">
       </xs:element>

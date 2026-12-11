@@ -68,6 +68,14 @@ final class ValidatedHistoricalDataV112TestDocuments {
                                                                 .withCodingScheme(StandardCodingSchemeTypeList.AUSTRIA_NATIONAL_CODING_SCHEME.value())
                                                                 .withValue("AT0030000000000000000000030107193")
                                                 )
+                                                .withQuantityDefinitions(
+                                                        new QuantityDefinition()
+                                                                .withMRID("Total_Active_Energy_Consumed_kWh")
+                                                                .withQuantityType("Active Energy")
+                                                                .withCommodityFlowOccurence(CommodityDirectionKind.CONSUMPTION)
+                                                                .withQuantityQualifier("Total")
+                                                                .withMeasurementUnitName(StandardUnitOfMeasureTypeList.KILOWATT_HOUR.value())
+                                                )
                                                 .withSeriesPeriods(
                                                         new SeriesPeriod()
                                                                 .withResolution(DatatypeFactory.newDefaultInstance().newDuration("PT15M"))
@@ -79,8 +87,11 @@ final class ValidatedHistoricalDataV112TestDocuments {
                                                                 .withPoints(
                                                                         new Point()
                                                                                 .withPosition(1)
-                                                                                .withEnergyQuantityQuantity(BigDecimal.valueOf(1.5))
-                                                                                .withEnergyQuantityQuality(StandardQualityTypeList.AS_PROVIDED.value())
+                                                                                .withEnergyQuantity(
+                                                                                        new Quantity()
+                                                                                                .withQuantity(BigDecimal.valueOf(1.5))
+                                                                                                .withQuality(StandardQualityTypeList.AS_PROVIDED.value())
+                                                                                )
                                                                 )
                                                 )
                                 )

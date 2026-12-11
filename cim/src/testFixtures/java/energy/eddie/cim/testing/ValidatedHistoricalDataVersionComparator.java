@@ -5,6 +5,7 @@ package energy.eddie.cim.testing;
 
 import energy.eddie.cim.v1_04.vhd.VHDEnvelope;
 import energy.eddie.cim.v1_12.vhd.Envelope;
+import energy.eddie.cim.v1_12.vhd.Quantity;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -218,22 +219,22 @@ public final class ValidatedHistoricalDataVersionComparator {
             compare(pointPath + ".position", point104.getPosition(), point112.getPosition());
             compareDecimal(pointPath + ".energyQuantity.quantity",
                            point104.getEnergyQuantityQuantity(),
-                           point112.getEnergyQuantityQuantity());
+                           value(point112.getEnergyQuantity(), Quantity::getQuantity));
             compare(pointPath + ".energyQuantity.quality",
                     point104.getEnergyQuantityQuality(),
-                    point112.getEnergyQuantityQuality());
+                    value(point112.getEnergyQuantity(), Quantity::getQuality));
             compare(pointPath + ".energyQuantity.type",
                     value(point104.getEnergyQuantityType(), energy.eddie.cim.v1_04.vhd.QuantityTypeKind::value),
-                    point112.getEnergyQuantityType());
+                    value(point112.getEnergyQuantity(), Quantity::getType));
             compareDecimal(pointPath + ".energyQualityQuantity.quantity",
                            point104.getEnergyQualityQuantityQuantity(),
-                           point112.getEnergyQualityQuantityQuantity());
+                           value(point112.getEnergyQualityQuantity(), Quantity::getQuantity));
             compare(pointPath + ".energyQualityQuantity.quality",
                     point104.getEnergyQualityQuantityQuality(),
-                    point112.getEnergyQualityQuantityQuality());
+                    value(point112.getEnergyQualityQuantity(), Quantity::getQuality));
             compare(pointPath + ".energyQualityQuantity.type",
                     value(point104.getEnergyQualityQuantityType(), energy.eddie.cim.v1_04.vhd.QuantityTypeKind::value),
-                    point112.getEnergyQualityQuantityType());
+                    value(point112.getEnergyQualityQuantity(), Quantity::getType));
         }
     }
 
