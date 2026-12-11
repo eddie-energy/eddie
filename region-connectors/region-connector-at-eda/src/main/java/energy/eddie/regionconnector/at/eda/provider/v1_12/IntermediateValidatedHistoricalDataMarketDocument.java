@@ -14,6 +14,7 @@ import energy.eddie.regionconnector.at.eda.provider.EdaMeteringSeries;
 import energy.eddie.regionconnector.shared.cim.v0_82.EsmpTimeInterval;
 import energy.eddie.regionconnector.shared.cim.v1_12.QuantityTypeKind;
 import energy.eddie.regionconnector.shared.cim.v1_12.vhd.VhdEnvelopeWrapper;
+import energy.eddie.regionconnector.shared.cim.v1_12.vhd.VhdPoints;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -154,6 +155,7 @@ class IntermediateValidatedHistoricalDataMarketDocument {
                                 .withValue(energyData.meterCode())
                 )
                 .withFlowDirectionDirection(series.flow().flowDirection().value())
+                .withQuantityDefinitions(series.kind().toQuantityDefinition())
                 .withSeriesPeriods(seriesPeriod(series));
     }
 
@@ -179,17 +181,9 @@ class IntermediateValidatedHistoricalDataMarketDocument {
 
     private List<Point> points(MappedSeries series) {
         var kind = series.kind();
-        var commodityFlowOccurence = series.flow().commodityDirectionKind();
         List<Point> points = new ArrayList<>();
         for (var point : EdaMeteringSeries.points(series.energyData(), consumptionRecord.messageId())) {
-            points.add(new Point()
-                               .withPosition(point.position())
-                               .withEnergyQuantityQuantity(kind.toCimQuantity(point.quantity()))
-                               .withEnergyQuantityQuality(point.quality())
-                               .withEnergyQuantityQuantityDefinitionQuantityType(kind.quantityType())
-                               .withEnergyQuantityQuantityDefinitionCommodityFlowOccurence(commodityFlowOccurence)
-                               .withEnergyQuantityQuantityDefinitionQuantityQualifier(kind.quantityQualifier())
-                               .withEnergyQuantityQuantityDefinitionMeasurementUnitName(kind.unit().value()));
+            points.add(VhdPoints.energyPoint(point.position(), kind.toCimQuantity(point.quantity()), point.quality()));
         }
         return points;
     }

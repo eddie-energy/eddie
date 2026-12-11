@@ -15,6 +15,7 @@ import energy.eddie.cim.v1_12.StandardDirectionTypeList;
 import energy.eddie.cim.v1_12.StandardQualityTypeList;
 import energy.eddie.cim.v1_12.vhd.CommodityDirectionKind;
 import energy.eddie.cim.v1_12.vhd.Point;
+import energy.eddie.cim.v1_12.vhd.QuantityDefinition;
 import energy.eddie.cim.v1_12.vhd.TimeSeries;
 import energy.eddie.regionconnector.at.eda.SimplePermissionRequest;
 import energy.eddie.regionconnector.at.eda.dto.*;
@@ -34,6 +35,7 @@ import java.util.List;
 import static energy.eddie.regionconnector.at.eda.EdaRegionConnectorMetadata.AT_ZONE_ID;
 import static energy.eddie.regionconnector.at.eda.provider.v1_12.EdaValidatedHistoricalDataMarketDocumentProviderV112Test.meterCodeMapping;
 import static energy.eddie.regionconnector.shared.utils.DateTimeUtils.endOfDay;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 
 class IntermediateValidatedHistoricalDataMarketDocumentTest {
@@ -74,12 +76,17 @@ class IntermediateValidatedHistoricalDataMarketDocumentTest {
                 () -> assertEquals("AT0030000000000000000000000123456", consumption.getAccountingPointMRID().getValue()),
                 () -> assertEquals(3, consumption.getSeriesPeriods().getFirst().getPoints().size()),
                 () -> assertEquals(StandardQualityTypeList.AS_PROVIDED.value(),
-                                   firstConsumptionPoint.getEnergyQuantityQuality()),
-                () -> assertNull(consumption.getSeriesPeriods().getFirst().getPoints().get(2).getEnergyQuantityQuality()),
+                                   firstConsumptionPoint.getEnergyQuantity().getQuality()),
+                () -> assertNull(consumption.getSeriesPeriods().getFirst().getPoints().get(2).getEnergyQuantity().getQuality()),
                 () -> assertEquals("KWH", production.getEnergyMeasurementUnitName()),
-                () -> assertEquals("Active Energy", firstConsumptionPoint.getEnergyQuantityQuantityDefinitionQuantityType()),
+                () -> assertEquals(List.of("Total_Active_Energy_Consumed_kWh"),
+                                   consumption.getQuantityDefinitions().stream().map(QuantityDefinition::getMRID).toList()),
                 () -> assertEquals(CommodityDirectionKind.CONSUMPTION,
-                                   firstConsumptionPoint.getEnergyQuantityQuantityDefinitionCommodityFlowOccurence())
+                                   consumption.getQuantityDefinitions().getFirst().getCommodityFlowOccurence()),
+                () -> assertEquals(List.of("Total_Active_Energy_Produced_kWh"),
+                                   production.getQuantityDefinitions().stream().map(QuantityDefinition::getMRID).toList()),
+                () -> assertEquals(CommodityDirectionKind.PRODUCTION,
+                                   production.getQuantityDefinitions().getFirst().getCommodityFlowOccurence())
         );
     }
 
@@ -126,26 +133,33 @@ class IntermediateValidatedHistoricalDataMarketDocumentTest {
         var xml = serde.serialize(envelope);
 
         // Then
-        assertEquals(10, envelope.getVHDMarketDocument().getTimeSeries().size());
+        var timeSeries = envelope.getVHDMarketDocument().getTimeSeries();
+        assertEquals(10, timeSeries.size());
+        assertTrue(timeSeries.stream().allMatch(ts -> ts.getQuantityDefinitions().size() == 1));
+        assertTrue(timeSeries.stream()
+                             .flatMap(ts -> ts.getSeriesPeriods().stream())
+                             .flatMap(period -> period.getPoints().stream())
+                             .allMatch(point -> point.getEnergyQuantity().getQuantityDefinition() == null));
         assertTrue(XmlValidator.validateV112ValidatedHistoricalDataMarketDocument(xml),
                    "Failed to validate XML, see:\n" + new String(xml, StandardCharsets.UTF_8));
     }
 
     @ParameterizedTest
     @CsvSource({
-            "1-1:1.9.0 P.01,  consumption, A02",
-            "1-1:1.9.0 G.01,  consumption, A02",
-            "1-1:1.9.0 G.01T, consumption, A02",
-            "1-1:2.9.0 P.01,  production,  A01",
-            "1-1:2.9.0 G.01,  production,  A01",
-            "1-1:2.9.0 G.01T, production,  A01",
-            "1-1:2.9.0 G.02,  production,  A01",
-            "1-1:2.9.0 G.03,  production,  A01",
-            "1-1:2.9.0 G.03R, production,  A01",
-            "1-1:2.9.0 P.01T, production,  A01",
+            "1-1:1.9.0 P.01,  Total_Active_Energy_Consumed_kWh, consumption, A02",
+            "1-1:1.9.0 G.01,  Total_Active_Energy_Consumed_kWh, consumption, A02",
+            "1-1:1.9.0 G.01T, Total_Active_Energy_Consumed_kWh, consumption, A02",
+            "1-1:2.9.0 P.01,  Total_Active_Energy_Produced_kWh, production,  A01",
+            "1-1:2.9.0 G.01,  Total_Active_Energy_Produced_kWh, production,  A01",
+            "1-1:2.9.0 G.01T, Total_Active_Energy_Produced_kWh, production,  A01",
+            "1-1:2.9.0 G.02,  Total_Active_Energy_Produced_kWh, production,  A01",
+            "1-1:2.9.0 G.03,  Total_Active_Energy_Produced_kWh, production,  A01",
+            "1-1:2.9.0 G.03R, Total_Active_Energy_Produced_kWh, production,  A01",
+            "1-1:2.9.0 P.01T, Total_Active_Energy_Produced_kWh, production,  A01",
     })
-    void toVhd_scopedMeterCode_populatesQuantityDefinition(
+    void toVhd_scopedMeterCode_populatesTimeSeriesQuantityDefinitionOnce(
             String meterCode,
+            String mRID,
             String commodityFlowOccurence,
             String direction
     ) {
@@ -160,16 +174,23 @@ class IntermediateValidatedHistoricalDataMarketDocumentTest {
         var timeSeries = onlyTimeSeries(doc);
 
         // Then
+        var expected = new QuantityDefinition()
+                .withMRID(mRID)
+                .withQuantityType("Active Energy")
+                .withCommodityFlowOccurence(CommodityDirectionKind.fromValue(commodityFlowOccurence))
+                .withQuantityQualifier("Total")
+                .withMeasurementUnitName("KWH");
         var point = timeSeries.getSeriesPeriods().getFirst().getPoints().getFirst();
         assertAll(
                 () -> assertEquals(meterCode, timeSeries.getRegisteredResourceMRID().getValue()),
                 () -> assertEquals(direction, timeSeries.getFlowDirectionDirection()),
                 () -> assertEquals("KWH", timeSeries.getEnergyMeasurementUnitName()),
-                () -> assertEquals("Active Energy", point.getEnergyQuantityQuantityDefinitionQuantityType()),
-                () -> assertEquals(CommodityDirectionKind.fromValue(commodityFlowOccurence),
-                                   point.getEnergyQuantityQuantityDefinitionCommodityFlowOccurence()),
-                () -> assertEquals("Total", point.getEnergyQuantityQuantityDefinitionQuantityQualifier()),
-                () -> assertEquals("KWH", point.getEnergyQuantityQuantityDefinitionMeasurementUnitName())
+                () -> assertThat(timeSeries.getQuantityDefinitions())
+                        .singleElement()
+                        .usingRecursiveComparison()
+                        .isEqualTo(expected),
+                () -> assertNull(point.getEnergyQuantity().getQuantityDefinition()),
+                () -> assertNull(point.getEnergyQualityQuantity())
         );
     }
 
@@ -191,18 +212,13 @@ class IntermediateValidatedHistoricalDataMarketDocumentTest {
         // Then
         var quarterHourly = timeSeries.getFirst();
         var daily = timeSeries.get(1);
-        var quarterHourlyPoint = quarterHourly.getSeriesPeriods().getFirst().getPoints().getFirst();
-        var dailyPoint = daily.getSeriesPeriods().getFirst().getPoints().getFirst();
         assertAll(
                 () -> assertEquals(2, timeSeries.size()),
                 () -> assertEquals(resolution(Granularity.PT15M), quarterHourly.getSeriesPeriods().getFirst().getResolution()),
                 () -> assertEquals(resolution(Granularity.P1D), daily.getSeriesPeriods().getFirst().getResolution()),
-                () -> assertEquals(quarterHourlyPoint.getEnergyQuantityQuantityDefinitionQuantityType(),
-                                   dailyPoint.getEnergyQuantityQuantityDefinitionQuantityType()),
-                () -> assertEquals(quarterHourlyPoint.getEnergyQuantityQuantityDefinitionCommodityFlowOccurence(),
-                                   dailyPoint.getEnergyQuantityQuantityDefinitionCommodityFlowOccurence()),
-                () -> assertEquals(quarterHourlyPoint.getEnergyQuantityQuantityDefinitionQuantityQualifier(),
-                                   dailyPoint.getEnergyQuantityQuantityDefinitionQuantityQualifier())
+                () -> assertThat(quarterHourly.getQuantityDefinitions())
+                        .usingRecursiveFieldByFieldElementComparator()
+                        .containsExactlyElementsOf(daily.getQuantityDefinitions())
         );
     }
 
@@ -346,7 +362,7 @@ class IntermediateValidatedHistoricalDataMarketDocumentTest {
 
     private static BigDecimal firstQuantity(TimeSeries timeSeries) {
         Point point = timeSeries.getSeriesPeriods().getFirst().getPoints().getFirst();
-        return point.getEnergyQuantityQuantity();
+        return point.getEnergyQuantity().getQuantity();
     }
 
     private static IdentifiableConsumptionRecord recordOf(SimpleEnergy... energies) {

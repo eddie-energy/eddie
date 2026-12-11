@@ -6,6 +6,7 @@ package energy.eddie.regionconnector.shared.cim.v1_12;
 import energy.eddie.cim.v1_12.StandardDirectionTypeList;
 import energy.eddie.cim.v1_12.StandardUnitOfMeasureTypeList;
 import energy.eddie.cim.v1_12.vhd.CommodityDirectionKind;
+import energy.eddie.cim.v1_12.vhd.QuantityDefinition;
 import jakarta.annotation.Nullable;
 
 import java.math.BigDecimal;
@@ -109,6 +110,15 @@ public enum QuantityTypeKind {
 
     public BigDecimal toCimQuantity(BigDecimal sourceQuantity) {
         return conversion.apply(sourceQuantity);
+    }
+
+    public QuantityDefinition toQuantityDefinition() {
+        return new QuantityDefinition()
+                .withMRID(name())
+                .withQuantityType(quantityType)
+                .withCommodityFlowOccurence(commodityFlowOccurence == null ? null : commodityFlowOccurence.commodityDirectionKind())
+                .withQuantityQualifier(quantityQualifier)
+                .withMeasurementUnitName(unit.value());
     }
 
     public enum CommodityFlow {

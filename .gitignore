@@ -149,3 +149,5 @@ compose.override.yml
 # Ignore local env and configuration files
 *.local
 *.local.*
+
+cim/src/main/schemas/cim/xsd/v1_12/vhd/deprecated/

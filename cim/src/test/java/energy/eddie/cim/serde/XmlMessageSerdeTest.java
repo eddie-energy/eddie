@@ -735,7 +735,9 @@ class XmlMessageSerdeTest {
                 () -> assertEquals("mrid", vhd.getMRID()),
                 () -> assertEquals(1, vhd.getTimeSeries().size()),
                 () -> assertEquals(0, BigDecimal.valueOf(1.5).compareTo(
-                        vhd.getTimeSeries().getFirst().getSeriesPeriods().getFirst().getPoints().getFirst().getEnergyQuantityQuantity()))
+                        vhd.getTimeSeries().getFirst().getSeriesPeriods().getFirst().getPoints().getFirst().getEnergyQuantity().getQuantity())),
+                () -> assertEquals("Total_Active_Energy_Consumed_kWh",
+                                   vhd.getTimeSeries().getFirst().getQuantityDefinitions().getFirst().getMRID())
         );
     }
 
