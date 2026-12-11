@@ -11,6 +11,7 @@ import energy.eddie.regionconnector.fi.fingrid.client.model.TimeSeriesResponse;
 import energy.eddie.regionconnector.fi.fingrid.permission.request.FingridPermissionRequest;
 import energy.eddie.regionconnector.fi.fingrid.services.cim.FingridMeteringSeries;
 import energy.eddie.regionconnector.shared.cim.v1_12.vhd.VhdEnvelopeWrapper;
+import energy.eddie.regionconnector.shared.cim.v1_12.vhd.VhdPoints;
 
 import javax.xml.datatype.DatatypeFactory;
 import java.util.ArrayList;
@@ -99,10 +100,7 @@ final class IntermediateValidatedHistoricalDataMarketDocument {
         for (var period : FingridMeteringSeries.periods(timeSeries)) {
             var points = new ArrayList<Point>(period.points().size());
             for (var point : period.points()) {
-                points.add(new Point()
-                                   .withPosition(point.position())
-                                   .withEnergyQualityQuantityQuantity(point.quantity())
-                                   .withEnergyQualityQuantityQuality(point.quality()));
+                points.add(VhdPoints.energyQualityPoint(point.position(), point.quantity(), point.quality()));
             }
             list.add(
                     new SeriesPeriod()

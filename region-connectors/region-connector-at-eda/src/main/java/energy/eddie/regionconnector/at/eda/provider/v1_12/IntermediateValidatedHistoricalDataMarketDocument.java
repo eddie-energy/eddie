@@ -8,11 +8,13 @@ import energy.eddie.cim.CommonInformationModelVersions;
 import energy.eddie.cim.v1_12.*;
 import energy.eddie.cim.v1_12.vhd.*;
 import energy.eddie.regionconnector.at.api.AtPermissionRequest;
+import energy.eddie.regionconnector.at.eda.config.MeterCodeMappingConfiguration;
 import energy.eddie.regionconnector.at.eda.dto.*;
 import energy.eddie.regionconnector.at.eda.provider.EdaMeteringSeries;
 import energy.eddie.regionconnector.shared.cim.v0_82.EsmpTimeInterval;
+import energy.eddie.regionconnector.shared.cim.v1_12.QuantityTypeKind;
 import energy.eddie.regionconnector.shared.cim.v1_12.vhd.VhdEnvelopeWrapper;
-import jakarta.annotation.Nullable;
+import energy.eddie.regionconnector.shared.cim.v1_12.vhd.VhdPoints;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -20,33 +22,85 @@ import javax.xml.datatype.DatatypeFactory;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.UnaryOperator;
+import java.util.Objects;
 
 class IntermediateValidatedHistoricalDataMarketDocument {
     private static final Logger LOGGER = LoggerFactory.getLogger(IntermediateValidatedHistoricalDataMarketDocument.class);
     private final CommonInformationModelConfiguration cimConfig;
+    private final MeterCodeMappingConfiguration meterCodeMapping;
     private final EdaConsumptionRecord consumptionRecord;
     private final List<AtPermissionRequest> permissionRequests;
 
     IntermediateValidatedHistoricalDataMarketDocument(
             CommonInformationModelConfiguration cimConfig,
+            MeterCodeMappingConfiguration meterCodeMapping,
             IdentifiableConsumptionRecord consumptionRecord
     ) {
         this.cimConfig = cimConfig;
+        this.meterCodeMapping = meterCodeMapping;
         this.consumptionRecord = consumptionRecord.consumptionRecord();
         this.permissionRequests = consumptionRecord.permissionRequests();
     }
 
     public List<Envelope> toVhd() {
+        var sourceSeriesCount = consumptionRecord.energy()
+                                                 .stream()
+                                                 .mapToInt(energy -> energy.energyData().size())
+                                                 .sum();
+        var mappedSeries = mappedSeries();
+        if (sourceSeriesCount > 0 && mappedSeries.isEmpty()) {
+            LOGGER.atWarn()
+                  .addArgument(consumptionRecord::messageId)
+                  .log("No time series of message {} could be mapped to a quantity type kind, skipping CIM v1.12 VHD");
+            return List.of();
+        }
         var docs = new ArrayList<Envelope>(permissionRequests.size());
         for (var permissionRequest : permissionRequests) {
             // Each envelope gets its own market document, so no state is shared between envelopes
-            docs.add(new VhdEnvelopeWrapper(marketDocument(), permissionRequest).wrap());
+            docs.add(new VhdEnvelopeWrapper(marketDocument(mappedSeries), permissionRequest).wrap());
         }
         return docs;
     }
 
-    private VHDMarketDocument marketDocument() {
+    private List<MappedSeries> mappedSeries() {
+        var mappedSeries = new ArrayList<MappedSeries>();
+        for (var energy : consumptionRecord.energy()) {
+            for (var energyData : energy.energyData()) {
+                switch (classify(energyData)) {
+                    case Mapped(var kind) -> mappedSeries.add(new MappedSeries(energy, energyData, kind));
+                    case Excluded(var reason) -> logExclusion(energyData, reason);
+                }
+            }
+        }
+        return mappedSeries;
+    }
+
+    SeriesClassification classify(EnergyData energyData) {
+        var meterCode = energyData.meterCode();
+        if (meterCode == null || meterCode.isBlank()) {
+            return new Excluded(ExclusionReason.MISSING_METER_CODE);
+        }
+        var kind = meterCodeMapping.quantityTypeKindFor(meterCode);
+        if (kind.isEmpty()) {
+            return new Excluded(ExclusionReason.UNMAPPED_METER_CODE);
+        }
+        var quantityTypeKind = kind.get();
+        if (!quantityTypeKind.acceptsSourceUnit(energyData.billingUnit())) {
+            return new Excluded(ExclusionReason.UNIT_MISMATCH);
+        }
+        return new Mapped(quantityTypeKind);
+    }
+
+    private void logExclusion(EnergyData energyData, ExclusionReason reason) {
+        LOGGER.atWarn()
+              .addArgument(consumptionRecord::messageId)
+              .addArgument(energyData::meterCode)
+              .addArgument(energyData::billingUnit)
+              .addArgument(reason)
+              .log("Excluding time series of message {} with meter code {} and unit {} from CIM v1.12 VHD: {}");
+    }
+
+    private VHDMarketDocument marketDocument(List<MappedSeries> mappedSeries) {
         return new VHDMarketDocument()
                 .withMRID(consumptionRecord.messageId())
                 .withRevisionNumber(CommonInformationModelVersions.V1_12.cimify())
@@ -64,20 +118,20 @@ class IntermediateValidatedHistoricalDataMarketDocument {
                                 .withValue(consumptionRecord.senderMessageAddress())
                 )
                 .withProcessProcessType(StandardProcessTypeList.REALISED.value())
-                .withTimeSeries(timeSeriesList());
+                .withTimeSeries(timeSeriesList(mappedSeries));
     }
 
-    private List<TimeSeries> timeSeriesList() {
-        var timeSeriesList = new ArrayList<TimeSeries>();
-        for (var energy : consumptionRecord.energy()) {
-            for (var energyData : energy.energyData()) {
-                timeSeriesList.add(timeSeries(energy, energyData));
-            }
+    private List<TimeSeries> timeSeriesList(List<MappedSeries> mappedSeries) {
+        var timeSeriesList = new ArrayList<TimeSeries>(mappedSeries.size());
+        for (var series : mappedSeries) {
+            timeSeriesList.add(timeSeries(series));
         }
         return timeSeriesList;
     }
 
-    private TimeSeries timeSeries(Energy energy, EnergyData energyData) {
+    private TimeSeries timeSeries(MappedSeries series) {
+        var energy = series.energy();
+        var energyData = series.energyData();
         return new TimeSeries()
                 // This defines the evolution of the timeseries, since this is going to be the first document, it's always "1"
                 .withVersion("1")
@@ -87,7 +141,7 @@ class IntermediateValidatedHistoricalDataMarketDocument {
                                 .withValue(consumptionRecord.meteringPoint())
                                 .withCodingScheme(StandardCodingSchemeTypeList.AUSTRIA_NATIONAL_CODING_SCHEME.value())
                 )
-                .withEnergyMeasurementUnitName(measurementUnit(energyData))
+                .withEnergyMeasurementUnitName(series.kind().unit().value())
                 .withEnergyQualityMeasurementUnitName(StandardUnitOfMeasureTypeList.ONE.value())
                 .withReasonCode(StandardReasonCodeTypeList.ERRORS_NOT_SPECIFICALLY_IDENTIFIED.value())
                 .withReasonText(energy.meteringReason())
@@ -96,11 +150,21 @@ class IntermediateValidatedHistoricalDataMarketDocument {
                                 .withCodingScheme(StandardCodingSchemeTypeList.AUSTRIA_NATIONAL_CODING_SCHEME.value())
                                 .withValue(energyData.meterCode())
                 )
-                .withFlowDirectionDirection(flowDirection(energyData))
-                .withSeriesPeriods(seriesPeriod(energy, energyData));
+                .withFlowDirectionDirection(flowDirection(series.kind()))
+                .withQuantityDefinitions(series.kind().toQuantityDefinition())
+                .withSeriesPeriods(seriesPeriod(series));
     }
 
-    private SeriesPeriod seriesPeriod(Energy energy, EnergyData energyData) {
+    private static String flowDirection(QuantityTypeKind kind) {
+        var flow = Objects.requireNonNull(
+                kind.commodityFlowOccurence(),
+                () -> "Mapped quantity type kind " + kind + " has no commodity flow"
+        );
+        return flow.flowDirection().value();
+    }
+
+    private SeriesPeriod seriesPeriod(MappedSeries series) {
+        var energy = series.energy();
         var granularity = energy.granularity();
         var duration = granularity == null ? Duration.ZERO : granularity.duration();
         var resolution = DatatypeFactory.newDefaultInstance().newDuration(duration.toMillis());
@@ -116,54 +180,29 @@ class IntermediateValidatedHistoricalDataMarketDocument {
                                 .withStart(interval.start())
                                 .withEnd(interval.end())
                 )
-                .withPoints(points(energyData));
+                .withPoints(points(series));
     }
 
-    @Nullable
-    private String flowDirection(EnergyData energyData) {
-        // The available meter/OBIS codes can be found on https://www.ebutilities.at/documents/20200304112759_MeterCodes_ConsumptionRecord.pdf
-        // a code looks like this 1-1:1.9.0 P.01
-        // Looking at the document, we can use the 5th character to determine if the meter is a consumption or production meter
-        var obisMeterCode = energyData.meterCode().charAt(4);
-        return switch (obisMeterCode) {
-            case '1' -> StandardDirectionTypeList.DOWN.value(); // Consumption
-            case '2' -> StandardDirectionTypeList.UP.value(); // Production
-            default -> {
-                LOGGER.atInfo()
-                      .addArgument(obisMeterCode)
-                      .addArgument(consumptionRecord::messageId)
-                      .log("Unknown meter code {} for message {}");
-                yield null;
-            }
-        };
-    }
-
-    @Nullable
-    private String measurementUnit(EnergyData energyData) {
-        return EdaMeteringSeries.measurementUnit(
-                energyData,
-                consumptionRecord.messageId(),
-                unit -> isKnown(unit, code -> StandardUnitOfMeasureTypeList.fromValue(code).value())
-                        || isKnown(unit, code -> LocalUnitOfMeasureType.fromValue(code).value())
-        );
-    }
-
-    private List<Point> points(EnergyData energyData) {
+    private List<Point> points(MappedSeries series) {
+        var kind = series.kind();
         List<Point> points = new ArrayList<>();
-        for (var point : EdaMeteringSeries.points(energyData, consumptionRecord.messageId())) {
-            points.add(new Point()
-                               .withPosition(point.position())
-                               .withEnergyQuantityQuantity(point.quantity())
-                               .withEnergyQuantityQuality(point.quality()));
+        for (var point : EdaMeteringSeries.points(series.energyData(), consumptionRecord.messageId())) {
+            points.add(VhdPoints.energyPoint(point.position(), kind.toCimQuantity(point.quantity()), point.quality()));
         }
         return points;
     }
 
-    private static boolean isKnown(String code, UnaryOperator<String> converter) {
-        try {
-            return converter.apply(code) != null;
-        } catch (IllegalArgumentException e) {
-            return false;
-        }
+    enum ExclusionReason {
+        MISSING_METER_CODE,
+        UNMAPPED_METER_CODE,
+        UNIT_MISMATCH
     }
+
+    sealed interface SeriesClassification permits Mapped, Excluded {}
+
+    record Mapped(QuantityTypeKind kind) implements SeriesClassification {}
+
+    record Excluded(ExclusionReason reason) implements SeriesClassification {}
+
+    private record MappedSeries(Energy energy, EnergyData energyData, QuantityTypeKind kind) {}
 }

@@ -11,6 +11,7 @@ import energy.eddie.cim.v1_12.*;
 import energy.eddie.cim.v1_12.vhd.*;
 import energy.eddie.regionconnector.shared.cim.CimCodes;
 import energy.eddie.regionconnector.shared.cim.v1_12.vhd.VhdEnvelopeWrapper;
+import energy.eddie.regionconnector.shared.cim.v1_12.vhd.VhdPoints;
 import energy.eddie.regionconnector.us.green.button.atom.feed.Query;
 import energy.eddie.regionconnector.us.green.button.config.GreenButtonConfiguration;
 import energy.eddie.regionconnector.us.green.button.permission.request.api.UsGreenButtonPermissionRequest;
@@ -131,10 +132,7 @@ class IntermediateValidatedHistoricalDataMarketDocument {
                                       .withTimeInterval(new ESMPDateTimeInterval()
                                                                 .withStart(period.start())
                                                                 .withEnd(period.end()))
-                                      .withPoints(new Point()
-                                                          .withPosition(1)
-                                                          .withEnergyQuantityQuantity(period.value())
-                                                          .withEnergyQuantityQuality(CimCodes.Quality.AS_PROVIDED)));
+                                      .withPoints(VhdPoints.energyPoint(1, period.value(), CimCodes.Quality.AS_PROVIDED)));
         }
         return seriesPeriods;
     }

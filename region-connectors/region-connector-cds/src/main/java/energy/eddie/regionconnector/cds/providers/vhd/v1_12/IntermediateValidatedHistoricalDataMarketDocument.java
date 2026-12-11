@@ -15,6 +15,7 @@ import energy.eddie.regionconnector.shared.cim.CimCodes;
 import energy.eddie.regionconnector.shared.cim.v0_82.CimUtils;
 import energy.eddie.regionconnector.shared.cim.v0_82.EsmpTimeInterval;
 import energy.eddie.regionconnector.shared.cim.v1_12.vhd.VhdEnvelopeWrapper;
+import energy.eddie.regionconnector.shared.cim.v1_12.vhd.VhdPoints;
 import jakarta.annotation.Nullable;
 
 import javax.xml.datatype.DatatypeFactory;
@@ -72,10 +73,7 @@ class IntermediateValidatedHistoricalDataMarketDocument {
             var direction = CdsMeteringSeries.direction(format);
             var points = new ArrayList<Point>();
             for (var point : CdsMeteringSeries.points(permissionRequest, usageSegment, entry.getValue(), format)) {
-                points.add(new Point()
-                                   .withPosition(point.position())
-                                   .withEnergyQuantityQuantity(point.quantity())
-                                   .withEnergyQuantityQuality(point.quality()));
+                points.add(VhdPoints.energyPoint(point.position(), point.quantity(), point.quality()));
             }
             var timeSeries = new TimeSeries()
                     .withVersion("1")

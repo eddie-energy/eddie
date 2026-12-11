@@ -15,6 +15,7 @@ import energy.eddie.regionconnector.dk.energinet.permission.request.api.DkEnergi
 import energy.eddie.regionconnector.dk.energinet.providers.EnerginetMeteringSeries;
 import energy.eddie.regionconnector.dk.energinet.providers.agnostic.IdentifiableApiResponse;
 import energy.eddie.regionconnector.shared.cim.v1_12.vhd.VhdEnvelopeWrapper;
+import energy.eddie.regionconnector.shared.cim.v1_12.vhd.VhdPoints;
 import jakarta.annotation.Nullable;
 
 import javax.xml.datatype.DatatypeFactory;
@@ -76,10 +77,7 @@ class IntermediateValidatedHistoricalDataMarketDocument {
         for (var period : EnerginetMeteringSeries.periods(periodList, code -> isKnown(code, StandardQualityTypeList::fromValue))) {
             var points = new ArrayList<Point>(period.points().size());
             for (var point : period.points()) {
-                points.add(new Point()
-                                   .withPosition(point.position())
-                                   .withEnergyQuantityQuality(point.quality())
-                                   .withEnergyQuantityQuantity(point.quantity()));
+                points.add(VhdPoints.energyPoint(point.position(), point.quantity(), point.quality()));
             }
             var timeInterval = period.start() == null
                     ? new ESMPDateTimeInterval()

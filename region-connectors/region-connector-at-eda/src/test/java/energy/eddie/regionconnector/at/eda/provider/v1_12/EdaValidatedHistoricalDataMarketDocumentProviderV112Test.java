@@ -3,13 +3,11 @@
 
 package energy.eddie.regionconnector.at.eda.provider.v1_12;
 
-import energy.eddie.api.agnostic.Granularity;
 import energy.eddie.api.cim.config.PlainCommonInformationModelConfiguration;
 import energy.eddie.cim.testing.ValidatedHistoricalDataVersionComparator;
 import energy.eddie.cim.v0_82.vhd.CodingSchemeTypeList;
 import energy.eddie.cim.v1_04.vhd.VHDEnvelope;
 import energy.eddie.cim.v1_12.vhd.Envelope;
-import energy.eddie.regionconnector.at.api.AtPermissionRequest;
 import energy.eddie.regionconnector.at.eda.SimplePermissionRequest;
 import energy.eddie.regionconnector.at.eda.dto.*;
 import energy.eddie.regionconnector.at.eda.provider.IdentifiableStreams;
@@ -21,13 +19,12 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import reactor.core.publisher.Flux;
 import reactor.test.StepVerifier;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZonedDateTime;
 import java.util.List;
 
 import static energy.eddie.regionconnector.at.eda.EdaRegionConnectorMetadata.AT_ZONE_ID;
-import static energy.eddie.regionconnector.shared.utils.DateTimeUtils.endOfDay;
+import static energy.eddie.regionconnector.at.eda.provider.v1_12.EdaVhdV112Fixtures.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
@@ -59,7 +56,7 @@ class EdaValidatedHistoricalDataMarketDocumentProviderV112Test {
                                 end
                         )
                 ));
-        var provider = new EdaValidatedHistoricalDataMarketDocumentProviderV112(cimConfig, streams);
+        var provider = new EdaValidatedHistoricalDataMarketDocumentProviderV112(cimConfig, meterCodeMapping(), streams);
 
         // When
         var res = provider.getValidatedHistoricalDataMarketDocumentsStream();
@@ -79,7 +76,7 @@ class EdaValidatedHistoricalDataMarketDocumentProviderV112Test {
         ));
         when(streams.consumptionRecordStream()).thenReturn(Flux.just(consumptionRecord));
         var v104Provider = new EdaValidatedHistoricalDataMarketDocumentProvider(cimConfig, streams);
-        var v112Provider = new EdaValidatedHistoricalDataMarketDocumentProviderV112(cimConfig, streams);
+        var v112Provider = new EdaValidatedHistoricalDataMarketDocumentProviderV112(cimConfig, meterCodeMapping(), streams);
 
         // When
         List<VHDEnvelope> v104 = v104Provider.getValidatedHistoricalDataMarketDocumentsStream().collectList().block();
@@ -117,7 +114,7 @@ class EdaValidatedHistoricalDataMarketDocumentProviderV112Test {
         var v104 = new EdaValidatedHistoricalDataMarketDocumentProvider(cimConfig, streams)
                 .getValidatedHistoricalDataMarketDocumentsStream()
                 .blockFirst();
-        var v112 = new EdaValidatedHistoricalDataMarketDocumentProviderV112(cimConfig, streams)
+        var v112 = new EdaValidatedHistoricalDataMarketDocumentProviderV112(cimConfig, meterCodeMapping(), streams)
                 .getValidatedHistoricalDataMarketDocumentsStream()
                 .blockFirst();
 
@@ -128,44 +125,50 @@ class EdaValidatedHistoricalDataMarketDocumentProviderV112Test {
         assertEquals(List.of(), res);
     }
 
-    static IdentifiableConsumptionRecord consumptionRecord(List<AtPermissionRequest> permissionRequests) {
-        var start = LocalDate.of(2025, 1, 1);
-        var end = LocalDate.of(2025, 1, 2);
-        var created = ZonedDateTime.of(2025, 1, 3, 0, 0, 0, 0, AT_ZONE_ID);
-        var simpleRecord = new SimpleEdaConsumptionRecord()
-                .setMessageId("messageId")
-                .setConversationId("conversationId")
-                .setMeteringPoint("AT0030000000000000000000000123456")
-                .setStartDate(start)
-                .setEndDate(end)
-                .setSenderMessageAddress("eda")
-                .setReceiverMessageAddress("eddie")
-                .setDocumentCreationDateTime(created)
-                .setEnergy(List.of(
-                        new SimpleEnergy()
-                                .setGranularity(Granularity.PT15M)
-                                .setEnergyData(List.of(
-                                        new SimpleEnergyData()
-                                                .setEnergyPositions(List.of(
-                                                        new EnergyPosition(BigDecimal.ONE, "L1"),
-                                                        new EnergyPosition(BigDecimal.TEN, "L2"),
-                                                        new EnergyPosition(BigDecimal.TWO, "unknown")
-                                                ))
-                                                .setMeterCode("1-1:1.9.0 P.01")
-                                                .setBillingUnit("KWH"),
-                                        new SimpleEnergyData()
-                                                .setEnergyPositions(List.of(
-                                                        new EnergyPosition(BigDecimal.ONE, "L3")
-                                                ))
-                                                .setMeterCode("1-1:2.9.0 P.01")
-                                                .setBillingUnit("unknown-unit")
-                                ))
-                                .setMeterReadingStart(start.atStartOfDay(AT_ZONE_ID))
-                                .setMeterReadingEnd(endOfDay(end, AT_ZONE_ID))
-                                .setMeteringReason("reason")
-                ))
-                .setSchemaVersion("version")
-                .setProcessDate(created);
-        return new IdentifiableConsumptionRecord(simpleRecord, List.copyOf(permissionRequests), start, end);
+    @Test
+    void getValidatedHistoricalDataMarketDocumentsStream_withMappedAndUnmappedSeries_emitsOnlyMappedSeriesInV112() {
+        // Given
+        var mixedRecord = consumptionRecord(
+                List.of(new SimplePermissionRequest("pid", "cid", "dnid")),
+                CONSUMPTION_METER_CODE,
+                "1-1:1.8.0 P.01"
+        );
+        when(streams.consumptionRecordStream()).thenReturn(Flux.just(mixedRecord));
+        var v104Provider = new EdaValidatedHistoricalDataMarketDocumentProvider(cimConfig, streams);
+        var v112Provider = new EdaValidatedHistoricalDataMarketDocumentProviderV112(cimConfig, meterCodeMapping(), streams);
+
+        // When
+        var v104 = v104Provider.getValidatedHistoricalDataMarketDocumentsStream().blockFirst();
+        var v112 = v112Provider.getValidatedHistoricalDataMarketDocumentsStream().blockFirst();
+
+        // Then
+        assertNotNull(v104);
+        assertNotNull(v112);
+        assertEquals(2, v104.getMarketDocument().getTimeSeries().size());
+        assertEquals(List.of(CONSUMPTION_METER_CODE),
+                     v112.getVHDMarketDocument()
+                         .getTimeSeries()
+                         .stream()
+                         .map(timeSeries -> timeSeries.getRegisteredResourceMRID().getValue())
+                         .toList());
+    }
+
+    @Test
+    void getValidatedHistoricalDataMarketDocumentsStream_withOnlyUnmappedSeries_emitsNothing() {
+        // Given
+        var unmappedRecord = consumptionRecord(
+                List.of(new SimplePermissionRequest("pid", "cid", "dnid")),
+                "1-1:1.8.0 P.01",
+                "1-1:2.8.0 P.01"
+        );
+        when(streams.consumptionRecordStream()).thenReturn(Flux.just(unmappedRecord));
+        var provider = new EdaValidatedHistoricalDataMarketDocumentProviderV112(cimConfig, meterCodeMapping(), streams);
+
+        // When
+        var res = provider.getValidatedHistoricalDataMarketDocumentsStream();
+
+        // Then
+        StepVerifier.create(res)
+                    .verifyComplete();
     }
 }
