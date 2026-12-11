@@ -115,6 +115,20 @@ class MeterCodeMappingConfigurationTest {
     }
 
     @Test
+    void missingQuantityTypeKind_failsStartup() {
+        new ApplicationContextRunner()
+                .withUserConfiguration(EnableConfig.class)
+                .withPropertyValues(PREFIX + "[0].meter-code=1-1:2.9.0 G.01T")
+                .run(context -> {
+                    assertThat(context).hasFailed();
+                    assertThat(context.getStartupFailure())
+                            .rootCause()
+                            .isInstanceOf(BindValidationException.class)
+                            .hasMessageContaining("meterCodeMapping[0].quantityTypeKind");
+                });
+    }
+
+    @Test
     void missingMapping_failsStartup() {
         new ApplicationContextRunner()
                 .withUserConfiguration(EnableConfig.class)

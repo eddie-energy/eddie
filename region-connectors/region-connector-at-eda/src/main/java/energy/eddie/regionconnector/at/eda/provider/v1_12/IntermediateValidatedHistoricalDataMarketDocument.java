@@ -67,7 +67,7 @@ class IntermediateValidatedHistoricalDataMarketDocument {
         for (var energy : consumptionRecord.energy()) {
             for (var energyData : energy.energyData()) {
                 switch (classify(energyData)) {
-                    case Mapped(var kind, var flow) -> mappedSeries.add(new MappedSeries(energy, energyData, kind, flow));
+                    case Mapped(var kind) -> mappedSeries.add(new MappedSeries(energy, energyData, kind));
                     case Excluded(var reason) -> logExclusion(energyData, reason);
                 }
             }
@@ -88,11 +88,7 @@ class IntermediateValidatedHistoricalDataMarketDocument {
         if (!quantityTypeKind.acceptsSourceUnit(energyData.billingUnit())) {
             return new Excluded(ExclusionReason.UNIT_MISMATCH);
         }
-        var flow = Objects.requireNonNull(
-                quantityTypeKind.commodityFlowOccurence(),
-                () -> "Mapped quantity type kind " + quantityTypeKind + " has no commodity flow"
-        );
-        return new Mapped(quantityTypeKind, flow);
+        return new Mapped(quantityTypeKind);
     }
 
     private void logExclusion(EnergyData energyData, ExclusionReason reason) {
@@ -154,9 +150,17 @@ class IntermediateValidatedHistoricalDataMarketDocument {
                                 .withCodingScheme(StandardCodingSchemeTypeList.AUSTRIA_NATIONAL_CODING_SCHEME.value())
                                 .withValue(energyData.meterCode())
                 )
-                .withFlowDirectionDirection(series.flow().flowDirection().value())
+                .withFlowDirectionDirection(flowDirection(series.kind()))
                 .withQuantityDefinitions(series.kind().toQuantityDefinition())
                 .withSeriesPeriods(seriesPeriod(series));
+    }
+
+    private static String flowDirection(QuantityTypeKind kind) {
+        var flow = Objects.requireNonNull(
+                kind.commodityFlowOccurence(),
+                () -> "Mapped quantity type kind " + kind + " has no commodity flow"
+        );
+        return flow.flowDirection().value();
     }
 
     private SeriesPeriod seriesPeriod(MappedSeries series) {
@@ -196,9 +200,9 @@ class IntermediateValidatedHistoricalDataMarketDocument {
 
     sealed interface SeriesClassification permits Mapped, Excluded {}
 
-    record Mapped(QuantityTypeKind kind, QuantityTypeKind.CommodityFlow flow) implements SeriesClassification {}
+    record Mapped(QuantityTypeKind kind) implements SeriesClassification {}
 
     record Excluded(ExclusionReason reason) implements SeriesClassification {}
 
-    private record MappedSeries(Energy energy, EnergyData energyData, QuantityTypeKind kind, QuantityTypeKind.CommodityFlow flow) {}
+    private record MappedSeries(Energy energy, EnergyData energyData, QuantityTypeKind kind) {}
 }

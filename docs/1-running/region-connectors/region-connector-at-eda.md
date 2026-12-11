@@ -125,7 +125,7 @@ region-connector.at.eda.meter-code-mapping[10].meter-code=1-1:1.9.0 G.04
 region-connector.at.eda.meter-code-mapping[10].quantity-type-kind=Total_Active_Energy_Consumed_kWh
 ```
 
-```
+```dotenv
 REGION_CONNECTOR_AT_EDA_METERCODEMAPPING_0_METERCODE=1-1:1.9.0 P.01
 REGION_CONNECTOR_AT_EDA_METERCODEMAPPING_0_QUANTITYTYPEKIND=Total_Active_Energy_Consumed_kWh
 # ... indices 1 to 9 with the other default entries ...

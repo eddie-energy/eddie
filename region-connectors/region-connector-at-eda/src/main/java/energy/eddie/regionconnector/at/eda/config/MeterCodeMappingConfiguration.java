@@ -5,7 +5,6 @@ package energy.eddie.regionconnector.at.eda.config;
 
 import energy.eddie.regionconnector.shared.cim.v1_12.QuantityTypeKind;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -70,7 +69,7 @@ public record MeterCodeMappingConfiguration(@Valid @NotEmpty List<MeterCodeMappi
     }
 
     public record MeterCodeMapping(
-            @NotBlank
+            @NotNull
             @Size(max = MAX_METER_CODE_LENGTH)
             @Pattern(regexp = "\\S(.*\\S)?", message = "must not start or end with whitespace")
             String meterCode,
