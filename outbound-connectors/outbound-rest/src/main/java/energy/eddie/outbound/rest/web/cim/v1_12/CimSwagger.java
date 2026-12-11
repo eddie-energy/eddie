@@ -254,8 +254,8 @@ public interface CimSwagger {
                     @Parameter(
                             name = "countryCode",
                             in = ParameterIn.QUERY,
-                            description = "Filters the near real-time data market documents by the country, is a uppercase two letter country code",
-                            schema = @Schema(implementation = String.class, pattern = "N[A-Z]{2}")
+                            description = "Filters the near real-time data market documents by the country, is a two letter ISO country code",
+                            schema = @Schema(implementation = String.class, pattern = "[A-Za-z]{2}")
                     ),
                     @Parameter(
                             name = "regionConnectorId",
@@ -853,8 +853,8 @@ public interface CimSwagger {
                     @Parameter(
                             name = "countryCode",
                             in = ParameterIn.QUERY,
-                            description = "Filters the acknowledgement market documents by the country, is a uppercase two letter country code",
-                            schema = @Schema(implementation = String.class, pattern = "N[A-Z]{2}")
+                            description = "Filters the acknowledgement market documents by the country, is a two letter ISO country code",
+                            schema = @Schema(implementation = String.class, pattern = "[A-Za-z]{2}")
                     ),
                     @Parameter(
                             name = "regionConnectorId",
@@ -1354,8 +1354,8 @@ public interface CimSwagger {
                     @Parameter(
                             name = "countryCode",
                             in = ParameterIn.QUERY,
-                            description = "Filters the min-max envelope market documents forwarded to the eligible party by the country, is a uppercase two letter country code",
-                            schema = @Schema(implementation = String.class, pattern = "N[A-Z]{2}")
+                            description = "Filters the min-max envelope market documents forwarded to the eligible party by the country, is a two letter ISO country code",
+                            schema = @Schema(implementation = String.class, pattern = "[A-Za-z]{2}")
                     ),
                     @Parameter(
                             name = "regionConnectorId",
@@ -1603,8 +1603,8 @@ public interface CimSwagger {
                     @Parameter(
                             name = "countryCode",
                             in = ParameterIn.QUERY,
-                            description = "Filters the energy sharing reference data market documents by the country, is a uppercase two letter country code",
-                            schema = @Schema(implementation = String.class, pattern = "N[A-Z]{2}")
+                            description = "Filters the energy sharing reference data market documents by the country, is a two letter ISO country code",
+                            schema = @Schema(implementation = String.class, pattern = "[A-Za-z]{2}")
                     ),
                     @Parameter(
                             name = "regionConnectorId",
@@ -1893,8 +1893,8 @@ public interface CimSwagger {
                     @Parameter(
                             name = "countryCode",
                             in = ParameterIn.QUERY,
-                            description = "Filters the request permission market documents by the country, is a uppercase two letter country code",
-                            schema = @Schema(implementation = String.class, pattern = "N[A-Z]{2}")
+                            description = "Filters the request permission market documents by the country, is a two letter ISO country code",
+                            schema = @Schema(implementation = String.class, pattern = "[A-Za-z]{2}")
                     ),
                     @Parameter(
                             name = "regionConnectorId",
