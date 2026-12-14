@@ -97,8 +97,8 @@ public abstract class Permission implements Persistable<UUID> {
     @JsonIgnore
     private String accessToken;
 
-    @JoinColumn(name = "data_need_id", referencedColumnName = "data_need_id", nullable = false, updatable = false)
-    @ManyToOne(optional = false, cascade = CascadeType.PERSIST)
+    @JoinColumn(name = "aiida_local_data_need_id", nullable = false, updatable = false, unique = true)
+    @OneToOne(optional = false, cascade = CascadeType.PERSIST)
     @JsonProperty
     private AiidaLocalDataNeed dataNeed;
 
