@@ -78,7 +78,7 @@ class IntermediateValidatedHistoricalDataMarketDocument {
     private TimeSeries timeSeries(EtaPlusMeteringSeries.Series series, ZonedDateTime created) {
         var points = new ArrayList<Point>(series.points().size());
         for (var point : series.points()) {
-            points.add(VhdPoints.energyPoint(point.position(), point.quantity(), point.quality()));
+            points.add(VhdPoints.energyPoint(point.position(), point.quantity()));
         }
         var granularity = identifiableData.permissionRequest().granularity();
         return new TimeSeries()

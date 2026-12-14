@@ -12,7 +12,6 @@ import energy.eddie.regionconnector.shared.cim.v0_82.EsmpTimeInterval;
 import energy.eddie.regionconnector.shared.cim.v1_12.vhd.VhdEnvelopeWrapper;
 import energy.eddie.regionconnector.shared.cim.v1_12.vhd.VhdPoints;
 import energy.eddie.regionconnector.simulation.SimulationConnectorMetadata;
-import energy.eddie.regionconnector.simulation.dtos.Measurement;
 import energy.eddie.regionconnector.simulation.dtos.SimulatedMeterReading;
 import energy.eddie.regionconnector.simulation.permission.request.SimulationPermissionRequest;
 
@@ -109,10 +108,7 @@ public final class IntermediateValidatedHistoricalDataMarketDocument {
         List<Point> points = new ArrayList<>();
         int position = 1;
         for (var measurement : simulatedMeterReading.measurements()) {
-            var quality = measurement.measurementType() == Measurement.MeasurementType.MEASURED
-                    ? StandardQualityTypeList.AS_PROVIDED.value()
-                    : StandardQualityTypeList.ADJUSTED.value();
-            var point = VhdPoints.energyPoint(position, BigDecimal.valueOf(measurement.value()), quality);
+            var point = VhdPoints.energyPoint(position, BigDecimal.valueOf(measurement.value()));
             points.add(point);
             position++;
         }

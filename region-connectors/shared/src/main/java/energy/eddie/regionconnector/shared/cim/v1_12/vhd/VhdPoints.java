@@ -13,21 +13,15 @@ public final class VhdPoints {
     private VhdPoints() {
     }
 
-    public static Point energyPoint(int position, BigDecimal quantity, @Nullable String quality) {
+    public static Point energyPoint(int position, BigDecimal quantity) {
         return new Point()
                 .withPosition(position)
-                .withEnergyQuantity(quantity(quantity, quality));
+                .withEnergyQuantity(new Quantity().withQuantity(quantity));
     }
 
     public static Point energyQualityPoint(int position, BigDecimal quantity, @Nullable String quality) {
         return new Point()
                 .withPosition(position)
-                .withEnergyQualityQuantity(quantity(quantity, quality));
-    }
-
-    private static Quantity quantity(BigDecimal quantity, @Nullable String quality) {
-        return new Quantity()
-                .withQuantity(quantity)
-                .withQuality(quality);
+                .withEnergyQualityQuantity(new Quantity().withQuantity(quantity).withQuality(quality));
     }
 }

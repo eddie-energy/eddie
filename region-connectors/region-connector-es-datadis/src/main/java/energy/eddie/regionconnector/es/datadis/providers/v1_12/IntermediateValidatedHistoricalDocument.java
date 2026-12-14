@@ -112,7 +112,7 @@ final class IntermediateValidatedHistoricalDocument {
     private SeriesPeriod seriesPeriod(EsmpTimeInterval timeInterval, DatadisMeteringSeries.Series series) {
         var points = new ArrayList<Point>(series.points().size());
         for (var point : series.points()) {
-            points.add(VhdPoints.energyPoint(point.position(), point.quantity(), point.quality()));
+            points.add(VhdPoints.energyPoint(point.position(), point.quantity()));
         }
         var resolution = DatadisMeteringSeries.resolution(identifiableMeteringData);
         return new SeriesPeriod()

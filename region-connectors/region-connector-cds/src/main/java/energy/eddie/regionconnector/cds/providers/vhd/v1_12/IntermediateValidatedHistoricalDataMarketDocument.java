@@ -73,7 +73,7 @@ class IntermediateValidatedHistoricalDataMarketDocument {
             var direction = CdsMeteringSeries.direction(format);
             var points = new ArrayList<Point>();
             for (var point : CdsMeteringSeries.points(permissionRequest, usageSegment, entry.getValue(), format)) {
-                points.add(VhdPoints.energyPoint(point.position(), point.quantity(), point.quality()));
+                points.add(VhdPoints.energyPoint(point.position(), point.quantity()));
             }
             var timeSeries = new TimeSeries()
                     .withVersion("1")

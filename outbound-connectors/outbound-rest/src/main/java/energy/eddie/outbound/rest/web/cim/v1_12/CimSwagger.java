@@ -355,8 +355,7 @@ public interface CimSwagger {
                                                           {
                                                             "position": 1,
                                                             "Energy_Quantity": {
-                                                              "quantity": 0.123,
-                                                              "quality": "A04"
+                                                              "quantity": 0.123
                                                             }
                                                           }
                                                         ]
@@ -458,8 +457,7 @@ public interface CimSwagger {
                                                                     {
                                                                       "position": 1,
                                                                       "Energy_Quantity": {
-                                                                        "quantity": 0.123,
-                                                                        "quality": "A04"
+                                                                        "quantity": 0.123
                                                                       }
                                                                     }
                                                                   ]
@@ -479,7 +477,7 @@ public interface CimSwagger {
                                     examples = @ExampleObject(
                                             // language=XML
                                             value = """
-                                                    <Envelope xmlns="https://insieme.energy/CEEDS_ValidatedHistoricalDataDocument_v1.12.38">
+                                                    <Envelope xmlns="https://insieme.energy/CEEDS_ValidatedHistoricalDataDocument_v1.12.41">
                                                         <MessageDocumentHeader>
                                                             <creationDateTime>2026-11-09T07:59:39Z</creationDateTime>
                                                             <MetaInformation>
@@ -523,7 +521,6 @@ public interface CimSwagger {
                                                                         <position>1</position>
                                                                         <Energy_Quantity>
                                                                             <quantity>0.123</quantity>
-                                                                            <quality>A04</quality>
                                                                         </Energy_Quantity>
                                                                     </Point>
                                                                 </Series_Period>

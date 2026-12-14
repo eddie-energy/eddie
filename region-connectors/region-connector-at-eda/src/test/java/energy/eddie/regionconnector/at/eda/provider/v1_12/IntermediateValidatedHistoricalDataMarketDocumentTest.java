@@ -12,7 +12,6 @@ import energy.eddie.cim.serde.XmlMessageSerde;
 import energy.eddie.cim.testing.XmlValidator;
 import energy.eddie.cim.v0_82.vhd.CodingSchemeTypeList;
 import energy.eddie.cim.v1_12.StandardDirectionTypeList;
-import energy.eddie.cim.v1_12.StandardQualityTypeList;
 import energy.eddie.cim.v1_12.vhd.CommodityDirectionKind;
 import energy.eddie.cim.v1_12.vhd.Point;
 import energy.eddie.cim.v1_12.vhd.QuantityDefinition;
@@ -66,7 +65,6 @@ class IntermediateValidatedHistoricalDataMarketDocumentTest {
         var vhd = envelope.getVHDMarketDocument();
         var consumption = vhd.getTimeSeries().getFirst();
         var production = vhd.getTimeSeries().get(1);
-        var firstConsumptionPoint = consumption.getSeriesPeriods().getFirst().getPoints().getFirst();
         assertAll(
                 () -> assertEquals("pid", meta.getRequestPermissionId()),
                 () -> assertEquals("AT", meta.getRegionCountry()),
@@ -76,9 +74,8 @@ class IntermediateValidatedHistoricalDataMarketDocumentTest {
                 () -> assertEquals(StandardDirectionTypeList.UP.value(), production.getFlowDirectionDirection()),
                 () -> assertEquals("AT0030000000000000000000000123456", consumption.getAccountingPointMRID().getValue()),
                 () -> assertEquals(3, consumption.getSeriesPeriods().getFirst().getPoints().size()),
-                () -> assertEquals(StandardQualityTypeList.AS_PROVIDED.value(),
-                                   firstConsumptionPoint.getEnergyQuantity().getQuality()),
-                () -> assertNull(consumption.getSeriesPeriods().getFirst().getPoints().get(2).getEnergyQuantity().getQuality()),
+                () -> assertTrue(consumption.getSeriesPeriods().getFirst().getPoints().stream()
+                                            .allMatch(point -> point.getEnergyQuantity().getQuality() == null)),
                 () -> assertEquals("KWH", production.getEnergyMeasurementUnitName()),
                 () -> assertEquals(List.of("Total_Active_Energy_Consumed_kWh"),
                                    consumption.getQuantityDefinitions().stream().map(QuantityDefinition::getMRID).toList()),
