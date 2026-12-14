@@ -3,8 +3,6 @@
 
 package energy.eddie.aiida.services;
 
-import energy.eddie.aiida.dtos.events.InboundPermissionAcceptEvent;
-import energy.eddie.aiida.dtos.events.InboundPermissionRevokeEvent;
 import energy.eddie.aiida.dtos.permission.AcceptInboundPermissionDto;
 import energy.eddie.aiida.dtos.permission.AcceptOutboundPermissionDto;
 import energy.eddie.aiida.dtos.permission.PermissionDetailsDto;
@@ -12,6 +10,7 @@ import energy.eddie.aiida.dtos.permission.RejectPermissionDto;
 import energy.eddie.aiida.errors.auth.InvalidUserException;
 import energy.eddie.aiida.errors.datasource.DataSourceNotFoundException;
 import energy.eddie.aiida.errors.datasource.IncompatibleDataSourceException;
+import energy.eddie.aiida.errors.inbound.MissingMqttStreamingConfigException;
 import energy.eddie.aiida.errors.permission.*;
 import energy.eddie.aiida.models.connectionlimit.ConnectionLimitDefault;
 import energy.eddie.aiida.models.datasource.DataSource;
@@ -19,7 +18,6 @@ import energy.eddie.aiida.models.datasource.mqtt.inbound.InboundDataSource;
 import energy.eddie.aiida.models.permission.*;
 import energy.eddie.aiida.models.permission.dataneed.InboundAiidaLocalDataNeed;
 import energy.eddie.aiida.models.permission.dataneed.OutboundAiidaLocalDataNeed;
-import energy.eddie.aiida.publisher.AiidaEventPublisher;
 import energy.eddie.aiida.repositories.ConnectionLimitDefaultRepository;
 import energy.eddie.aiida.repositories.InboundPermissionRepository;
 import energy.eddie.aiida.repositories.OutboundPermissionRepository;
@@ -52,7 +50,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicReference;
 
 import static energy.eddie.aiida.config.AiidaConfiguration.AIIDA_ZONE_ID;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -90,8 +87,6 @@ class PermissionServiceTest {
     private OutboundPermissionRepository mockOutboundPermissionRepository;
     @Mock
     private ConnectionLimitDefaultRepository mockConnectionLimitDefaultRepository;
-    @Mock
-    private AiidaEventPublisher mockAiidaEventPublisher;
     @Mock
     private PermissionScheduler mockPermissionScheduler;
     @Mock
@@ -131,8 +126,8 @@ class PermissionServiceTest {
     @BeforeEach
     void setUp() throws Exception {
         lenient().when(mockDataSourceService.dataSourceByIdOrThrow(any())).thenReturn(mockDataSource);
-        lenient().when(mockDataSource.userId()).thenReturn(userId);
         lenient().when(mockPermission.userId()).thenReturn(userId);
+        lenient().when(mockAuthService.getCurrentUserId()).thenReturn(userId);
 
         service = new PermissionService(mockPermissionRepository,
                                         mockInboundPermissionRepository,
@@ -144,17 +139,15 @@ class PermissionServiceTest {
                                         mockAuthService,
                                         mockDataSourceService,
                                         mockAiidaLocalDataNeedService,
-                                        mockAiidaEventPublisher,
                                         mockSecretsService);
     }
 
     @Test
-    void givenNotExistingPermission_findById_throws() {
-        var notExistingId = UUID.fromString("12831e2c-a01c-41b8-9db6-3f51670df7a5");
+    void givenPermissionOfOtherUser_revokePermission_throwsPermissionNotFound() throws InvalidUserException {
+        when(mockAuthService.getCurrentUserId()).thenReturn(userId);
+        when(mockPermissionRepository.findByPermissionIdAndUserId(permissionId1, userId)).thenReturn(Optional.empty());
 
-        when(mockPermissionRepository.findById(notExistingId)).thenReturn(Optional.empty());
-
-        assertThrows(PermissionNotFoundException.class, () -> service.findById(notExistingId));
+        assertThrows(PermissionNotFoundException.class, () -> service.revokePermission(permissionId1));
     }
 
     @Test
@@ -315,7 +308,6 @@ class PermissionServiceTest {
         assertNotNull(mqttStreamingConfig);
         assertEquals("dataTopic", mqttStreamingConfig.dataTopic());
         verify(mockPermissionScheduler).scheduleOrStart(argThat(acceptedPermission -> acceptedPermission.id().equals(permissionId1)));
-        verify(mockAiidaEventPublisher, never()).publishEvent(any());
         verifyNoInteractions(mockConnectionLimitDefaultRepository);
     }
 
@@ -357,7 +349,8 @@ class PermissionServiceTest {
         var details = outboundDetails(start, null, null);
         when(mockHandshakeService.fetchDetails(any())).thenReturn(Mono.just(details));
         when(mockAuthService.getCurrentUserId()).thenReturn(userId);
-        when(mockDataSource.userId()).thenReturn(UUID.randomUUID());
+        when(mockDataSourceService.dataSourceByIdOrThrow(dataSourceId))
+                .thenThrow(new DataSourceNotFoundException(dataSourceId));
 
         // When, Then
         assertThrows(DataSourceNotFoundException.class,
@@ -390,7 +383,6 @@ class PermissionServiceTest {
         when(mockHandshakeService.fetchDetails(any())).thenReturn(Mono.just(details));
         when(mockAuthService.getCurrentUserId()).thenReturn(userId);
         when(mockDataSourceService.dataSourceByIdOrThrow(dataSourceId)).thenReturn(mockInboundDataSource);
-        when(mockInboundDataSource.userId()).thenReturn(userId);
         when(mockInboundDataSource.asset()).thenReturn(AiidaAsset.CONNECTION_AGREEMENT_POINT);
         when(mockInboundDataSource.schemas()).thenReturn(Set.of(AiidaSchema.OPAQUE));
 
@@ -406,7 +398,6 @@ class PermissionServiceTest {
         stubOutboundDataNeed();
         stubSuccessfulAccept();
         when(mockDataSourceService.dataSourceByIdOrThrow(dataSourceId)).thenReturn(mockInboundDataSource);
-        when(mockInboundDataSource.userId()).thenReturn(userId);
         when(mockInboundDataSource.asset()).thenReturn(AiidaAsset.CONNECTION_AGREEMENT_POINT);
         when(mockInboundDataSource.schemas()).thenReturn(Set.of(AiidaSchema.SMART_METER_P1_RAW, AiidaSchema.OPAQUE));
 
@@ -441,11 +432,11 @@ class PermissionServiceTest {
     }
 
     @Test
-    void givenInboundPermission_acceptInboundPermission_persistsFormat_andPublishesInboundAcceptEvent() throws Exception {
+    void givenInboundPermission_acceptInboundPermission_persistsFormat_andCreatesInboundDataSource() throws Exception {
         // Given
         stubInboundLocalDataNeed(false);
         stubSuccessfulAccept();
-        createInboundDataSourceOnAcceptEvent();
+        when(mockDataSourceService.createInboundDataSource(any())).thenReturn(mockInboundDataSource);
 
         // When
         service.acceptInboundPermission(permissionId1, inboundAcceptDto(InboundMessageFormat.OPENADR_3_1));
@@ -455,8 +446,24 @@ class PermissionServiceTest {
         verify(mockPermissionRepository).save(permissionCaptor.capture());
         var permission = permissionCaptor.getValue();
         assertEquals(InboundMessageFormat.OPENADR_3_1, ((InboundPermission) permission).inboundMessageFormat());
-        verify(mockAiidaEventPublisher).publishEvent(any(InboundPermissionAcceptEvent.class));
+        assertEquals(mockInboundDataSource, permission.dataSource());
+        verify(mockDataSourceService).startDataSource(mockInboundDataSource);
         verify(mockPermissionScheduler).scheduleOrStart(argThat(acceptedPermission -> acceptedPermission.id().equals(permissionId1)));
+    }
+
+    @Test
+    void givenInboundDataSourceCreationFails_acceptInboundPermission_doesNotStartDataSource() throws Exception {
+        // Given
+        stubInboundLocalDataNeed(false);
+        stubSuccessfulAccept();
+        when(mockDataSourceService.createInboundDataSource(any()))
+                .thenThrow(new MissingMqttStreamingConfigException(null));
+        var acceptDto = inboundAcceptDto(null);
+
+        // When, Then
+        assertThrows(IllegalStateException.class, () -> service.acceptInboundPermission(permissionId1, acceptDto));
+        verify(mockDataSourceService, never()).startDataSource(any());
+        verifyNoInteractions(mockPermissionScheduler);
     }
 
     @Test
@@ -464,7 +471,7 @@ class PermissionServiceTest {
         // Given
         stubInboundLocalDataNeed(true);
         stubSuccessfulAccept(minLimitKw, maxLimitKw);
-        createInboundDataSourceOnAcceptEvent();
+        when(mockDataSourceService.createInboundDataSource(any())).thenReturn(mockInboundDataSource);
 
         // When
         service.acceptInboundPermission(permissionId1, inboundAcceptDto(null));
@@ -561,7 +568,7 @@ class PermissionServiceTest {
     @Test
     void givenPermissionInInvalidState_revokePermission_throws() {
         // Given
-        when(mockPermissionRepository.findById(permissionId1)).thenReturn(Optional.of(mockPermission));
+        when(mockPermissionRepository.findByPermissionIdAndUserId(permissionId1, userId)).thenReturn(Optional.of(mockPermission));
         when(mockPermission.id()).thenReturn(permissionId1);
         when(mockPermission.status()).thenReturn(PermissionStatus.FULFILLED);
 
@@ -572,7 +579,7 @@ class PermissionServiceTest {
     @Test
     void givenValidPermission_revokePermission_updatesState_andRemovesScheduledRunnables() throws Exception {
         // Given
-        when(mockPermissionRepository.findById(permissionId1)).thenReturn(Optional.of(mockOutboundPermission));
+        when(mockPermissionRepository.findByPermissionIdAndUserId(permissionId1, userId)).thenReturn(Optional.of(mockOutboundPermission));
         when(mockOutboundPermission.status()).thenReturn(PermissionStatus.ACCEPTED);
         when(mockOutboundPermission.id()).thenReturn(permissionId1);
 
@@ -588,7 +595,7 @@ class PermissionServiceTest {
     @Test
     void givenValidInboundPermission_revokePermission_updatesState_andRemovesScheduledRunnables() throws Exception {
         // Given
-        when(mockPermissionRepository.findById(permissionId1)).thenReturn(Optional.of(mockInboundPermission));
+        when(mockPermissionRepository.findByPermissionIdAndUserId(permissionId1, userId)).thenReturn(Optional.of(mockInboundPermission));
         when(mockInboundPermission.status()).thenReturn(PermissionStatus.ACCEPTED);
         when(mockInboundPermission.dataSource()).thenReturn(mockInboundDataSource);
         when(mockInboundPermission.id()).thenReturn(permissionId1);
@@ -602,13 +609,12 @@ class PermissionServiceTest {
         verify(mockInboundPermission).setStatus(PermissionStatus.REVOKED);
         verify(mockInboundPermission).setRevokeTime(fixedInstant);
         verify(mockPermissionScheduler).stopPermission(mockInboundPermission, PermissionProcessStatus.REVOKED);
-        verify(mockAiidaEventPublisher, times(1)).publishEvent(any(InboundPermissionRevokeEvent.class));
     }
 
     @Test
     void givenOutboundPermissionUsingInboundDataSource_revokePermission_doesNotDeleteInboundDataSource() throws Exception {
         // Given
-        when(mockPermissionRepository.findById(permissionId1)).thenReturn(Optional.of(mockOutboundPermission));
+        when(mockPermissionRepository.findByPermissionIdAndUserId(permissionId1, userId)).thenReturn(Optional.of(mockOutboundPermission));
         when(mockOutboundPermission.status()).thenReturn(PermissionStatus.ACCEPTED);
         when(mockOutboundPermission.id()).thenReturn(permissionId1);
         lenient().when(mockOutboundPermission.dataSource()).thenReturn(mockInboundDataSource);
@@ -617,8 +623,29 @@ class PermissionServiceTest {
         service.revokePermission(permissionId1);
 
         // Then
-        verify(mockAiidaEventPublisher, never()).publishEvent(any(InboundPermissionRevokeEvent.class));
         verify(mockOutboundPermission, never()).setDataSource(any());
+    }
+
+    @Test
+    void revokePermissionsOfDataSource_revokesAcceptedPermissions_andSkipsNotRevocableOnes() {
+        // Given
+        var notRevocablePermission = mock(OutboundPermission.class);
+        when(notRevocablePermission.id()).thenReturn(permissionId2);
+        when(notRevocablePermission.status()).thenReturn(PermissionStatus.FULFILLED);
+        when(mockOutboundPermission.id()).thenReturn(permissionId1);
+        when(mockOutboundPermission.status()).thenReturn(PermissionStatus.ACCEPTED);
+        when(mockOutboundPermissionRepository.findByDataSourceIdAndStatus(dataSourceId, PermissionStatus.ACCEPTED))
+                .thenReturn(List.of(notRevocablePermission, mockOutboundPermission));
+        when(mockPermissionRepository.findByPermissionIdAndUserId(permissionId2, userId)).thenReturn(Optional.of(notRevocablePermission));
+        when(mockPermissionRepository.findByPermissionIdAndUserId(permissionId1, userId)).thenReturn(Optional.of(mockOutboundPermission));
+
+        // When
+        service.revokePermissionsOfDataSource(dataSourceId);
+
+        // Then
+        verify(notRevocablePermission, never()).setStatus(any());
+        verify(mockOutboundPermission).setStatus(PermissionStatus.REVOKED);
+        verify(mockPermissionScheduler).stopPermission(mockOutboundPermission, PermissionProcessStatus.REVOKED);
     }
 
     @Test
@@ -630,7 +657,7 @@ class PermissionServiceTest {
         var blockingPermission2 = mock(OutboundPermission.class);
         when(blockingPermission2.id()).thenReturn(blockingPermissionId2);
 
-        when(mockPermissionRepository.findById(permissionId1)).thenReturn(Optional.of(mockInboundPermission));
+        when(mockPermissionRepository.findByPermissionIdAndUserId(permissionId1, userId)).thenReturn(Optional.of(mockInboundPermission));
         when(mockInboundPermission.id()).thenReturn(permissionId1);
         when(mockInboundPermission.status()).thenReturn(PermissionStatus.ACCEPTED);
         when(mockInboundPermission.dataSource()).thenReturn(mockInboundDataSource);
@@ -650,7 +677,7 @@ class PermissionServiceTest {
     @Test
     void givenInboundPermission_updateInboundMessageFormat_updatesPermission() throws Exception {
         // Given
-        when(mockInboundPermissionRepository.findById(permissionId1)).thenReturn(Optional.of(mockInboundPermission));
+        when(mockInboundPermissionRepository.findByPermissionIdAndUserId(permissionId1, userId)).thenReturn(Optional.of(mockInboundPermission));
 
         // When
         var updatedPermission = service.updateInboundMessageFormat(permissionId1, InboundMessageFormat.OPENADR_3_1);
@@ -662,7 +689,7 @@ class PermissionServiceTest {
 
     @Test
     void givenNoInboundPermission_updateInboundMessageFormat_throwsNotFound() {
-        when(mockInboundPermissionRepository.findById(permissionId1)).thenReturn(Optional.empty());
+        when(mockInboundPermissionRepository.findByPermissionIdAndUserId(permissionId1, userId)).thenReturn(Optional.empty());
 
         assertThrows(PermissionNotFoundException.class,
                      () -> service.updateInboundMessageFormat(permissionId1, InboundMessageFormat.OPENADR_3_1));
@@ -671,7 +698,7 @@ class PermissionServiceTest {
     @Test
     void givenDisplayName_updateDisplayName_updatesPermission() throws Exception {
         // Given
-        when(mockPermissionRepository.findById(permissionId1)).thenReturn(Optional.of(mockPermission));
+        when(mockPermissionRepository.findByPermissionIdAndUserId(permissionId1, userId)).thenReturn(Optional.of(mockPermission));
 
         // When
         var updatedPermission = service.updateDisplayName(permissionId1, "My smart meter");
@@ -736,21 +763,6 @@ class PermissionServiceTest {
         lenient().when(mockInboundAiidaLocalDataNeed.supportsConnectionLimits()).thenReturn(supportsConnectionLimits);
         lenient().when(mockInboundAiidaLocalDataNeed.transmissionSchedule())
                  .thenReturn(CronExpression.parse("*/5 * * * * *"));
-    }
-
-    /**
-     * Mirrors the synchronous event listener, which creates the inbound data source of an accepted inbound permission.
-     */
-    private void createInboundDataSourceOnAcceptEvent() {
-        var savedPermission = new AtomicReference<Permission>();
-        when(mockPermissionRepository.save(any(Permission.class))).then(invocation -> {
-            savedPermission.set(invocation.getArgument(0));
-            return invocation.getArgument(0);
-        });
-        doAnswer(invocation -> {
-            savedPermission.get().setDataSource(mockInboundDataSource);
-            return null;
-        }).when(mockAiidaEventPublisher).publishEvent(any(InboundPermissionAcceptEvent.class));
     }
 
     private void stubSuccessfulAccept() throws InvalidUserException {

@@ -23,7 +23,7 @@ class ModbusDeviceServiceTest {
     private ModbusDeviceService service;
 
     @Test
-    void testCreatesServiceWithBuiltInVendors() {
+    void testCreatesServiceWithConfiguredVendors() {
         var vendors = service.vendors();
         assertNotNull(vendors);
         assertFalse(vendors.isEmpty());
@@ -66,16 +66,29 @@ class ModbusDeviceServiceTest {
     }
 
     @Test
-    void testLoadConfigSuccess() {
-        UUID deviceId = UUID.fromString("00000000-0000-0000-0000-000000000001");
+    void testLoadsPreviouslyUnlistedDeviceFromCatalog() {
+        UUID vendorId = UUID.fromString("75719538-eb4c-40bb-820a-2952b3c531f4");
+        UUID modelId = UUID.fromString("bb461c59-62fb-47f2-b3ef-60d6f4665846");
+
+        assertTrue(service.vendors().stream().anyMatch(vendor -> vendor.id().equals(vendorId)));
+        assertEquals("Inverter ABC", service.models(vendorId).getFirst().name());
+        assertEquals(
+                UUID.fromString("b69031ea-8b95-4323-a09e-2348cbf460d2"),
+                service.devices(modelId).getFirst().id()
+        );
+    }
+
+    @Test
+    void testLoadConfigConfiguredDeviceSuccess() {
+        UUID deviceId = UUID.fromString("26f5dbb2-d1a3-42cb-93d0-5e71ac62e5fc");
 
         ModbusDevice device = ModbusDeviceService.loadConfig(deviceId);
 
         assertNotNull(device);
-        assertEquals("11111111-1111-1111-1111-111111111111", device.id());
-        assertEquals("Test Device-1", device.name());
+        assertEquals("electricity_meter_em24", device.id());
+        assertEquals("Carlo Gavazzi EM-24", device.name());
         assertNotNull(device.sources());
-        assertEquals(1, device.sources().getFirst().dataPoints().size());
+        assertFalse(device.sources().isEmpty());
     }
 
 
@@ -85,8 +98,14 @@ class ModbusDeviceServiceTest {
     }
 
     @Test
-    void testLoadConfigInvalidThrows() {
-        UUID deviceId = UUID.randomUUID();
-        assertThrows(ModbusDeviceConfigException.class, () -> ModbusDeviceService.loadConfig(deviceId));
+    void testLoadConfigUnknownDeviceThrows() {
+        UUID deviceId = UUID.fromString("00000000-0000-0000-0000-000000000001");
+
+        var exception = assertThrows(
+                ModbusDeviceConfigException.class,
+                () -> ModbusDeviceService.loadConfig(deviceId)
+        );
+
+        assertTrue(exception.getMessage().contains("is not configured"));
     }
 }

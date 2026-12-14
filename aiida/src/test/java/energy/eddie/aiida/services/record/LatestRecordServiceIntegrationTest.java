@@ -6,6 +6,8 @@ package energy.eddie.aiida.services.record;
 import energy.eddie.aiida.aggregator.InboundAggregator;
 import energy.eddie.aiida.dtos.datasource.simulation.SimulationDataSourceDto;
 import energy.eddie.aiida.dtos.record.LatestDataSourceRecordDto;
+import energy.eddie.aiida.errors.auth.InvalidUserException;
+import energy.eddie.aiida.errors.datasource.DataSourceNotFoundException;
 import energy.eddie.aiida.errors.record.LatestAiidaRecordNotFoundException;
 import energy.eddie.aiida.models.datasource.DataSource;
 import energy.eddie.aiida.models.datasource.DataSourceIcon;
@@ -17,6 +19,7 @@ import energy.eddie.aiida.repositories.AiidaRecordRepository;
 import energy.eddie.aiida.repositories.DataSourceRepository;
 import energy.eddie.aiida.repositories.PermissionRepository;
 import energy.eddie.aiida.services.AuthService;
+import energy.eddie.aiida.services.DataSourceService;
 import energy.eddie.api.agnostic.aiida.AiidaAsset;
 import energy.eddie.api.agnostic.aiida.AiidaRecordValueDto;
 import energy.eddie.api.agnostic.aiida.UnitOfMeasurement;
@@ -67,7 +70,8 @@ import static org.mockito.Mockito.when;
         InboundRecordService.class,
         PermissionRepository.class,
         InboundAggregator.class,
-        AuthService.class
+        AuthService.class,
+        DataSourceService.class
 })
 class LatestRecordServiceIntegrationTest {
     private static final String TIMESCALEDB_IMAGE = "timescale/timescaledb:latest-pg17";
@@ -121,7 +125,7 @@ class LatestRecordServiceIntegrationTest {
     }
 
     @Test
-    void latestDataSourceRecord_withoutOpenSession_mapsLazyRecordValues() throws LatestAiidaRecordNotFoundException {
+    void latestDataSourceRecord_withoutOpenSession_mapsLazyRecordValues() throws LatestAiidaRecordNotFoundException, DataSourceNotFoundException, InvalidUserException {
         var latest = latestRecordService.latestDataSourceRecord(dataSource.id());
 
         assertEquals(NOW, latest.timestamp());
@@ -131,7 +135,7 @@ class LatestRecordServiceIntegrationTest {
     }
 
     @Test
-    void latestDataSourceRecords_withoutOpenSession_mapsLazyRecordValuesNewestFirst() throws LatestAiidaRecordNotFoundException {
+    void latestDataSourceRecords_withoutOpenSession_mapsLazyRecordValuesNewestFirst() throws LatestAiidaRecordNotFoundException, DataSourceNotFoundException, InvalidUserException {
         var latest = latestRecordService.latestDataSourceRecords(dataSource.id(), 2);
 
         assertEquals(2, latest.size());

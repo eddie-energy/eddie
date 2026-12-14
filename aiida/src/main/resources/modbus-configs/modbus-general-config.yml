@@ -1,0 +1,25 @@
+vendors:
+  - id: "cbdfbd39-24c9-469f-bc7f-ef73b9834ec1"
+    name: "Carlo Gavazzi"
+    models:
+      - id: "9875b409-2040-4a2e-b8df-80c3e81bd3d7"
+        name: "Carlo Gavazzi EM24"
+        devices:
+          - id: "26f5dbb2-d1a3-42cb-93d0-5e71ac62e5fc"
+            name: "Carlo Gavazzi EM24 Default"
+  - id: "07e0b9ae-8b30-4cf9-8c3c-32de49e3aa56"
+    name: "Oesterreichs Energie"
+    models:
+      - id: "91d8b15b-bb88-47d3-8425-15cf997bd1d9"
+        name: "Oesterreichs Energie Adapter"
+        devices:
+          - id: "cfd870cd-fc1d-4288-bba5-414ceaf6e2d7"
+            name: "Oesterreichs Energie Adapter"
+  - id: "75719538-eb4c-40bb-820a-2952b3c531f4"
+    name: "Generic"
+    models:
+      - id: "bb461c59-62fb-47f2-b3ef-60d6f4665846"
+        name: "Inverter ABC"
+        devices:
+          - id: "b69031ea-8b95-4323-a09e-2348cbf460d2"
+            name: "Inverter ABC Default"

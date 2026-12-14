@@ -7,6 +7,7 @@ import energy.eddie.aiida.aggregator.InboundAggregator;
 import energy.eddie.aiida.dtos.record.InboundRecordDto;
 import energy.eddie.aiida.dtos.record.LatestDataSourceRecordDto;
 import energy.eddie.aiida.errors.auth.InvalidUserException;
+import energy.eddie.aiida.errors.datasource.DataSourceNotFoundException;
 import energy.eddie.aiida.errors.permission.LatestPermissionRecordNotFoundException;
 import energy.eddie.aiida.errors.permission.PermissionNotFoundException;
 import energy.eddie.aiida.errors.record.InboundRecordNotFoundException;
@@ -21,6 +22,7 @@ import energy.eddie.aiida.models.record.*;
 import energy.eddie.aiida.repositories.AiidaRecordRepository;
 import energy.eddie.aiida.repositories.PermissionRepository;
 import energy.eddie.aiida.services.AuthService;
+import energy.eddie.aiida.services.DataSourceService;
 import energy.eddie.api.agnostic.aiida.AiidaAsset;
 import energy.eddie.api.agnostic.aiida.AiidaSchema;
 import energy.eddie.api.agnostic.aiida.ObisCode;
@@ -64,12 +66,14 @@ class LatestRecordServiceTest {
     private InboundAggregator inboundAggregator;
     @Mock
     private AuthService authService;
+    @Mock
+    private DataSourceService dataSourceService;
 
     @InjectMocks
     private LatestRecordService aiidaRecordService;
 
     @Test
-    void latestAiidaRecord_shouldReturnLatestRecord_whenFound() throws LatestAiidaRecordNotFoundException {
+    void latestAiidaRecord_shouldReturnLatestRecord_whenFound() throws LatestAiidaRecordNotFoundException, DataSourceNotFoundException, InvalidUserException {
         // Given
         var aiidaRecord = mock(AiidaRecord.class);
         var dataSource = mock(DataSource.class);
@@ -119,7 +123,7 @@ class LatestRecordServiceTest {
     }
 
     @Test
-    void latestAiidaRecords_shouldReturnLatestRecords_whenFound() throws LatestAiidaRecordNotFoundException {
+    void latestAiidaRecords_shouldReturnLatestRecords_whenFound() throws LatestAiidaRecordNotFoundException, DataSourceNotFoundException, InvalidUserException {
         int nRecords = 5;
 
         var timestamps = new Instant[]{
@@ -189,7 +193,20 @@ class LatestRecordServiceTest {
     }
 
     @Test
-    void latestOutboundPermissionRecord_shouldReturnLatestRecord_whenFound() throws LatestPermissionRecordNotFoundException {
+    void latestAiidaRecords_shouldThrow_whenDataSourceOfOtherUser() throws DataSourceNotFoundException, InvalidUserException {
+        when(dataSourceService.dataSourceByIdOrThrow(DATA_SOURCE_ID))
+                .thenThrow(new DataSourceNotFoundException(DATA_SOURCE_ID));
+
+        assertThrows(DataSourceNotFoundException.class,
+                     () -> aiidaRecordService.latestDataSourceRecord(DATA_SOURCE_ID));
+        assertThrows(DataSourceNotFoundException.class,
+                     () -> aiidaRecordService.latestDataSourceRecords(DATA_SOURCE_ID, 3));
+        verifyNoInteractions(repository);
+    }
+
+    @Test
+    void latestOutboundPermissionRecord_shouldReturnLatestRecord_whenFound() throws LatestPermissionRecordNotFoundException, PermissionNotFoundException, InvalidUserException {
+        givenOutboundPermissionOfCurrentUser();
         var permissionRecord = mock(PermissionLatestRecord.class);
         var latestSchema1 = new LatestRecordSchema(TIMESTAMP, "message1");
         var latestSchema2 = new LatestRecordSchema(TIMESTAMP.plusSeconds(10), "message2");
@@ -215,7 +232,8 @@ class LatestRecordServiceTest {
     }
 
     @Test
-    void latestOutboundPermissionRecord_shouldThrow_whenPermissionNotFound() {
+    void latestOutboundPermissionRecord_shouldThrow_whenPermissionNotFound() throws InvalidUserException {
+        givenOutboundPermissionOfCurrentUser();
         when(permissionLatestRecordMap.get(PERMISSION_ID))
                 .thenReturn(Optional.empty());
 
@@ -228,7 +246,8 @@ class LatestRecordServiceTest {
     }
 
     @Test
-    void latestOutboundPermissionRecord_shouldHandleEmptyMessages() throws LatestPermissionRecordNotFoundException {
+    void latestOutboundPermissionRecord_shouldHandleEmptyMessages() throws LatestPermissionRecordNotFoundException, PermissionNotFoundException, InvalidUserException {
+        givenOutboundPermissionOfCurrentUser();
         var permissionRecord = mock(PermissionLatestRecord.class);
         var emptyMessages = new java.util.concurrent.ConcurrentHashMap<AiidaSchema, LatestRecordSchema>();
 
@@ -250,16 +269,27 @@ class LatestRecordServiceTest {
     }
 
     @Test
+    void latestOutboundPermissionRecord_shouldThrow_whenPermissionOfOtherUser() throws InvalidUserException {
+        when(authService.getCurrentUserId()).thenReturn(USER_ID);
+        when(permissionRepository.existsByPermissionIdAndUserId(PERMISSION_ID, USER_ID)).thenReturn(false);
+
+        assertThrows(PermissionNotFoundException.class,
+                     () -> aiidaRecordService.latestOutboundPermissionRecord(PERMISSION_ID));
+        verifyNoInteractions(permissionLatestRecordMap);
+    }
+
+    @Test
     void latestInboundPermissionRecord_shouldReturnLatestRecord_whenFound()
-            throws PermissionNotFoundException,
+            throws PermissionNotFoundException, InvalidUserException,
                    InboundRecordNotFoundException, UnsupportedInboundRecordTransformationException {
+        when(authService.getCurrentUserId()).thenReturn(USER_ID);
         var inboundRecord = mock(InboundRecordDto.class);
         when(inboundRecord.timestamp()).thenReturn(TIMESTAMP);
         when(inboundRecord.dataSourceId()).thenReturn(DATA_SOURCE_ID);
         when(inboundRecord.messageFormat()).thenReturn(InboundMessageFormat.OPENADR_3_1);
         when(inboundRecord.payload()).thenReturn(PAYLOAD);
 
-        when(inboundRecordService.latestRecord(PERMISSION_ID))
+        when(inboundRecordService.latestRecord(PERMISSION_ID, USER_ID))
                 .thenReturn(inboundRecord);
 
         var result = aiidaRecordService.latestInboundPermissionRecord(PERMISSION_ID);
@@ -270,35 +300,37 @@ class LatestRecordServiceTest {
         assertEquals(InboundMessageFormat.OPENADR_3_1, result.messageFormat());
         assertEquals(PAYLOAD, result.payload());
 
-        verify(inboundRecordService, times(1)).latestRecord(PERMISSION_ID);
+        verify(inboundRecordService, times(1)).latestRecord(PERMISSION_ID, USER_ID);
     }
 
     @Test
     void latestInboundPermissionRecord_shouldPropagatePermissionNotFoundException()
-            throws PermissionNotFoundException,
+            throws PermissionNotFoundException, InvalidUserException,
                    InboundRecordNotFoundException, UnsupportedInboundRecordTransformationException {
-        when(inboundRecordService.latestRecord(PERMISSION_ID))
+        when(authService.getCurrentUserId()).thenReturn(USER_ID);
+        when(inboundRecordService.latestRecord(PERMISSION_ID, USER_ID))
                 .thenThrow(new PermissionNotFoundException(PERMISSION_ID));
 
         assertThrows(PermissionNotFoundException.class, () ->
                 aiidaRecordService.latestInboundPermissionRecord(PERMISSION_ID)
         );
 
-        verify(inboundRecordService, times(1)).latestRecord(PERMISSION_ID);
+        verify(inboundRecordService, times(1)).latestRecord(PERMISSION_ID, USER_ID);
     }
 
     @Test
     void latestInboundPermissionRecord_shouldPropagateInboundRecordNotFoundException()
-            throws PermissionNotFoundException,
+            throws PermissionNotFoundException, InvalidUserException,
                    InboundRecordNotFoundException, UnsupportedInboundRecordTransformationException {
-        when(inboundRecordService.latestRecord(PERMISSION_ID))
+        when(authService.getCurrentUserId()).thenReturn(USER_ID);
+        when(inboundRecordService.latestRecord(PERMISSION_ID, USER_ID))
                 .thenThrow(new InboundRecordNotFoundException(UUID.randomUUID()));
 
         assertThrows(InboundRecordNotFoundException.class, () ->
                 aiidaRecordService.latestInboundPermissionRecord(PERMISSION_ID)
         );
 
-        verify(inboundRecordService, times(1)).latestRecord(PERMISSION_ID);
+        verify(inboundRecordService, times(1)).latestRecord(PERMISSION_ID, USER_ID);
     }
 
     @Test
@@ -399,5 +431,10 @@ class LatestRecordServiceTest {
         assertThrows(InvalidUserException.class, () -> aiidaRecordService.lastMessageStream());
 
         verifyNoInteractions(permissionRepository);
+    }
+
+    private void givenOutboundPermissionOfCurrentUser() throws InvalidUserException {
+        when(authService.getCurrentUserId()).thenReturn(USER_ID);
+        when(permissionRepository.existsByPermissionIdAndUserId(PERMISSION_ID, USER_ID)).thenReturn(true);
     }
 }

@@ -6,6 +6,7 @@ package energy.eddie.aiida.services.record;
 import energy.eddie.aiida.aggregator.InboundAggregator;
 import energy.eddie.aiida.dtos.record.*;
 import energy.eddie.aiida.errors.auth.InvalidUserException;
+import energy.eddie.aiida.errors.datasource.DataSourceNotFoundException;
 import energy.eddie.aiida.errors.permission.LatestPermissionRecordNotFoundException;
 import energy.eddie.aiida.errors.permission.PermissionNotFoundException;
 import energy.eddie.aiida.errors.record.InboundRecordNotFoundException;
@@ -21,6 +22,7 @@ import energy.eddie.aiida.models.record.PermissionLatestRecordMap;
 import energy.eddie.aiida.repositories.AiidaRecordRepository;
 import energy.eddie.aiida.repositories.PermissionRepository;
 import energy.eddie.aiida.services.AuthService;
+import energy.eddie.aiida.services.DataSourceService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,6 +46,7 @@ public class LatestRecordService {
     private final PermissionRepository permissionRepository;
     private final InboundAggregator inboundAggregator;
     private final AuthService authService;
+    private final DataSourceService dataSourceService;
 
     @Autowired
     public LatestRecordService(
@@ -52,7 +55,8 @@ public class LatestRecordService {
             InboundRecordService inboundRecordService,
             PermissionRepository permissionRepository,
             InboundAggregator inboundAggregator,
-            AuthService authService
+            AuthService authService,
+            DataSourceService dataSourceService
     ) {
         this.aiidaRecordRepository = aiidaRecordRepository;
         this.permissionLatestRecordMap = permissionLatestRecordMap;
@@ -60,10 +64,13 @@ public class LatestRecordService {
         this.permissionRepository = permissionRepository;
         this.inboundAggregator = inboundAggregator;
         this.authService = authService;
+        this.dataSourceService = dataSourceService;
     }
 
     @Transactional(readOnly = true)
-    public LatestDataSourceRecordDto latestDataSourceRecord(UUID dataSourceId) throws LatestAiidaRecordNotFoundException {
+    public LatestDataSourceRecordDto latestDataSourceRecord(UUID dataSourceId)
+            throws LatestAiidaRecordNotFoundException, DataSourceNotFoundException, InvalidUserException {
+        dataSourceService.dataSourceByIdOrThrow(dataSourceId);
         var aiidaRecord = aiidaRecordRepository.findFirstByDataSourceIdOrderByIdDesc(dataSourceId)
                                                .orElseThrow(() -> new LatestAiidaRecordNotFoundException(dataSourceId));
 
@@ -78,7 +85,8 @@ public class LatestRecordService {
     public List<LatestDataSourceRecordDto> latestDataSourceRecords(
             UUID dataSourceId,
             int amount
-    ) throws LatestAiidaRecordNotFoundException {
+    ) throws LatestAiidaRecordNotFoundException, DataSourceNotFoundException, InvalidUserException {
+        dataSourceService.dataSourceByIdOrThrow(dataSourceId);
         var aiidaRecords = aiidaRecordRepository.findByDataSourceIdOrderByTimestampDesc(dataSourceId,
                                                                                         Pageable.ofSize(amount));
         if (aiidaRecords.isEmpty()) {
@@ -96,7 +104,11 @@ public class LatestRecordService {
                 .toList();
     }
 
-    public LatestOutboundPermissionRecordDto latestOutboundPermissionRecord(UUID permissionId) throws LatestPermissionRecordNotFoundException {
+    public LatestOutboundPermissionRecordDto latestOutboundPermissionRecord(UUID permissionId)
+            throws LatestPermissionRecordNotFoundException, PermissionNotFoundException, InvalidUserException {
+        if (!permissionRepository.existsByPermissionIdAndUserId(permissionId, authService.getCurrentUserId())) {
+            throw new PermissionNotFoundException(permissionId);
+        }
         var permissionRecord = permissionLatestRecordMap
                 .get(permissionId)
                 .orElseThrow(() -> new LatestPermissionRecordNotFoundException(permissionId));
@@ -120,8 +132,8 @@ public class LatestRecordService {
     }
 
     public LatestInboundPermissionRecordDto latestInboundPermissionRecord(UUID permissionId)
-            throws PermissionNotFoundException, InboundRecordNotFoundException, UnsupportedInboundRecordTransformationException {
-        var inboundRecord = inboundRecordService.latestRecord(permissionId);
+            throws PermissionNotFoundException, InboundRecordNotFoundException, UnsupportedInboundRecordTransformationException, InvalidUserException {
+        var inboundRecord = inboundRecordService.latestRecord(permissionId, authService.getCurrentUserId());
 
         return new LatestInboundPermissionRecordDto(
                 inboundRecord.timestamp(),

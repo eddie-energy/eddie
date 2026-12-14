@@ -12,7 +12,6 @@ import energy.eddie.aiida.config.MqttConfiguration;
 import energy.eddie.aiida.dtos.datasource.modbus.ModbusDataSourceDto;
 import energy.eddie.aiida.dtos.datasource.mqtt.at.OesterreichsEnergieDataSourceDto;
 import energy.eddie.aiida.dtos.datasource.simulation.SimulationDataSourceDto;
-import energy.eddie.aiida.dtos.events.DataSourceDeletionEvent;
 import energy.eddie.aiida.errors.SecretDeletionException;
 import energy.eddie.aiida.errors.SecretStoringException;
 import energy.eddie.aiida.errors.auth.InvalidUserException;
@@ -29,7 +28,6 @@ import energy.eddie.aiida.models.datasource.mqtt.it.SinapsiAlfaDataSource;
 import energy.eddie.aiida.models.permission.InboundPermission;
 import energy.eddie.aiida.models.permission.MqttStreamingConfig;
 import energy.eddie.aiida.models.permission.dataneed.InboundAiidaLocalDataNeed;
-import energy.eddie.aiida.publisher.AiidaEventPublisher;
 import energy.eddie.aiida.repositories.DataSourceRepository;
 import energy.eddie.aiida.services.secrets.SecretsService;
 import org.junit.jupiter.api.Test;
@@ -77,29 +75,30 @@ class DataSourceServiceTest {
     @Mock
     private BCryptPasswordEncoder bCryptPasswordEncoder;
     @Mock
-    private AiidaEventPublisher aiidaEventPublisher;
-    @Mock
     private SecretsService secretsService;
     @Mock
+    @SuppressWarnings("UnusedVariable") // Injected by Mockito.
     private InboundMqttClientRegistry inboundMqttClientRegistry;
 
     @InjectMocks
     private DataSourceService dataSourceService;
 
     @Test
-    void shouldReturndataSourceByIdOrThrow() throws DataSourceNotFoundException {
-        when(repository.findById(DATA_SOURCE_ID)).thenReturn(Optional.of(inboundDataSource));
+    void shouldReturndataSourceByIdOrThrow() throws DataSourceNotFoundException, InvalidUserException {
+        when(authService.getCurrentUserId()).thenReturn(USER_ID);
+        when(repository.findByIdAndUserId(DATA_SOURCE_ID, USER_ID)).thenReturn(Optional.of(inboundDataSource));
         when(inboundDataSource.id()).thenReturn(DATA_SOURCE_ID);
 
         var result = dataSourceService.dataSourceByIdOrThrow(DATA_SOURCE_ID);
 
         assertEquals(DATA_SOURCE_ID, result.id());
-        verify(repository).findById(DATA_SOURCE_ID);
+        verify(repository).findByIdAndUserId(DATA_SOURCE_ID, USER_ID);
     }
 
     @Test
-    void shouldReturnEmptyOptionalWhenDataSourceNotFound() {
-        when(repository.findById(DATA_SOURCE_ID)).thenReturn(Optional.empty());
+    void shouldReturnEmptyOptionalWhenDataSourceNotFound() throws InvalidUserException {
+        when(authService.getCurrentUserId()).thenReturn(USER_ID);
+        when(repository.findByIdAndUserId(DATA_SOURCE_ID, USER_ID)).thenReturn(Optional.empty());
 
         assertThrows(DataSourceNotFoundException.class, () -> dataSourceService.dataSourceByIdOrThrow(DATA_SOURCE_ID));
     }
@@ -184,7 +183,6 @@ class DataSourceServiceTest {
         dataSourceService.deleteDataSource(DATA_SOURCE_ID);
 
         verify(repository).findById(DATA_SOURCE_ID);
-        verify(aiidaEventPublisher).publishEvent(any(DataSourceDeletionEvent.class));
         verify(repository).delete(any(DataSource.class));
     }
 
@@ -223,8 +221,9 @@ class DataSourceServiceTest {
     }
 
     @Test
-    void shouldUpdateDataSource() throws DataSourceNotFoundException {
-        when(repository.findById(DATA_SOURCE_ID)).thenReturn(Optional.of(mqttOutboundDataSource));
+    void shouldUpdateDataSource() throws DataSourceNotFoundException, InvalidUserException {
+        when(authService.getCurrentUserId()).thenReturn(USER_ID);
+        when(repository.findByIdAndUserId(DATA_SOURCE_ID, USER_ID)).thenReturn(Optional.of(mqttOutboundDataSource));
 
         when(dataSourceDto.id()).thenReturn(DATA_SOURCE_ID);
         dataSourceService.updateDataSource(dataSourceDto);
@@ -261,14 +260,15 @@ class DataSourceServiceTest {
     }
 
     @Test
-    void testEnableDataSource() throws DataSourceNotFoundException {
+    void testEnableDataSource() throws DataSourceNotFoundException, InvalidUserException {
         var dto = mock(SimulationDataSourceDto.class);
         when(dto.id()).thenReturn(DATA_SOURCE_ID);
         when(dto.type()).thenReturn(DataSourceType.SIMULATION);
 
         var dataSource = new SimulationDataSource(dto, USER_ID);
 
-        when(repository.findById(DATA_SOURCE_ID)).thenReturn(Optional.of(dataSource));
+        when(authService.getCurrentUserId()).thenReturn(USER_ID);
+        when(repository.findByIdAndUserId(DATA_SOURCE_ID, USER_ID)).thenReturn(Optional.of(dataSource));
 
         dataSourceService.startDataSource(dataSource);
 
@@ -282,8 +282,9 @@ class DataSourceServiceTest {
     }
 
     @Test
-    void shouldRegenerateSecrets() throws DataSourceNotFoundException, DataSourceSecretGenerationNotSupportedException {
-        when(repository.findById(DATA_SOURCE_ID)).thenReturn(Optional.of(mqttOutboundDataSource));
+    void shouldRegenerateSecrets() throws DataSourceNotFoundException, DataSourceSecretGenerationNotSupportedException, InvalidUserException {
+        when(authService.getCurrentUserId()).thenReturn(USER_ID);
+        when(repository.findByIdAndUserId(DATA_SOURCE_ID, USER_ID)).thenReturn(Optional.of(mqttOutboundDataSource));
         when(mqttOutboundDataSource.enabled()).thenReturn(true);
         when(mqttOutboundDataSource.type()).thenReturn(DataSourceType.SMART_METER_ADAPTER);
 
@@ -295,8 +296,9 @@ class DataSourceServiceTest {
     }
 
     @Test
-    void shouldNotRegenerateSecretsIfNotMqtt() {
-        when(repository.findById(DATA_SOURCE_ID)).thenReturn(Optional.of(outboundDataSource));
+    void shouldNotRegenerateSecretsIfNotMqtt() throws InvalidUserException {
+        when(authService.getCurrentUserId()).thenReturn(USER_ID);
+        when(repository.findByIdAndUserId(DATA_SOURCE_ID, USER_ID)).thenReturn(Optional.of(outboundDataSource));
 
         assertThrows(DataSourceSecretGenerationNotSupportedException.class,
                      () -> dataSourceService.regenerateSecrets(DATA_SOURCE_ID));

@@ -7,7 +7,6 @@ import energy.eddie.aiida.dtos.connectionstatus.ConnectionStatusEventDto;
 import energy.eddie.aiida.dtos.permission.*;
 import energy.eddie.aiida.errors.SecretStoringException;
 import energy.eddie.aiida.errors.auth.InvalidUserException;
-import energy.eddie.aiida.errors.auth.UnauthorizedException;
 import energy.eddie.aiida.errors.datasource.DataSourceNotFoundException;
 import energy.eddie.aiida.errors.datasource.IncompatibleDataSourceException;
 import energy.eddie.aiida.errors.permission.*;
@@ -181,9 +180,8 @@ public class PermissionController {
             )
             @Valid @RequestBody PatchPermissionDto patchDto,
             @Parameter(name = "permissionId", description = "Unique ID of the permission", example = "f38a1953-ae7a-480c-814f-1cca3989981e") @PathVariable UUID permissionId
-    ) throws PermissionStateTransitionException, PermissionNotFoundException, UnauthorizedException,
-             InvalidUserException, MissingInboundMessageFormatException, MissingDisplayNameException,
-             InboundDataSourceInUseException {
+    ) throws PermissionStateTransitionException, PermissionNotFoundException, InvalidUserException,
+             MissingInboundMessageFormatException, MissingDisplayNameException, InboundDataSourceInUseException {
         LOGGER.atInfo()
               // Validate that it's a real permission ID and not some malicious string
               .addArgument(() -> permissionId)
