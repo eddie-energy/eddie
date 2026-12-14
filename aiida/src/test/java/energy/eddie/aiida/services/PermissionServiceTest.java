@@ -16,7 +16,6 @@ import energy.eddie.aiida.models.connectionlimit.ConnectionLimitDefault;
 import energy.eddie.aiida.models.datasource.DataSource;
 import energy.eddie.aiida.models.datasource.mqtt.inbound.InboundDataSource;
 import energy.eddie.aiida.models.permission.*;
-import energy.eddie.aiida.models.permission.dataneed.InboundAiidaLocalDataNeed;
 import energy.eddie.aiida.models.permission.dataneed.OutboundAiidaLocalDataNeed;
 import energy.eddie.aiida.repositories.ConnectionLimitDefaultRepository;
 import energy.eddie.aiida.repositories.InboundPermissionRepository;
@@ -27,6 +26,7 @@ import energy.eddie.api.agnostic.aiida.*;
 import energy.eddie.api.agnostic.aiida.mqtt.MqttDto;
 import energy.eddie.api.agnostic.process.model.PermissionStateTransitionException;
 import energy.eddie.cim.agnostic.PermissionProcessStatus;
+import energy.eddie.dataneeds.needs.aiida.AiidaDataNeed;
 import energy.eddie.dataneeds.needs.aiida.InboundAiidaDataNeed;
 import energy.eddie.dataneeds.needs.aiida.OutboundAiidaDataNeed;
 import jakarta.annotation.Nullable;
@@ -99,7 +99,7 @@ class PermissionServiceTest {
     @Mock
     private PermissionDetailsDto mockDetails;
     @Mock
-    private InboundAiidaLocalDataNeed mockInboundAiidaLocalDataNeed;
+    private InboundAiidaDataNeed mockInboundDataNeed;
     @Mock
     private AuthService mockAuthService;
     @Mock
@@ -117,17 +117,17 @@ class PermissionServiceTest {
     @Mock
     private MqttDto mockMqttDto;
     @Mock
-    private AiidaLocalDataNeedService mockAiidaLocalDataNeedService;
-    @Mock
     private SecretsService mockSecretsService;
     @Captor
     private ArgumentCaptor<Permission> permissionCaptor;
     @Captor
     private ArgumentCaptor<ConnectionLimitDefault> connectionLimitDefaultCaptor;
     private PermissionService service;
+    private AiidaDataNeed handshakeDataNeed;
 
     @BeforeEach
     void setUp() throws Exception {
+        handshakeDataNeed = mockDataNeed;
         lenient().when(mockDataSourceService.dataSourceByIdOrThrow(any())).thenReturn(mockDataSource);
         lenient().when(mockPermission.userId()).thenReturn(userId);
         lenient().when(mockAuthService.getCurrentUserId()).thenReturn(userId);
@@ -141,7 +141,6 @@ class PermissionServiceTest {
                                         mockPermissionScheduler,
                                         mockAuthService,
                                         mockDataSourceService,
-                                        mockAiidaLocalDataNeedService,
                                         mockSecretsService);
     }
 
@@ -796,7 +795,7 @@ class PermissionServiceTest {
         lenient().when(mockDetails.maxLimitKw()).thenReturn(maxLimit);
         lenient().when(mockDetails.start()).thenReturn(permissionStart);
         lenient().when(mockDetails.end()).thenReturn(end);
-        lenient().when(mockDetails.dataNeed()).thenReturn(mockDataNeed);
+        lenient().when(mockDetails.dataNeed()).thenReturn(handshakeDataNeed);
         return mockDetails;
     }
 
@@ -814,15 +813,15 @@ class PermissionServiceTest {
     }
 
     private void stubInboundLocalDataNeed(boolean supportsConnectionLimits) {
-        lenient().when(mockDataNeed.dataNeedId()).thenReturn(dataNeedId);
-        lenient().when(mockDataNeed.type()).thenReturn(InboundAiidaDataNeed.DISCRIMINATOR_VALUE);
-        lenient().when(mockAiidaLocalDataNeedService.optionalAiidaLocalDataNeedById(dataNeedId))
-                 .thenReturn(Optional.of(mockInboundAiidaLocalDataNeed));
-        lenient().when(mockInboundAiidaLocalDataNeed.name()).thenReturn("My Name");
-        lenient().when(mockInboundAiidaLocalDataNeed.type()).thenReturn(InboundAiidaDataNeed.DISCRIMINATOR_VALUE);
-        lenient().when(mockInboundAiidaLocalDataNeed.supportsConnectionLimits()).thenReturn(supportsConnectionLimits);
-        lenient().when(mockInboundAiidaLocalDataNeed.transmissionSchedule())
-                 .thenReturn(CronExpression.parse("*/5 * * * * *"));
+        var schema = supportsConnectionLimits ? AiidaSchema.MIN_MAX_ENVELOPE_CIM_V1_12 : AiidaSchema.OPAQUE;
+        lenient().when(mockInboundDataNeed.dataNeedId()).thenReturn(dataNeedId);
+        lenient().when(mockInboundDataNeed.type()).thenReturn(InboundAiidaDataNeed.DISCRIMINATOR_VALUE);
+        lenient().when(mockInboundDataNeed.name()).thenReturn("My Name");
+        lenient().when(mockInboundDataNeed.purpose()).thenReturn("Some purpose");
+        lenient().when(mockInboundDataNeed.policyLink()).thenReturn("https://example.org");
+        lenient().when(mockInboundDataNeed.schemas()).thenReturn(Set.of(schema));
+        lenient().when(mockInboundDataNeed.transmissionSchedule()).thenReturn(CronExpression.parse("*/5 * * * * *"));
+        handshakeDataNeed = mockInboundDataNeed;
     }
 
     private void stubSuccessfulAccept() throws InvalidUserException {
