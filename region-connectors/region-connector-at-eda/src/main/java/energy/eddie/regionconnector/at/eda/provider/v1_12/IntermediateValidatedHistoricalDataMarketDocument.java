@@ -10,7 +10,6 @@ import energy.eddie.cim.v1_12.vhd.*;
 import energy.eddie.regionconnector.at.api.AtPermissionRequest;
 import energy.eddie.regionconnector.at.eda.config.ObisCodeMappingConfiguration;
 import energy.eddie.regionconnector.at.eda.dto.*;
-import energy.eddie.regionconnector.at.eda.obis.ObisQuantityDefinition;
 import energy.eddie.regionconnector.at.eda.provider.EdaMeteringSeries;
 import energy.eddie.regionconnector.shared.cim.v0_82.EsmpTimeInterval;
 import energy.eddie.regionconnector.shared.cim.v1_12.vhd.VhdEnvelopeWrapper;
@@ -84,7 +83,7 @@ class IntermediateValidatedHistoricalDataMarketDocument {
             return new Excluded(ExclusionReason.UNMAPPED_METER_CODE);
         }
         var quantityDefinition = definition.get();
-        if (!quantityDefinition.acceptsUnit(energyData.billingUnit())) {
+        if (!quantityDefinition.getMeasurementUnitName().equals(energyData.billingUnit())) {
             return new Excluded(ExclusionReason.UNIT_MISMATCH);
         }
         return new Mapped(quantityDefinition);
@@ -140,7 +139,7 @@ class IntermediateValidatedHistoricalDataMarketDocument {
                                 .withValue(consumptionRecord.meteringPoint())
                                 .withCodingScheme(StandardCodingSchemeTypeList.AUSTRIA_NATIONAL_CODING_SCHEME.value())
                 )
-                .withEnergyMeasurementUnitName(series.definition().measurementUnitName().value())
+                .withEnergyMeasurementUnitName(series.definition().getMeasurementUnitName())
                 .withEnergyQualityMeasurementUnitName(StandardUnitOfMeasureTypeList.ONE.value())
                 .withReasonCode(StandardReasonCodeTypeList.ERRORS_NOT_SPECIFICALLY_IDENTIFIED.value())
                 .withReasonText(energy.meteringReason())
@@ -149,9 +148,17 @@ class IntermediateValidatedHistoricalDataMarketDocument {
                                 .withCodingScheme(StandardCodingSchemeTypeList.AUSTRIA_NATIONAL_CODING_SCHEME.value())
                                 .withValue(energyData.meterCode())
                 )
-                .withFlowDirectionDirection(series.definition().commodityFlowOccurence().flowDirection().value())
-                .withQuantityDefinitions(series.definition().toCim())
+                .withFlowDirectionDirection(flowDirection(series.definition().getCommodityFlowOccurence()))
+                .withQuantityDefinitions(series.definition())
                 .withSeriesPeriods(seriesPeriod(series));
+    }
+
+    private static String flowDirection(CommodityDirectionKind commodityFlowOccurence) {
+        return switch (commodityFlowOccurence) {
+            case CONSUMPTION -> StandardDirectionTypeList.DOWN.value();
+            case PRODUCTION -> StandardDirectionTypeList.UP.value();
+            default -> throw new IllegalStateException("Unsupported commodity flow occurence " + commodityFlowOccurence);
+        };
     }
 
     private SeriesPeriod seriesPeriod(MappedSeries series) {
@@ -190,9 +197,9 @@ class IntermediateValidatedHistoricalDataMarketDocument {
 
     sealed interface SeriesClassification permits Mapped, Excluded {}
 
-    record Mapped(ObisQuantityDefinition definition) implements SeriesClassification {}
+    record Mapped(QuantityDefinition definition) implements SeriesClassification {}
 
     record Excluded(ExclusionReason reason) implements SeriesClassification {}
 
-    private record MappedSeries(Energy energy, EnergyData energyData, ObisQuantityDefinition definition) {}
+    private record MappedSeries(Energy energy, EnergyData energyData, QuantityDefinition definition) {}
 }
