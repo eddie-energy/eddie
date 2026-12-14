@@ -8,11 +8,11 @@ import energy.eddie.cim.CommonInformationModelVersions;
 import energy.eddie.cim.v1_12.*;
 import energy.eddie.cim.v1_12.vhd.*;
 import energy.eddie.regionconnector.at.api.AtPermissionRequest;
-import energy.eddie.regionconnector.at.eda.config.MeterCodeMappingConfiguration;
+import energy.eddie.regionconnector.at.eda.config.ObisCodeMappingConfiguration;
 import energy.eddie.regionconnector.at.eda.dto.*;
+import energy.eddie.regionconnector.at.eda.obis.ObisQuantityDefinition;
 import energy.eddie.regionconnector.at.eda.provider.EdaMeteringSeries;
 import energy.eddie.regionconnector.shared.cim.v0_82.EsmpTimeInterval;
-import energy.eddie.regionconnector.shared.cim.v1_12.QuantityTypeKind;
 import energy.eddie.regionconnector.shared.cim.v1_12.vhd.VhdEnvelopeWrapper;
 import energy.eddie.regionconnector.shared.cim.v1_12.vhd.VhdPoints;
 import org.slf4j.Logger;
@@ -22,22 +22,21 @@ import javax.xml.datatype.DatatypeFactory;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 class IntermediateValidatedHistoricalDataMarketDocument {
     private static final Logger LOGGER = LoggerFactory.getLogger(IntermediateValidatedHistoricalDataMarketDocument.class);
     private final CommonInformationModelConfiguration cimConfig;
-    private final MeterCodeMappingConfiguration meterCodeMapping;
+    private final ObisCodeMappingConfiguration obisCodeMapping;
     private final EdaConsumptionRecord consumptionRecord;
     private final List<AtPermissionRequest> permissionRequests;
 
     IntermediateValidatedHistoricalDataMarketDocument(
             CommonInformationModelConfiguration cimConfig,
-            MeterCodeMappingConfiguration meterCodeMapping,
+            ObisCodeMappingConfiguration obisCodeMapping,
             IdentifiableConsumptionRecord consumptionRecord
     ) {
         this.cimConfig = cimConfig;
-        this.meterCodeMapping = meterCodeMapping;
+        this.obisCodeMapping = obisCodeMapping;
         this.consumptionRecord = consumptionRecord.consumptionRecord();
         this.permissionRequests = consumptionRecord.permissionRequests();
     }
@@ -51,7 +50,7 @@ class IntermediateValidatedHistoricalDataMarketDocument {
         if (sourceSeriesCount > 0 && mappedSeries.isEmpty()) {
             LOGGER.atWarn()
                   .addArgument(consumptionRecord::messageId)
-                  .log("No time series of message {} could be mapped to a quantity type kind, skipping CIM v1.12 VHD");
+                  .log("No time series of message {} could be mapped to a quantity definition, skipping CIM v1.12 VHD");
             return List.of();
         }
         var docs = new ArrayList<Envelope>(permissionRequests.size());
@@ -67,7 +66,7 @@ class IntermediateValidatedHistoricalDataMarketDocument {
         for (var energy : consumptionRecord.energy()) {
             for (var energyData : energy.energyData()) {
                 switch (classify(energyData)) {
-                    case Mapped(var kind) -> mappedSeries.add(new MappedSeries(energy, energyData, kind));
+                    case Mapped(var definition) -> mappedSeries.add(new MappedSeries(energy, energyData, definition));
                     case Excluded(var reason) -> logExclusion(energyData, reason);
                 }
             }
@@ -80,15 +79,15 @@ class IntermediateValidatedHistoricalDataMarketDocument {
         if (meterCode == null || meterCode.isBlank()) {
             return new Excluded(ExclusionReason.MISSING_METER_CODE);
         }
-        var kind = meterCodeMapping.quantityTypeKindFor(meterCode);
-        if (kind.isEmpty()) {
+        var definition = obisCodeMapping.quantityDefinitionFor(meterCode);
+        if (definition.isEmpty()) {
             return new Excluded(ExclusionReason.UNMAPPED_METER_CODE);
         }
-        var quantityTypeKind = kind.get();
-        if (!quantityTypeKind.acceptsSourceUnit(energyData.billingUnit())) {
+        var quantityDefinition = definition.get();
+        if (!quantityDefinition.acceptsUnit(energyData.billingUnit())) {
             return new Excluded(ExclusionReason.UNIT_MISMATCH);
         }
-        return new Mapped(quantityTypeKind);
+        return new Mapped(quantityDefinition);
     }
 
     private void logExclusion(EnergyData energyData, ExclusionReason reason) {
@@ -141,7 +140,7 @@ class IntermediateValidatedHistoricalDataMarketDocument {
                                 .withValue(consumptionRecord.meteringPoint())
                                 .withCodingScheme(StandardCodingSchemeTypeList.AUSTRIA_NATIONAL_CODING_SCHEME.value())
                 )
-                .withEnergyMeasurementUnitName(series.kind().unit().value())
+                .withEnergyMeasurementUnitName(series.definition().measurementUnitName().value())
                 .withEnergyQualityMeasurementUnitName(StandardUnitOfMeasureTypeList.ONE.value())
                 .withReasonCode(StandardReasonCodeTypeList.ERRORS_NOT_SPECIFICALLY_IDENTIFIED.value())
                 .withReasonText(energy.meteringReason())
@@ -150,17 +149,9 @@ class IntermediateValidatedHistoricalDataMarketDocument {
                                 .withCodingScheme(StandardCodingSchemeTypeList.AUSTRIA_NATIONAL_CODING_SCHEME.value())
                                 .withValue(energyData.meterCode())
                 )
-                .withFlowDirectionDirection(flowDirection(series.kind()))
-                .withQuantityDefinitions(series.kind().toQuantityDefinition())
+                .withFlowDirectionDirection(series.definition().commodityFlowOccurence().flowDirection().value())
+                .withQuantityDefinitions(series.definition().toCim())
                 .withSeriesPeriods(seriesPeriod(series));
-    }
-
-    private static String flowDirection(QuantityTypeKind kind) {
-        var flow = Objects.requireNonNull(
-                kind.commodityFlowOccurence(),
-                () -> "Mapped quantity type kind " + kind + " has no commodity flow"
-        );
-        return flow.flowDirection().value();
     }
 
     private SeriesPeriod seriesPeriod(MappedSeries series) {
@@ -184,10 +175,9 @@ class IntermediateValidatedHistoricalDataMarketDocument {
     }
 
     private List<Point> points(MappedSeries series) {
-        var kind = series.kind();
         List<Point> points = new ArrayList<>();
         for (var point : EdaMeteringSeries.points(series.energyData(), consumptionRecord.messageId())) {
-            points.add(VhdPoints.energyPoint(point.position(), kind.toCimQuantity(point.quantity())));
+            points.add(VhdPoints.energyPoint(point.position(), point.quantity()));
         }
         return points;
     }
@@ -200,9 +190,9 @@ class IntermediateValidatedHistoricalDataMarketDocument {
 
     sealed interface SeriesClassification permits Mapped, Excluded {}
 
-    record Mapped(QuantityTypeKind kind) implements SeriesClassification {}
+    record Mapped(ObisQuantityDefinition definition) implements SeriesClassification {}
 
     record Excluded(ExclusionReason reason) implements SeriesClassification {}
 
-    private record MappedSeries(Energy energy, EnergyData energyData, QuantityTypeKind kind) {}
+    private record MappedSeries(Energy energy, EnergyData energyData, ObisQuantityDefinition definition) {}
 }

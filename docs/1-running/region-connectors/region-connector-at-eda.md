@@ -75,75 +75,67 @@ and two minutes respectively.
 The connection count and watchdog values configure the connection watchdog for the PontonXP Messenger WebSocket
 connection.
 
-### Mapping EDA MeterCodes to CIM 1.12 quantity types
+### Mapping EDA OBIS codes to CIM 1.12 quantity definitions
 
-For CIM 1.12 validated historical data, every EDA time series is described by a shared `QuantityTypeKind`.
-The region connector selects it by the complete MeterCode of the time series, including suffixes such as `G.01T`.
-The metering interval is not part of the lookup, so quarter-hourly and daily data with the same MeterCode get the same
-quantity type.
-The selected `QuantityTypeKind` is written once per `TimeSeries` as its `QuantityDefinition`, with the name of the
-`QuantityTypeKind` as `mRID`, for example `Total_Active_Energy_Consumed_kWh`.
-EDDIE ships the following default mapping in its `application.yml`, which holds the MeterCode mappings of the region
-connectors:
+For CIM 1.12 validated historical data, every EDA time series is described by a `QuantityDefinition`.
+The region connector selects it by the complete OBIS code (MeterCode) of the time series, including suffixes such as
+`G.01T`.
+The metering interval is not part of the lookup, so quarter-hourly and daily data with the same OBIS code get the same
+quantity definition.
+The `QuantityDefinition` is written once per `TimeSeries` with `quantityType`, `commodityFlowOccurence`,
+`quantityQualifier` and `measurement_Unit.name`.
+It has no `mRID`.
+The `commodityFlowOccurence` also sets the flow direction of the `TimeSeries`: `consumption` gives `A02` and
+`production` gives `A01`.
 
-```yaml
-region-connector.at.eda.meter-code-mapping:
-  - { meter-code: "1-1:1.9.0 P.01", quantity-type-kind: Total_Active_Energy_Consumed_kWh }
-  - { meter-code: "1-1:1.9.0 G.01", quantity-type-kind: Total_Active_Energy_Consumed_kWh }
-  - { meter-code: "1-1:1.9.0 G.01T", quantity-type-kind: Total_Active_Energy_Consumed_kWh }
-  - { meter-code: "1-1:2.9.0 P.01", quantity-type-kind: Total_Active_Energy_Produced_kWh }
-  - { meter-code: "1-1:2.9.0 G.01", quantity-type-kind: Total_Active_Energy_Produced_kWh }
-  - { meter-code: "1-1:2.9.0 G.01T", quantity-type-kind: Total_Active_Energy_Produced_kWh }
-  - { meter-code: "1-1:2.9.0 G.02", quantity-type-kind: Total_Active_Energy_Produced_kWh }
-  - { meter-code: "1-1:2.9.0 G.03", quantity-type-kind: Total_Active_Energy_Produced_kWh }
-  - { meter-code: "1-1:2.9.0 G.03R", quantity-type-kind: Total_Active_Energy_Produced_kWh }
-  - { meter-code: "1-1:2.9.0 P.01T", quantity-type-kind: Total_Active_Energy_Produced_kWh }
-```
+EDDIE maps the following OBIS codes:
 
-Usually there is no need to change this mapping.
-To support an additional MeterCode before a new EDDIE release ships it, override
-`region-connector.at.eda.meter-code-mapping` in an external `application.yml` or `application.properties`, or through
-environment variables.
-Spring replaces the complete list, so repeat all default entries and append the new one, for example in an external
-`application.yml`:
+| OBIS code         | quantityType  | commodityFlowOccurence | quantityQualifier | measurement_Unit.name |
+|-------------------|---------------|------------------------|-------------------|-----------------------|
+| `1-1:1.9.0 P.01`  | Active Energy | consumption            | Total             | KWH                   |
+| `1-1:1.9.0 G.01`  | Active Energy | consumption            | Total             | KWH                   |
+| `1-1:1.9.0 G.01T` | Active Energy | consumption            | Total             | KWH                   |
+| `1-1:2.9.0 P.01`  | Active Energy | production             | Total             | KWH                   |
+| `1-1:2.9.0 P.01T` | Active Energy | production             | Total             | KWH                   |
+| `1-1:2.9.0 G.01`  | Active Energy | production             | Total             | KWH                   |
+| `1-1:2.9.0 G.01T` | Active Energy | production             | Total             | KWH                   |
+| `1-1:2.9.0 G.02`  | Active Energy | production             | Total             | KWH                   |
+| `1-1:2.9.0 G.03`  | Active Energy | production             | Total             | KWH                   |
+| `1-1:2.9.0 G.03R` | Active Energy | production             | Total             | KWH                   |
 
-```yaml
-region-connector.at.eda.meter-code-mapping:
-  - { meter-code: "1-1:1.9.0 P.01", quantity-type-kind: Total_Active_Energy_Consumed_kWh }
-  # ... the other nine default entries ...
-  - { meter-code: "1-1:1.9.0 G.04", quantity-type-kind: Total_Active_Energy_Consumed_kWh }
-```
-
-When overriding with properties or environment variables, define the complete list in the same source, indices `0`
-to `9` with the default entries and index `10` with the new one:
+To support an additional OBIS code before a new EDDIE release ships it, define it in `application.properties`.
+Each mapping is one indexed entry, starting at index `0`:
 
 ```properties
-region-connector.at.eda.meter-code-mapping[0].meter-code=1-1:1.9.0 P.01
-region-connector.at.eda.meter-code-mapping[0].quantity-type-kind=Total_Active_Energy_Consumed_kWh
-# ... indices 1 to 9 with the other default entries ...
-region-connector.at.eda.meter-code-mapping[10].meter-code=1-1:1.9.0 G.04
-region-connector.at.eda.meter-code-mapping[10].quantity-type-kind=Total_Active_Energy_Consumed_kWh
+region-connector.at.eda.obis-code-mapping[0].obis-code=1-1:1.8.0 G.04
+region-connector.at.eda.obis-code-mapping[0].quantity-type=Active Energy
+region-connector.at.eda.obis-code-mapping[0].commodity-flow-occurence=consumption
+region-connector.at.eda.obis-code-mapping[0].quantity-qualifier=Tariff 1
+region-connector.at.eda.obis-code-mapping[0].measurement-unit-name=KWH
 ```
+
+The same mapping as environment variables:
 
 ```dotenv
-REGION_CONNECTOR_AT_EDA_METERCODEMAPPING_0_METERCODE=1-1:1.9.0 P.01
-REGION_CONNECTOR_AT_EDA_METERCODEMAPPING_0_QUANTITYTYPEKIND=Total_Active_Energy_Consumed_kWh
-# ... indices 1 to 9 with the other default entries ...
-REGION_CONNECTOR_AT_EDA_METERCODEMAPPING_10_METERCODE=1-1:1.9.0 G.04
-REGION_CONNECTOR_AT_EDA_METERCODEMAPPING_10_QUANTITYTYPEKIND=Total_Active_Energy_Consumed_kWh
+REGION_CONNECTOR_AT_EDA_OBISCODEMAPPING_0_OBISCODE=1-1:1.8.0 G.04
+REGION_CONNECTOR_AT_EDA_OBISCODEMAPPING_0_QUANTITYTYPE=Active Energy
+REGION_CONNECTOR_AT_EDA_OBISCODEMAPPING_0_COMMODITYFLOWOCCURENCE=consumption
+REGION_CONNECTOR_AT_EDA_OBISCODEMAPPING_0_QUANTITYQUALIFIER=Tariff 1
+REGION_CONNECTOR_AT_EDA_OBISCODEMAPPING_0_MEASUREMENTUNITNAME=KWH
 ```
 
-Only `QuantityTypeKind` members with a commodity flow, such as `Total_Active_Energy_Consumed_kWh` or
-`Instantaneous_Active_Power_Generation_kW`, can be mapped, because every EDA time series needs a flow direction.
-Members without one, such as voltage, current, power factor or frequency, fail startup.
+`quantity-qualifier` is optional; all other fields are required.
+`commodity-flow-occurence` must be `consumption` or `production`, and `measurement-unit-name` must be a CIM unit code
+such as `KWH`.
 
-The region connector fails to start if the mapping is empty, contains a MeterCode twice, a blank MeterCode, a MeterCode
-with leading or trailing whitespace or longer than 25 characters, or an unknown `QuantityTypeKind`.
-At startup, it logs the number of mapped MeterCodes.
+The region connector fails to start if an additional mapping redefines an OBIS code from the table above, contains an
+OBIS code twice, has a blank OBIS code, an OBIS code with leading or trailing whitespace or longer than 25 characters,
+misses a required field, or uses another commodity flow or an unknown unit.
+At startup, it logs the number of additional OBIS codes.
 
-A time series is left out of the CIM 1.12 document and a warning is logged if its MeterCode is missing or not mapped, or
-if its unit does not match the unit of the selected `QuantityTypeKind`.
-Quantities are never converted or relabelled in that case.
+A time series is left out of the CIM 1.12 document and a warning is logged if its OBIS code is missing or not mapped, or
+if its unit does not match the `measurement_Unit.name` of its quantity definition.
+Quantities are never converted or relabelled.
 If no time series of a consumption record can be mapped, no CIM 1.12 document is sent for it.
 CIM 0.82 and 1.04 documents are not affected by this mapping.
 

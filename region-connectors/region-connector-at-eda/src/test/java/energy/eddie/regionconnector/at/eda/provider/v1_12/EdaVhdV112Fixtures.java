@@ -5,10 +5,8 @@ package energy.eddie.regionconnector.at.eda.provider.v1_12;
 
 import energy.eddie.api.agnostic.Granularity;
 import energy.eddie.regionconnector.at.api.AtPermissionRequest;
-import energy.eddie.regionconnector.at.eda.config.MeterCodeMappingConfiguration;
-import energy.eddie.regionconnector.at.eda.config.MeterCodeMappingConfiguration.MeterCodeMapping;
+import energy.eddie.regionconnector.at.eda.config.ObisCodeMappingConfiguration;
 import energy.eddie.regionconnector.at.eda.dto.*;
-import energy.eddie.regionconnector.shared.cim.v1_12.QuantityTypeKind;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -25,21 +23,8 @@ final class EdaVhdV112Fixtures {
     private EdaVhdV112Fixtures() {
     }
 
-    static MeterCodeMappingConfiguration meterCodeMapping() {
-        var consumed = QuantityTypeKind.Total_Active_Energy_Consumed_kWh;
-        var produced = QuantityTypeKind.Total_Active_Energy_Produced_kWh;
-        return new MeterCodeMappingConfiguration(List.of(
-                new MeterCodeMapping("1-1:1.9.0 P.01", consumed),
-                new MeterCodeMapping("1-1:1.9.0 G.01", consumed),
-                new MeterCodeMapping("1-1:1.9.0 G.01T", consumed),
-                new MeterCodeMapping("1-1:2.9.0 P.01", produced),
-                new MeterCodeMapping("1-1:2.9.0 G.01", produced),
-                new MeterCodeMapping("1-1:2.9.0 G.01T", produced),
-                new MeterCodeMapping("1-1:2.9.0 G.02", produced),
-                new MeterCodeMapping("1-1:2.9.0 G.03", produced),
-                new MeterCodeMapping("1-1:2.9.0 G.03R", produced),
-                new MeterCodeMapping("1-1:2.9.0 P.01T", produced)
-        ));
+    static ObisCodeMappingConfiguration obisCodeMapping() {
+        return new ObisCodeMappingConfiguration(List.of());
     }
 
     static IdentifiableConsumptionRecord consumptionRecord(List<AtPermissionRequest> permissionRequests) {

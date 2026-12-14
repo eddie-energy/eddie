@@ -17,8 +17,12 @@ import energy.eddie.cim.v1_12.vhd.Point;
 import energy.eddie.cim.v1_12.vhd.QuantityDefinition;
 import energy.eddie.cim.v1_12.vhd.TimeSeries;
 import energy.eddie.regionconnector.at.eda.SimplePermissionRequest;
+import energy.eddie.regionconnector.at.eda.config.ObisCodeMappingConfiguration;
+import energy.eddie.regionconnector.at.eda.config.ObisCodeMappingConfiguration.ObisCodeMapping;
 import energy.eddie.regionconnector.at.eda.dto.*;
-import energy.eddie.regionconnector.shared.cim.v1_12.QuantityTypeKind;
+import energy.eddie.regionconnector.at.eda.obis.CommodityFlowOccurence;
+import energy.eddie.regionconnector.at.eda.obis.EdaObisCode;
+import energy.eddie.regionconnector.at.eda.obis.ObisQuantityDefinition;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -33,7 +37,7 @@ import java.util.List;
 
 import static energy.eddie.regionconnector.at.eda.EdaRegionConnectorMetadata.AT_ZONE_ID;
 import static energy.eddie.regionconnector.at.eda.provider.v1_12.EdaVhdV112Fixtures.consumptionRecord;
-import static energy.eddie.regionconnector.at.eda.provider.v1_12.EdaVhdV112Fixtures.meterCodeMapping;
+import static energy.eddie.regionconnector.at.eda.provider.v1_12.EdaVhdV112Fixtures.obisCodeMapping;
 import static energy.eddie.regionconnector.shared.utils.DateTimeUtils.endOfDay;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
@@ -53,7 +57,7 @@ class IntermediateValidatedHistoricalDataMarketDocumentTest {
         var consumptionRecord = consumptionRecord(
                 List.of(new SimplePermissionRequest("pid", "cid", "dnid"))
         );
-        var doc = new IntermediateValidatedHistoricalDataMarketDocument(cimConfig, meterCodeMapping(), consumptionRecord);
+        var doc = new IntermediateValidatedHistoricalDataMarketDocument(cimConfig, obisCodeMapping(), consumptionRecord);
 
         // When
         var res = doc.toVhd();
@@ -77,14 +81,16 @@ class IntermediateValidatedHistoricalDataMarketDocumentTest {
                 () -> assertTrue(consumption.getSeriesPeriods().getFirst().getPoints().stream()
                                             .allMatch(point -> point.getEnergyQuantity().getQuality() == null)),
                 () -> assertEquals("KWH", production.getEnergyMeasurementUnitName()),
-                () -> assertEquals(List.of("Total_Active_Energy_Consumed_kWh"),
-                                   consumption.getQuantityDefinitions().stream().map(QuantityDefinition::getMRID).toList()),
-                () -> assertEquals(CommodityDirectionKind.CONSUMPTION,
-                                   consumption.getQuantityDefinitions().getFirst().getCommodityFlowOccurence()),
-                () -> assertEquals(List.of("Total_Active_Energy_Produced_kWh"),
-                                   production.getQuantityDefinitions().stream().map(QuantityDefinition::getMRID).toList()),
-                () -> assertEquals(CommodityDirectionKind.PRODUCTION,
-                                   production.getQuantityDefinitions().getFirst().getCommodityFlowOccurence())
+                () -> assertThat(consumption.getQuantityDefinitions())
+                        .singleElement()
+                        .returns(CommodityDirectionKind.CONSUMPTION,
+                                 QuantityDefinition::getCommodityFlowOccurence)
+                        .returns(null, QuantityDefinition::getMRID),
+                () -> assertThat(production.getQuantityDefinitions())
+                        .singleElement()
+                        .returns(CommodityDirectionKind.PRODUCTION,
+                                 QuantityDefinition::getCommodityFlowOccurence)
+                        .returns(null, QuantityDefinition::getMRID)
         );
     }
 
@@ -94,7 +100,7 @@ class IntermediateValidatedHistoricalDataMarketDocumentTest {
         var consumptionRecord = consumptionRecord(
                 List.of(new SimplePermissionRequest("pid", "cid", "dnid"))
         );
-        var doc = new IntermediateValidatedHistoricalDataMarketDocument(cimConfig, meterCodeMapping(), consumptionRecord);
+        var doc = new IntermediateValidatedHistoricalDataMarketDocument(cimConfig, obisCodeMapping(), consumptionRecord);
         // Only use the points with a known quality
         var envelope = doc.toVhd().getFirst();
         envelope.getVHDMarketDocument()
@@ -116,13 +122,12 @@ class IntermediateValidatedHistoricalDataMarketDocumentTest {
     @Test
     void toVhd_withAllScopedMeterCodes_producesValidXml() throws SerializationException {
         // Given
-        var energyData = meterCodeMapping().meterCodeMapping()
-                                           .stream()
-                                           .map(mapping -> energyData(mapping.meterCode(), "KWH", BigDecimal.ONE))
-                                           .toArray(SimpleEnergyData[]::new);
+        var energyData = Arrays.stream(EdaObisCode.values())
+                               .map(obisCode -> energyData(obisCode.code(), "KWH", BigDecimal.ONE))
+                               .toArray(SimpleEnergyData[]::new);
         var doc = new IntermediateValidatedHistoricalDataMarketDocument(
                 cimConfig,
-                meterCodeMapping(),
+                obisCodeMapping(),
                 recordOf(energy(Granularity.PT15M, energyData))
         );
 
@@ -144,27 +149,26 @@ class IntermediateValidatedHistoricalDataMarketDocumentTest {
 
     @ParameterizedTest
     @CsvSource({
-            "1-1:1.9.0 P.01,  Total_Active_Energy_Consumed_kWh, consumption, A02",
-            "1-1:1.9.0 G.01,  Total_Active_Energy_Consumed_kWh, consumption, A02",
-            "1-1:1.9.0 G.01T, Total_Active_Energy_Consumed_kWh, consumption, A02",
-            "1-1:2.9.0 P.01,  Total_Active_Energy_Produced_kWh, production,  A01",
-            "1-1:2.9.0 G.01,  Total_Active_Energy_Produced_kWh, production,  A01",
-            "1-1:2.9.0 G.01T, Total_Active_Energy_Produced_kWh, production,  A01",
-            "1-1:2.9.0 G.02,  Total_Active_Energy_Produced_kWh, production,  A01",
-            "1-1:2.9.0 G.03,  Total_Active_Energy_Produced_kWh, production,  A01",
-            "1-1:2.9.0 G.03R, Total_Active_Energy_Produced_kWh, production,  A01",
-            "1-1:2.9.0 P.01T, Total_Active_Energy_Produced_kWh, production,  A01",
+            "1-1:1.9.0 P.01,  consumption, A02",
+            "1-1:1.9.0 G.01,  consumption, A02",
+            "1-1:1.9.0 G.01T, consumption, A02",
+            "1-1:2.9.0 P.01,  production,  A01",
+            "1-1:2.9.0 G.01,  production,  A01",
+            "1-1:2.9.0 G.01T, production,  A01",
+            "1-1:2.9.0 G.02,  production,  A01",
+            "1-1:2.9.0 G.03,  production,  A01",
+            "1-1:2.9.0 G.03R, production,  A01",
+            "1-1:2.9.0 P.01T, production,  A01",
     })
-    void toVhd_scopedMeterCode_populatesTimeSeriesQuantityDefinitionOnce(
+    void toVhd_builtInObisCode_populatesTimeSeriesQuantityDefinitionOnce(
             String meterCode,
-            String mRID,
             String commodityFlowOccurence,
             String direction
     ) {
         // Given
         var doc = new IntermediateValidatedHistoricalDataMarketDocument(
                 cimConfig,
-                meterCodeMapping(),
+                obisCodeMapping(),
                 recordOf(energy(Granularity.PT15M, energyData(meterCode, "KWH", BigDecimal.ONE)))
         );
 
@@ -173,7 +177,6 @@ class IntermediateValidatedHistoricalDataMarketDocumentTest {
 
         // Then
         var expected = new QuantityDefinition()
-                .withMRID(mRID)
                 .withQuantityType("Active Energy")
                 .withCommodityFlowOccurence(CommodityDirectionKind.fromValue(commodityFlowOccurence))
                 .withQuantityQualifier("Total")
@@ -197,7 +200,7 @@ class IntermediateValidatedHistoricalDataMarketDocumentTest {
         // Given
         var doc = new IntermediateValidatedHistoricalDataMarketDocument(
                 cimConfig,
-                meterCodeMapping(),
+                obisCodeMapping(),
                 recordOf(
                         energy(Granularity.PT15M, energyData("1-1:2.9.0 G.01T", "KWH", BigDecimal.ONE)),
                         energy(Granularity.P1D, energyData("1-1:2.9.0 G.01T", "KWH", BigDecimal.TEN))
@@ -221,14 +224,14 @@ class IntermediateValidatedHistoricalDataMarketDocumentTest {
     }
 
     @Test
-    void toVhd_communitySeriesSharingQuantityTypeKind_remainDistinguishableAndUnchanged() {
+    void toVhd_communitySeriesSharingQuantityDefinition_remainDistinguishableAndUnchanged() {
         // Given
         var measured = new BigDecimal("1.234");
         var adjusted = new BigDecimal("0.617");
         var allocated = new BigDecimal("0.3085");
         var doc = new IntermediateValidatedHistoricalDataMarketDocument(
                 cimConfig,
-                meterCodeMapping(),
+                obisCodeMapping(),
                 recordOf(energy(
                         Granularity.PT15M,
                         energyData("1-1:2.9.0 G.01", "KWH", measured),
@@ -264,7 +267,7 @@ class IntermediateValidatedHistoricalDataMarketDocumentTest {
         // Given
         var doc = new IntermediateValidatedHistoricalDataMarketDocument(
                 cimConfig,
-                meterCodeMapping(),
+                obisCodeMapping(),
                 recordOf(energy(
                         Granularity.PT15M,
                         energyData(meterCode, unit, BigDecimal.ONE),
@@ -299,7 +302,7 @@ class IntermediateValidatedHistoricalDataMarketDocumentTest {
         // Given
         var doc = new IntermediateValidatedHistoricalDataMarketDocument(
                 cimConfig,
-                meterCodeMapping(),
+                obisCodeMapping(),
                 recordOf(energy(Granularity.PT15M))
         );
 
@@ -311,11 +314,11 @@ class IntermediateValidatedHistoricalDataMarketDocumentTest {
     }
 
     @Test
-    void classify_mappedSeries_returnsQuantityTypeKind() {
+    void classify_mappedSeries_returnsQuantityDefinition() {
         // Given
         var doc = new IntermediateValidatedHistoricalDataMarketDocument(
                 cimConfig,
-                meterCodeMapping(),
+                obisCodeMapping(),
                 recordOf(energy(Granularity.PT15M))
         );
 
@@ -324,8 +327,44 @@ class IntermediateValidatedHistoricalDataMarketDocumentTest {
 
         // Then
         assertEquals(
-                new IntermediateValidatedHistoricalDataMarketDocument.Mapped(QuantityTypeKind.Total_Active_Energy_Produced_kWh),
+                new IntermediateValidatedHistoricalDataMarketDocument.Mapped(
+                        new ObisQuantityDefinition(EdaObisCode.PRODUCTION_G03R)
+                ),
                 res
+        );
+    }
+
+    @Test
+    void toVhd_configuredObisCode_populatesConfiguredQuantityDefinition() throws SerializationException {
+        // Given
+        var config = new ObisCodeMappingConfiguration(List.of(
+                new ObisCodeMapping("1-1:1.8.0 G.04", "Active Energy", CommodityFlowOccurence.CONSUMPTION, "Tariff 1", "KWH")
+        ));
+        var doc = new IntermediateValidatedHistoricalDataMarketDocument(
+                cimConfig,
+                config,
+                recordOf(energy(Granularity.PT15M, energyData("1-1:1.8.0 G.04", "KWH", BigDecimal.ONE)))
+        );
+
+        // When
+        var envelope = doc.toVhd().getFirst();
+        var xml = serde.serialize(envelope);
+
+        // Then
+        var timeSeries = envelope.getVHDMarketDocument().getTimeSeries().getFirst();
+        var expected = new QuantityDefinition()
+                .withQuantityType("Active Energy")
+                .withCommodityFlowOccurence(CommodityDirectionKind.CONSUMPTION)
+                .withQuantityQualifier("Tariff 1")
+                .withMeasurementUnitName("KWH");
+        assertAll(
+                () -> assertEquals(StandardDirectionTypeList.DOWN.value(), timeSeries.getFlowDirectionDirection()),
+                () -> assertThat(timeSeries.getQuantityDefinitions())
+                        .singleElement()
+                        .usingRecursiveComparison()
+                        .isEqualTo(expected),
+                () -> assertTrue(XmlValidator.validateV112ValidatedHistoricalDataMarketDocument(xml),
+                                 "Failed to validate XML, see:\n" + new String(xml, StandardCharsets.UTF_8))
         );
     }
 
@@ -334,7 +373,7 @@ class IntermediateValidatedHistoricalDataMarketDocumentTest {
         // Given
         var doc = new IntermediateValidatedHistoricalDataMarketDocument(
                 cimConfig,
-                meterCodeMapping(),
+                obisCodeMapping(),
                 recordOf(energy(Granularity.PT15M, energyData("1-1:1.8.0 P.01", "KWH", BigDecimal.ONE)))
         );
 
