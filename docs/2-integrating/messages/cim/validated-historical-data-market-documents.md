@@ -16,7 +16,7 @@ Compared to CIM v1.04, CIM v1.12 has the following differences:
 - `marketEvaluationPoint.*` was renamed to `accountingPoint.*`.
 - `TimeSeries.dateAndOrTime.dateTime` is mandatory. If the region connector provides no such timestamp, the creation time of the document is used.
 - `MetaInformation.regionCountry` contains the upper-case ISO 3166-1 alpha-2 country code, for example `AT`, instead of the national coding scheme.
-- The values of a `Point` are nested in `Energy_Quantity` with `quantity`. `EnergyQuality_Quantity` additionally carries `quality`.
+- The values of a `Point` are nested in `Energy_Quantity` with `quantity`.
 - A `TimeSeries` can contain a `QuantityDefinition` that describes all its points once: `mRID`, `quantityType`, `commodityFlowOccurence`, `quantityQualifier` and `measurement_Unit.name`. Currently, only the AT EDA region connector provides it.
 The following is an example of a validated historical data market document.
 

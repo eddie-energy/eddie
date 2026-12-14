@@ -100,7 +100,7 @@ final class IntermediateValidatedHistoricalDataMarketDocument {
         for (var period : FingridMeteringSeries.periods(timeSeries)) {
             var points = new ArrayList<Point>(period.points().size());
             for (var point : period.points()) {
-                points.add(VhdPoints.energyQualityPoint(point.position(), point.quantity(), point.quality()));
+                points.add(VhdPoints.energyPoint(point.position(), point.quantity()));
             }
             list.add(
                     new SeriesPeriod()
