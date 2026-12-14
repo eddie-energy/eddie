@@ -89,7 +89,7 @@ public class PermissionCreationService {
             Timeframe permissionTimeframe,
             String permissionId
     ) throws InvalidRefreshTokenException {
-        if (!isValidUntil(requestForCreation.refreshToken(), permissionTimeframe.end())) {
+        if (!isValidUntil(requestForCreation.refreshToken(), permissionTimeframe.end().atStartOfDay(DK_ZONE_ID))) {
             outbox.commit(
                     new DkMalformedEvent(
                             permissionId,
