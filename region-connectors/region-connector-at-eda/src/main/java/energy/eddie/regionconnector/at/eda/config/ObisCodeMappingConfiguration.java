@@ -23,7 +23,7 @@ import java.util.Optional;
 
 @Validated
 @ConfigurationProperties("region-connector.at.eda")
-public record ObisCodeMappingConfiguration(@Valid List<ObisCodeMapping> obisCodeMapping) {
+public record ObisCodeMappingConfiguration(List<@Valid ObisCodeMapping> obisCodeMapping) {
     public static final int MAX_OBIS_CODE_LENGTH = 25;
     private static final String PROPERTY = "region-connector.at.eda.obis-code-mapping";
 

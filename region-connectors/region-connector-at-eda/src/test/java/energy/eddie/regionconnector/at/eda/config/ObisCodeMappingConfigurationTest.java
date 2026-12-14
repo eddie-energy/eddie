@@ -16,6 +16,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.MapPropertySource;
 
 import java.util.Map;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -167,13 +168,19 @@ class ObisCodeMappingConfigurationTest {
     @ParameterizedTest
     @ValueSource(strings = {"quantity-type", "commodity-flow-occurence", "measurement-unit-name"})
     void missingRequiredField_failsStartup(String property) {
-        contextRunner
-                .withInitializer(context -> context.getEnvironment()
-                                                   .getPropertySources()
-                                                   .addFirst(new MapPropertySource(
-                                                           "blank",
-                                                           Map.of(PREFIX + "[0]." + property, "")
-                                                   )))
+        var properties = Stream.of(
+                                       "obis-code=1-1:1.8.0 G.04",
+                                       "quantity-type=Active Energy",
+                                       "commodity-flow-occurence=consumption",
+                                       "measurement-unit-name=KWH"
+                               )
+                               .filter(entry -> !entry.startsWith(property + "="))
+                               .map(entry -> PREFIX + "[0]." + entry)
+                               .toArray(String[]::new);
+
+        new ApplicationContextRunner()
+                .withUserConfiguration(EnableConfig.class)
+                .withPropertyValues(properties)
                 .run(context -> {
                     assertThat(context).hasFailed();
                     assertThat(context.getStartupFailure())
