@@ -5,7 +5,6 @@ package energy.eddie.regionconnector.shared.cim.v1_12.vhd;
 
 import energy.eddie.cim.v1_12.vhd.Point;
 import energy.eddie.cim.v1_12.vhd.Quantity;
-import jakarta.annotation.Nullable;
 
 import java.math.BigDecimal;
 
@@ -17,11 +16,5 @@ public final class VhdPoints {
         return new Point()
                 .withPosition(position)
                 .withEnergyQuantity(new Quantity().withQuantity(quantity));
-    }
-
-    public static Point energyQualityPoint(int position, BigDecimal quantity, @Nullable String quality) {
-        return new Point()
-                .withPosition(position)
-                .withEnergyQualityQuantity(new Quantity().withQuantity(quantity).withQuality(quality));
     }
 }

@@ -22,15 +22,4 @@ class VhdPointsTest {
         assertThat(res.getEnergyQuantity().getType()).isNull();
         assertThat(res.getEnergyQualityQuantity()).isNull();
     }
-
-    @Test
-    void energyQualityPoint_nestsQuantityAndQualityInEnergyQualityQuantity() {
-        var res = VhdPoints.energyQualityPoint(1, new BigDecimal("2"), "A04");
-
-        assertThat(res.getPosition()).isEqualTo(1);
-        assertThat(res.getEnergyQualityQuantity().getQuantity()).isEqualByComparingTo("2");
-        assertThat(res.getEnergyQualityQuantity().getQuality()).isEqualTo("A04");
-        assertThat(res.getEnergyQualityQuantity().getQuantityDefinition()).isNull();
-        assertThat(res.getEnergyQuantity()).isNull();
-    }
 }
