@@ -337,7 +337,6 @@ public interface CimSwagger {
                                                     },
                                                     "QuantityDefinition": [
                                                       {
-                                                        "mRID": "Total_Active_Energy_Consumed_kWh",
                                                         "quantityType": "Active Energy",
                                                         "commodityFlowOccurence": "consumption",
                                                         "quantityQualifier": "Total",
@@ -439,7 +438,6 @@ public interface CimSwagger {
                                                               },
                                                               "QuantityDefinition": [
                                                                 {
-                                                                  "mRID": "Total_Active_Energy_Consumed_kWh",
                                                                   "quantityType": "Active Energy",
                                                                   "commodityFlowOccurence": "consumption",
                                                                   "quantityQualifier": "Total",
@@ -505,7 +503,6 @@ public interface CimSwagger {
                                                                 <energy_Measurement_Unit.name>KWH</energy_Measurement_Unit.name>
                                                                 <accountingPoint.mRID codingScheme="NAT">AT0030000000000000000000030107193</accountingPoint.mRID>
                                                                 <QuantityDefinition>
-                                                                    <mRID>Total_Active_Energy_Consumed_kWh</mRID>
                                                                     <quantityType>Active Energy</quantityType>
                                                                     <commodityFlowOccurence>consumption</commodityFlowOccurence>
                                                                     <quantityQualifier>Total</quantityQualifier>

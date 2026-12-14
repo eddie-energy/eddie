@@ -17,7 +17,7 @@ Compared to CIM v1.04, CIM v1.12 has the following differences:
 - `TimeSeries.dateAndOrTime.dateTime` is mandatory. If the region connector provides no such timestamp, the creation time of the document is used.
 - `MetaInformation.regionCountry` contains the upper-case ISO 3166-1 alpha-2 country code, for example `AT`, instead of the national coding scheme.
 - The values of a `Point` are nested in `Energy_Quantity` with `quantity`.
-- A `TimeSeries` can contain a `QuantityDefinition` that describes all its points once: `mRID`, `quantityType`, `commodityFlowOccurence`, `quantityQualifier` and `measurement_Unit.name`. Currently, only the AT EDA region connector provides it.
+- A `TimeSeries` can contain a `QuantityDefinition` that describes all its points once: `quantityType`, `commodityFlowOccurence`, `quantityQualifier` and `measurement_Unit.name`. Currently, only the AT EDA region connector provides it.
 The following is an example of a validated historical data market document.
 
 ::: code-group
@@ -257,9 +257,8 @@ The following is an example of a validated historical data market document.
             <ns2:energyQuality_Measurement_Unit.name>C62</ns2:energyQuality_Measurement_Unit.name>
             <!-- The mRID of the accounting point, for example the metering point ID -->
             <ns2:accountingPoint.mRID codingScheme="NAT">AT0030000000000000000000030107193</ns2:accountingPoint.mRID>
-            <!-- Describes all points of this time series, the mRID is the name of the quantity type -->
+            <!-- Describes all points of this time series -->
             <ns2:QuantityDefinition>
-                <ns2:mRID>Total_Active_Energy_Consumed_kWh</ns2:mRID>
                 <ns2:quantityType>Active Energy</ns2:quantityType>
                 <ns2:commodityFlowOccurence>consumption</ns2:commodityFlowOccurence>
                 <ns2:quantityQualifier>Total</ns2:quantityQualifier>
