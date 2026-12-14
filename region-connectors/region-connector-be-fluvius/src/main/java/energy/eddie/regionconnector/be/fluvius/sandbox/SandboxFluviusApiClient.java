@@ -7,16 +7,17 @@ import energy.eddie.api.agnostic.Granularity;
 import energy.eddie.dataneeds.services.DataNeedsService;
 import energy.eddie.regionconnector.be.fluvius.client.DataServiceType;
 import energy.eddie.regionconnector.be.fluvius.client.FluviusApi;
+import energy.eddie.regionconnector.be.fluvius.client.FluviusApiClient;
 import energy.eddie.regionconnector.be.fluvius.client.model.v3.energy.GetEnergyResponseModelApiDataResponse;
 import energy.eddie.regionconnector.be.fluvius.client.model.v3.mandate.GetMandateResponseModelApiDataResponse;
 import energy.eddie.regionconnector.be.fluvius.client.model.v3.mandate.mock.CreateMandateResponseModelApiDataResponse;
 import energy.eddie.regionconnector.be.fluvius.client.model.v3.shorturlidentifier.FluviusSessionCreateResultResponseModelApiDataResponse;
 import energy.eddie.regionconnector.be.fluvius.permission.request.Flow;
 import energy.eddie.regionconnector.be.fluvius.persistence.BePermissionRequestRepository;
-import jakarta.annotation.Priority;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
 
@@ -24,15 +25,15 @@ import java.time.ZonedDateTime;
 
 @Component
 @ConditionalOnProperty(name = "region-connector.be.fluvius.mock-mandates", havingValue = "true")
-@Priority(value = 1)
+@Primary
 public class SandboxFluviusApiClient implements FluviusApi {
     private static final Logger LOGGER = LoggerFactory.getLogger(SandboxFluviusApiClient.class);
-    private final FluviusApi api;
+    private final FluviusApiClient api;
     private final BePermissionRequestRepository repository;
     private final DataNeedsService dataNeedsService;
 
     public SandboxFluviusApiClient(
-            FluviusApi api,
+            FluviusApiClient api,
             BePermissionRequestRepository repository,
             @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection") DataNeedsService dataNeedsService
     ) {
