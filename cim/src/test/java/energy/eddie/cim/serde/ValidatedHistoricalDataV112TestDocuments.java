@@ -5,7 +5,6 @@ package energy.eddie.cim.serde;
 
 import energy.eddie.cim.v1_12.StandardCodingSchemeTypeList;
 import energy.eddie.cim.v1_12.StandardDirectionTypeList;
-import energy.eddie.cim.v1_12.StandardQualityTypeList;
 import energy.eddie.cim.v1_12.StandardUnitOfMeasureTypeList;
 import energy.eddie.cim.v1_12.vhd.*;
 
@@ -90,7 +89,6 @@ final class ValidatedHistoricalDataV112TestDocuments {
                                                                                 .withEnergyQuantity(
                                                                                         new Quantity()
                                                                                                 .withQuantity(BigDecimal.valueOf(1.5))
-                                                                                                .withQuality(StandardQualityTypeList.AS_PROVIDED.value())
                                                                                 )
                                                                 )
                                                 )

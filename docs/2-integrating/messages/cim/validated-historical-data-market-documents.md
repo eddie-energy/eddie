@@ -16,7 +16,7 @@ Compared to CIM v1.04, CIM v1.12 has the following differences:
 - `marketEvaluationPoint.*` was renamed to `accountingPoint.*`.
 - `TimeSeries.dateAndOrTime.dateTime` is mandatory. If the region connector provides no such timestamp, the creation time of the document is used.
 - `MetaInformation.regionCountry` contains the upper-case ISO 3166-1 alpha-2 country code, for example `AT`, instead of the national coding scheme.
-- The values of a `Point` are nested in `Energy_Quantity` (or `EnergyQuality_Quantity`) with `quantity` and `quality`.
+- The values of a `Point` are nested in `Energy_Quantity` with `quantity`. `EnergyQuality_Quantity` additionally carries `quality`.
 - A `TimeSeries` can contain a `QuantityDefinition` that describes all its points once: `mRID`, `quantityType`, `commodityFlowOccurence`, `quantityQualifier` and `measurement_Unit.name`. Currently, only the AT EDA region connector provides it.
 The following is an example of a validated historical data market document.
 
@@ -210,7 +210,7 @@ The following is an example of a validated historical data market document.
 
 ```xml [v1.12]
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<ns2:Envelope xmlns:ns2="https://insieme.energy/CEEDS_ValidatedHistoricalDataDocument_v1.12.38">
+<ns2:Envelope xmlns:ns2="https://insieme.energy/CEEDS_ValidatedHistoricalDataDocument_v1.12.41">
     <ns2:MessageDocumentHeader>
         <!-- creation datetime of the envelope -->
         <ns2:creationDateTime>2026-11-09T07:59:39Z</ns2:creationDateTime>
@@ -274,8 +274,6 @@ The following is an example of a validated historical data market document.
                     <ns2:Energy_Quantity>
                         <!-- Measurement quantity -->
                         <ns2:quantity>0.123</ns2:quantity>
-                        <!-- Describes if the value was measured, interpolated, etc -->
-                        <ns2:quality>A04</ns2:quality>
                     </ns2:Energy_Quantity>
                 </ns2:Point>
                 <ns2:timeInterval>

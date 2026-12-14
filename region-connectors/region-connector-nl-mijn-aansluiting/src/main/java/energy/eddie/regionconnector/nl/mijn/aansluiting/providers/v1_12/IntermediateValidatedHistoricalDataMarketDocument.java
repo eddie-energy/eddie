@@ -104,9 +104,7 @@ class IntermediateValidatedHistoricalDataMarketDocument {
 
         var points = new ArrayList<Point>(readings.size());
         for (int i = 0; i < readings.size(); i++) {
-            points.add(
-                    VhdPoints.energyPoint(i + 1, readings.get(i).value(), StandardQualityTypeList.AS_PROVIDED.value())
-            );
+            points.add(VhdPoints.energyPoint(i + 1, readings.get(i).value()));
         }
         return new TimeSeries()
                 .withVersion("1")

@@ -220,9 +220,6 @@ public final class ValidatedHistoricalDataVersionComparator {
             compareDecimal(pointPath + ".energyQuantity.quantity",
                            point104.getEnergyQuantityQuantity(),
                            value(point112.getEnergyQuantity(), Quantity::getQuantity));
-            compare(pointPath + ".energyQuantity.quality",
-                    point104.getEnergyQuantityQuality(),
-                    value(point112.getEnergyQuantity(), Quantity::getQuality));
             compare(pointPath + ".energyQuantity.type",
                     value(point104.getEnergyQuantityType(), energy.eddie.cim.v1_04.vhd.QuantityTypeKind::value),
                     value(point112.getEnergyQuantity(), Quantity::getType));

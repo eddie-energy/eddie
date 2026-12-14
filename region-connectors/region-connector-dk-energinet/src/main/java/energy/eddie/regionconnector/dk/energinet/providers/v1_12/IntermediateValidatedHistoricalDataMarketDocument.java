@@ -77,7 +77,7 @@ class IntermediateValidatedHistoricalDataMarketDocument {
         for (var period : EnerginetMeteringSeries.periods(periodList, code -> isKnown(code, StandardQualityTypeList::fromValue))) {
             var points = new ArrayList<Point>(period.points().size());
             for (var point : period.points()) {
-                points.add(VhdPoints.energyPoint(point.position(), point.quantity(), point.quality()));
+                points.add(VhdPoints.energyPoint(point.position(), point.quantity()));
             }
             var timeInterval = period.start() == null
                     ? new ESMPDateTimeInterval()

@@ -93,7 +93,7 @@ public class XmlValidator {
 
     public static boolean validateV112ValidatedHistoricalDataMarketDocument(byte[] xml) {
         var xsd = XmlValidator.class.getResource(
-                "/cim/xsd/v1_12/vhd/CEEDS_ValidatedHistoricalDataDocument_v1.12.38.xsd");
+                "/cim/xsd/v1_12/vhd/CEEDS_ValidatedHistoricalDataDocument_v1.12.41.xsd");
         return validateXMLSchema(xsd, new String(xml, StandardCharsets.UTF_8));
     }
 

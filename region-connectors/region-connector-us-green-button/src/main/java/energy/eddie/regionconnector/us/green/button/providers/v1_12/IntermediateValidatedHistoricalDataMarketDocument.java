@@ -132,7 +132,7 @@ class IntermediateValidatedHistoricalDataMarketDocument {
                                       .withTimeInterval(new ESMPDateTimeInterval()
                                                                 .withStart(period.start())
                                                                 .withEnd(period.end()))
-                                      .withPoints(VhdPoints.energyPoint(1, period.value(), CimCodes.Quality.AS_PROVIDED)));
+                                      .withPoints(VhdPoints.energyPoint(1, period.value())));
         }
         return seriesPeriods;
     }

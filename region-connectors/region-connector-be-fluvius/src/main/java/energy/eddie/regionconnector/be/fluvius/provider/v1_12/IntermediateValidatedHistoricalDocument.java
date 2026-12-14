@@ -106,7 +106,7 @@ class IntermediateValidatedHistoricalDocument {
     private SeriesPeriod seriesPeriod(FluviusMeteringSeries.Series series) {
         var points = new ArrayList<Point>(series.points().size());
         for (var point : series.points()) {
-            points.add(VhdPoints.energyPoint(point.position(), point.quantity(), point.quality()));
+            points.add(VhdPoints.energyPoint(point.position(), point.quantity()));
         }
         var interval = new EsmpTimeInterval(series.start(), series.end());
         return new SeriesPeriod()

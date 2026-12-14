@@ -95,7 +95,7 @@ final class IntermediateValidatedHistoricalDocument {
             var interval = new EsmpTimeInterval(period.start(), period.end());
             var points = new ArrayList<Point>(period.points().size());
             for (var point : period.points()) {
-                points.add(VhdPoints.energyPoint(point.position(), point.quantity(), point.quality()));
+                points.add(VhdPoints.energyPoint(point.position(), point.quantity()));
             }
             seriesPeriods.add(new SeriesPeriod()
                                       .withResolution(DatatypeFactory.newDefaultInstance()

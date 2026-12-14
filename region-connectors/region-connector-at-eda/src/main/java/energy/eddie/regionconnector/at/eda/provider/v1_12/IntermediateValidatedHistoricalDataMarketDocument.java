@@ -187,7 +187,7 @@ class IntermediateValidatedHistoricalDataMarketDocument {
         var kind = series.kind();
         List<Point> points = new ArrayList<>();
         for (var point : EdaMeteringSeries.points(series.energyData(), consumptionRecord.messageId())) {
-            points.add(VhdPoints.energyPoint(point.position(), kind.toCimQuantity(point.quantity()), point.quality()));
+            points.add(VhdPoints.energyPoint(point.position(), kind.toCimQuantity(point.quantity())));
         }
         return points;
     }
