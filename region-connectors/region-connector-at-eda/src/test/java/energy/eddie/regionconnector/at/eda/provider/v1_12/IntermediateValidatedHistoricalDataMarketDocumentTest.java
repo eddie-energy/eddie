@@ -20,9 +20,7 @@ import energy.eddie.regionconnector.at.eda.SimplePermissionRequest;
 import energy.eddie.regionconnector.at.eda.config.ObisCodeMappingConfiguration;
 import energy.eddie.regionconnector.at.eda.config.ObisCodeMappingConfiguration.ObisCodeMapping;
 import energy.eddie.regionconnector.at.eda.dto.*;
-import energy.eddie.regionconnector.at.eda.obis.CommodityFlowOccurence;
 import energy.eddie.regionconnector.at.eda.obis.EdaObisCode;
-import energy.eddie.regionconnector.at.eda.obis.ObisQuantityDefinition;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -326,19 +324,20 @@ class IntermediateValidatedHistoricalDataMarketDocumentTest {
         var res = doc.classify(energyData("1-1:2.9.0 G.03R", "KWH", BigDecimal.ONE));
 
         // Then
-        assertEquals(
-                new IntermediateValidatedHistoricalDataMarketDocument.Mapped(
-                        new ObisQuantityDefinition(EdaObisCode.PRODUCTION_G03R)
-                ),
-                res
-        );
+        assertThat(res)
+                .isInstanceOfSatisfying(
+                        IntermediateValidatedHistoricalDataMarketDocument.Mapped.class,
+                        mapped -> assertThat(mapped.definition())
+                                .usingRecursiveComparison()
+                                .isEqualTo(EdaObisCode.PRODUCTION_G03R.toQuantityDefinition())
+                );
     }
 
     @Test
     void toVhd_configuredObisCode_populatesConfiguredQuantityDefinition() throws SerializationException {
         // Given
         var config = new ObisCodeMappingConfiguration(List.of(
-                new ObisCodeMapping("1-1:1.8.0 G.04", "Active Energy", CommodityFlowOccurence.CONSUMPTION, "Tariff 1", "KWH")
+                new ObisCodeMapping("1-1:1.8.0 G.04", "Active Energy", CommodityDirectionKind.CONSUMPTION, "Tariff 1", "KWH")
         ));
         var doc = new IntermediateValidatedHistoricalDataMarketDocument(
                 cimConfig,

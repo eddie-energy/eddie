@@ -3,7 +3,7 @@
 
 package energy.eddie.regionconnector.at.eda.obis;
 
-import energy.eddie.cim.v1_12.StandardUnitOfMeasureTypeList;
+import energy.eddie.cim.v1_12.vhd.CommodityDirectionKind;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -29,18 +29,26 @@ class EdaObisCodeTest {
             "1-1:2.9.0 G.03,  PRODUCTION",
             "1-1:2.9.0 G.03R, PRODUCTION",
     })
-    void fromCode_builtInObisCode_returnsItsQuantityDefinitionValues(String code, CommodityFlowOccurence flow) {
+    void fromCode_builtInObisCode_buildsItsQuantityDefinition(String code, CommodityDirectionKind flow) {
         // When
         var obisCode = EdaObisCode.fromCode(code);
 
         // Then
         assertThat(obisCode).hasValueSatisfying(value -> {
+            var definition = value.toQuantityDefinition();
             assertThat(value.code()).isEqualTo(code);
-            assertThat(value.quantityType()).isEqualTo("Active Energy");
-            assertThat(value.commodityFlowOccurence()).isEqualTo(flow);
-            assertThat(value.quantityQualifier()).isEqualTo("Total");
-            assertThat(value.measurementUnitName()).isEqualTo(StandardUnitOfMeasureTypeList.KILOWATT_HOUR);
+            assertThat(definition.getMRID()).isNull();
+            assertThat(definition.getQuantityType()).isEqualTo("Active Energy");
+            assertThat(definition.getCommodityFlowOccurence()).isEqualTo(flow);
+            assertThat(definition.getQuantityQualifier()).isEqualTo("Total");
+            assertThat(definition.getMeasurementUnitName()).isEqualTo("KWH");
         });
+    }
+
+    @Test
+    void toQuantityDefinition_returnsNewInstanceEachTime() {
+        assertThat(EdaObisCode.CONSUMPTION_P01.toQuantityDefinition())
+                .isNotSameAs(EdaObisCode.CONSUMPTION_P01.toQuantityDefinition());
     }
 
     @ParameterizedTest

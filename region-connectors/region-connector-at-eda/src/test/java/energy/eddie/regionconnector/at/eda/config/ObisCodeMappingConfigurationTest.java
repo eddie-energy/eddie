@@ -3,10 +3,9 @@
 
 package energy.eddie.regionconnector.at.eda.config;
 
-import energy.eddie.cim.v1_12.StandardUnitOfMeasureTypeList;
-import energy.eddie.regionconnector.at.eda.obis.CommodityFlowOccurence;
+import energy.eddie.cim.v1_12.vhd.CommodityDirectionKind;
+import energy.eddie.cim.v1_12.vhd.QuantityDefinition;
 import energy.eddie.regionconnector.at.eda.obis.EdaObisCode;
-import energy.eddie.regionconnector.at.eda.obis.ObisQuantityDefinition;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -42,7 +41,9 @@ class ObisCodeMappingConfigurationTest {
                     var config = context.getBean(ObisCodeMappingConfiguration.class);
                     assertThat(config.obisCodeMapping()).isEmpty();
                     assertThat(config.quantityDefinitionFor("1-1:2.9.0 G.01T"))
-                            .contains(new ObisQuantityDefinition(EdaObisCode.PRODUCTION_G01T));
+                            .hasValueSatisfying(definition -> assertThat(definition)
+                                    .usingRecursiveComparison()
+                                    .isEqualTo(EdaObisCode.PRODUCTION_G01T.toQuantityDefinition()));
                     assertThat(config.quantityDefinitionFor("1-1:1.8.0 G.04")).isEmpty();
                     assertThat(config.quantityDefinitionFor(null)).isEmpty();
                 });
@@ -53,14 +54,19 @@ class ObisCodeMappingConfigurationTest {
         contextRunner.run(context -> {
             assertThat(context).hasNotFailed();
             var config = context.getBean(ObisCodeMappingConfiguration.class);
-            assertThat(config.quantityDefinitionFor("1-1:1.8.0 G.04")).contains(new ObisQuantityDefinition(
-                    "Active Energy",
-                    CommodityFlowOccurence.CONSUMPTION,
-                    "Tariff 1",
-                    StandardUnitOfMeasureTypeList.KILOWATT_HOUR
-            ));
+            var expected = new QuantityDefinition()
+                    .withQuantityType("Active Energy")
+                    .withCommodityFlowOccurence(CommodityDirectionKind.CONSUMPTION)
+                    .withQuantityQualifier("Tariff 1")
+                    .withMeasurementUnitName("KWH");
+            assertThat(config.quantityDefinitionFor("1-1:1.8.0 G.04"))
+                    .hasValueSatisfying(definition -> assertThat(definition)
+                            .usingRecursiveComparison()
+                            .isEqualTo(expected));
             assertThat(config.quantityDefinitionFor("1-1:1.9.0 P.01"))
-                    .contains(new ObisQuantityDefinition(EdaObisCode.CONSUMPTION_P01));
+                    .hasValueSatisfying(definition -> assertThat(definition)
+                            .usingRecursiveComparison()
+                            .isEqualTo(EdaObisCode.CONSUMPTION_P01.toQuantityDefinition()));
         });
     }
 
@@ -78,8 +84,8 @@ class ObisCodeMappingConfigurationTest {
                     assertThat(context).hasNotFailed();
                     assertThat(context.getBean(ObisCodeMappingConfiguration.class).quantityDefinitionFor("1-1:2.8.0 G.04"))
                             .hasValueSatisfying(definition -> {
-                                assertThat(definition.commodityFlowOccurence()).isEqualTo(CommodityFlowOccurence.PRODUCTION);
-                                assertThat(definition.quantityQualifier()).isNull();
+                                assertThat(definition.getCommodityFlowOccurence()).isEqualTo(CommodityDirectionKind.PRODUCTION);
+                                assertThat(definition.getQuantityQualifier()).isNull();
                             });
                 });
     }

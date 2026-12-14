@@ -4,9 +4,9 @@
 package energy.eddie.regionconnector.at.eda.config;
 
 import energy.eddie.cim.v1_12.StandardUnitOfMeasureTypeList;
-import energy.eddie.regionconnector.at.eda.obis.CommodityFlowOccurence;
+import energy.eddie.cim.v1_12.vhd.CommodityDirectionKind;
+import energy.eddie.cim.v1_12.vhd.QuantityDefinition;
 import energy.eddie.regionconnector.at.eda.obis.EdaObisCode;
-import energy.eddie.regionconnector.at.eda.obis.ObisQuantityDefinition;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -31,19 +31,20 @@ public record ObisCodeMappingConfiguration(@Valid List<ObisCodeMapping> obisCode
         obisCodeMapping = obisCodeMapping == null ? List.of() : List.copyOf(obisCodeMapping);
         rejectBuiltInObisCodes(obisCodeMapping);
         rejectDuplicates(obisCodeMapping);
+        rejectUnsupportedCommodityFlows(obisCodeMapping);
         rejectUnknownMeasurementUnits(obisCodeMapping);
     }
 
-    public Optional<ObisQuantityDefinition> quantityDefinitionFor(@Nullable String obisCode) {
+    public Optional<QuantityDefinition> quantityDefinitionFor(@Nullable String obisCode) {
         if (obisCode == null) {
             return Optional.empty();
         }
         return EdaObisCode.fromCode(obisCode)
-                          .map(ObisQuantityDefinition::new)
+                          .map(EdaObisCode::toQuantityDefinition)
                           .or(() -> configuredQuantityDefinitionFor(obisCode));
     }
 
-    private Optional<ObisQuantityDefinition> configuredQuantityDefinitionFor(String obisCode) {
+    private Optional<QuantityDefinition> configuredQuantityDefinitionFor(String obisCode) {
         return obisCodeMapping.stream()
                               .filter(mapping -> obisCode.equals(mapping.obisCode()))
                               .map(ObisCodeMapping::toQuantityDefinition)
@@ -78,10 +79,22 @@ public record ObisCodeMappingConfiguration(@Valid List<ObisCodeMapping> obisCode
         }
     }
 
+    private static void rejectUnsupportedCommodityFlows(List<ObisCodeMapping> mappings) {
+        for (int i = 0; i < mappings.size(); i++) {
+            var flow = mappings.get(i).commodityFlowOccurence();
+            if (flow != null && flow != CommodityDirectionKind.CONSUMPTION && flow != CommodityDirectionKind.PRODUCTION) {
+                throw new IllegalArgumentException(
+                        "Commodity flow occurence '%s' in %s[%d] is not supported, use consumption or production"
+                                .formatted(flow.value(), PROPERTY, i)
+                );
+            }
+        }
+    }
+
     private static void rejectUnknownMeasurementUnits(List<ObisCodeMapping> mappings) {
         for (int i = 0; i < mappings.size(); i++) {
             var unit = mappings.get(i).measurementUnitName();
-            if (unit != null && !unit.isBlank() && measurementUnit(unit).isEmpty()) {
+            if (unit != null && !unit.isBlank() && !isKnownMeasurementUnit(unit)) {
                 throw new IllegalArgumentException(
                         "Unknown measurement unit name '%s' in %s[%d]".formatted(unit, PROPERTY, i)
                 );
@@ -89,11 +102,12 @@ public record ObisCodeMappingConfiguration(@Valid List<ObisCodeMapping> obisCode
         }
     }
 
-    private static Optional<StandardUnitOfMeasureTypeList> measurementUnit(String unit) {
+    private static boolean isKnownMeasurementUnit(String unit) {
         try {
-            return Optional.of(StandardUnitOfMeasureTypeList.fromValue(unit));
+            StandardUnitOfMeasureTypeList.fromValue(unit);
+            return true;
         } catch (IllegalArgumentException e) {
-            return Optional.empty();
+            return false;
         }
     }
 
@@ -103,17 +117,12 @@ public record ObisCodeMappingConfiguration(@Valid List<ObisCodeMapping> obisCode
             @Pattern(regexp = "\\S(.*\\S)?", message = "must not start or end with whitespace")
             String obisCode,
             @NotBlank String quantityType,
-            @NotNull CommodityFlowOccurence commodityFlowOccurence,
+            @NotNull CommodityDirectionKind commodityFlowOccurence,
             @Nullable String quantityQualifier,
             @NotBlank String measurementUnitName
     ) {
-        ObisQuantityDefinition toQuantityDefinition() {
-            return new ObisQuantityDefinition(
-                    quantityType,
-                    commodityFlowOccurence,
-                    quantityQualifier,
-                    StandardUnitOfMeasureTypeList.fromValue(measurementUnitName)
-            );
+        QuantityDefinition toQuantityDefinition() {
+            return EdaObisCode.quantityDefinition(quantityType, commodityFlowOccurence, quantityQualifier, measurementUnitName);
         }
     }
 }
