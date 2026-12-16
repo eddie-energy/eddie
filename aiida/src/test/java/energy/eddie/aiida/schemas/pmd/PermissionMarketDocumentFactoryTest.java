@@ -32,6 +32,7 @@ class PermissionMarketDocumentFactoryTest {
     private static final UUID DATA_NEED_ID = UUID.fromString("92831e2c-a01c-41b8-9db6-3f51670df7a5");
     private static final UUID AIIDA_ID = UUID.fromString("72831e2c-a01c-41b8-9db6-3f51670df7a5");
     private static final String CONNECTION_ID = "connection-id";
+    private static final String CODING_SCHEME = "NAT";
     private final Clock clock = Clock.fixed(Instant.parse("2026-06-03T10:00:00Z"), ZoneOffset.UTC);
 
     @Mock
@@ -63,7 +64,7 @@ class PermissionMarketDocumentFactoryTest {
         when(dataNeed.dataNeedId()).thenReturn(DATA_NEED_ID);
         when(permission.startTime()).thenReturn(Instant.parse("2026-06-01T00:00:00Z"));
         when(permission.expirationTime()).thenReturn(Instant.parse("2026-07-01T00:00:00Z"));
-        var factory = new PermissionMarketDocumentFactory(applicationInformationService, clock);
+        var factory = new PermissionMarketDocumentFactory(applicationInformationService, clock, CODING_SCHEME);
 
         // When
         var envelope = factory.create(permission, status);
@@ -79,6 +80,8 @@ class PermissionMarketDocumentFactoryTest {
                 () -> assertEquals(AIIDA_ID.toString(), metaInformation.getFinalCustomerId()),
                 () -> assertEquals("aiida", metaInformation.getRegionConnector()),
                 () -> assertEquals(PERMISSION_ID.toString(), marketDocument.getMRID()),
+                () -> assertEquals(CODING_SCHEME, marketDocument.getSenderMarketParticipantMRID().getCodingScheme()),
+                () -> assertEquals(AIIDA_ID.toString(), marketDocument.getSenderMarketParticipantMRID().getValue()),
                 () -> assertEquals("2026-06-01T00:00Z", marketDocument.getPeriodTimeInterval().getStart()),
                 () -> assertEquals("2026-07-01T00:00Z", marketDocument.getPeriodTimeInterval().getEnd()),
                 () -> assertEquals(expectedStatus.value(), activityRecord.getStatus()),
@@ -89,10 +92,17 @@ class PermissionMarketDocumentFactoryTest {
     @Test
     void create_withUnsupportedStatus_throws() {
         // Given
-        var factory = new PermissionMarketDocumentFactory(applicationInformationService, clock);
+        var factory = new PermissionMarketDocumentFactory(applicationInformationService, clock, CODING_SCHEME);
 
         // When, Then
         assertThrows(IllegalArgumentException.class,
                      () -> factory.create(permission, PermissionProcessStatus.ACCEPTED));
+    }
+
+    @Test
+    void constructor_withInvalidCodingScheme_throws() {
+        // When, Then
+        assertThrows(IllegalArgumentException.class,
+                     () -> new PermissionMarketDocumentFactory(applicationInformationService, clock, "aiida"));
     }
 }

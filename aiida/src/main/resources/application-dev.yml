@@ -2,5 +2,7 @@ server:
   port: 8081
 
 aiida:
+  cim:
+    national-coding-scheme: NAT
   cors:
     allowed-origins: "*"
