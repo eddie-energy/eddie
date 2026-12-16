@@ -18,6 +18,7 @@ import org.springframework.scheduling.support.CronExpression;
 import tools.jackson.databind.annotation.JsonDeserialize;
 import tools.jackson.databind.annotation.JsonSerialize;
 
+import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -77,17 +78,19 @@ public abstract class AiidaLocalDataNeed implements AiidaDataNeedInterface {
     @Enumerated(EnumType.STRING)
     protected Set<AiidaSchema> schemas;
 
-    @Column(nullable = false, name = "asset")
-    @JsonProperty
-    @Enumerated(EnumType.STRING)
-    protected AiidaAsset asset;
-
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "aiida_local_data_need_contexts", joinColumns = @JoinColumn(name = "data_need_id"))
     @Column(name = "context")
     @Enumerated(EnumType.STRING)
     @JsonProperty
     private Set<AiidaContext> contexts;
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "aiida_local_data_need_assets", joinColumns = @JoinColumn(name = "data_need_id"))
+    @Column(name = "asset")
+    @Enumerated(EnumType.STRING)
+    @JsonProperty
+    protected Set<AiidaAsset> assets;
 
     /**
      * Constructor only for JPA.
@@ -104,10 +107,10 @@ public abstract class AiidaLocalDataNeed implements AiidaDataNeedInterface {
         this.policyLink = dataNeed.policyLink();
         this.transmissionSchedule = dataNeed.transmissionSchedule();
         this.schemas = dataNeed.schemas();
-        this.asset = dataNeed.asset();
         this.acknowledgementRequired = dataNeed.acknowledgementRequired();
         this.allowedPermissionCommands = Objects.requireNonNullElse(dataNeed.allowedPermissionCommands(), Set.of());
         this.contexts = Objects.requireNonNullElse(dataNeed.contexts(), Set.of());
+        this.assets = new HashSet<>(dataNeed.assets());
     }
 
     public String name() {
@@ -120,13 +123,13 @@ public abstract class AiidaLocalDataNeed implements AiidaDataNeedInterface {
     }
 
     @Override
-    public Set<PermissionCommand.Action> allowedPermissionCommands() {
-        return allowedPermissionCommands;
+    public Set<AiidaAsset> assets() {
+        return assets;
     }
 
     @Override
-    public AiidaAsset asset() {
-        return asset;
+    public Set<PermissionCommand.Action> allowedPermissionCommands() {
+        return allowedPermissionCommands;
     }
 
     @Override

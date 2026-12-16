@@ -19,6 +19,7 @@ import org.springframework.scheduling.support.CronExpression;
 import tools.jackson.databind.annotation.JsonDeserialize;
 import tools.jackson.databind.annotation.JsonSerialize;
 
+import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
@@ -59,12 +60,6 @@ public abstract class AiidaDataNeed extends TimeframedDataNeed implements AiidaD
     @NotEmpty(message = "must contain at least one schema")
     private Set<AiidaSchema> schemas;
 
-    @Column(name = "asset", nullable = false)
-    @JsonProperty(required = true)
-    @Schema(description = "The kind of asset the data is retrieved from ('CONNECTION-AGREEMENT-POINT', 'CONTROLLABLE-UNIT', 'DEDICATED-MEASUREMENT-DEVICE', 'SUBMETER')")
-    @Enumerated(EnumType.STRING)
-    private AiidaAsset asset;
-
     @Schema(description = "Define contexts to be provided to AIIDA ('FLEXIBLE-CONNECTION-AGREEMENT')")
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "aiida_data_need_contexts",
@@ -75,6 +70,16 @@ public abstract class AiidaDataNeed extends TimeframedDataNeed implements AiidaD
     @Enumerated(EnumType.STRING)
     private Set<AiidaContext> contexts;
 
+    @Schema(description = "The kinds of asset the data may be retrieved from ('CONNECTION-AGREEMENT-POINT', 'CONTROLLABLE-UNIT', 'DEDICATED-MEASUREMENT-DEVICE', 'SUBMETER'). An empty or missing list allows any asset.")
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "aiida_data_need_assets",
+            joinColumns = @JoinColumn(name = "data_need_id"),
+            schema = "data_needs")
+    @Column(name = "asset")
+    @JsonProperty
+    @Enumerated(EnumType.STRING)
+    private Set<AiidaAsset> assets = new HashSet<>();
+
     @Override
     public boolean acknowledgementRequired() {
         return acknowledgementRequired;
@@ -83,11 +88,6 @@ public abstract class AiidaDataNeed extends TimeframedDataNeed implements AiidaD
     @Override
     public Set<PermissionCommand.Action> allowedPermissionCommands() {
         return allowedPermissionCommands;
-    }
-
-    @Override
-    public AiidaAsset asset() {
-        return asset;
     }
 
     @Override
@@ -111,4 +111,9 @@ public abstract class AiidaDataNeed extends TimeframedDataNeed implements AiidaD
     }
 
     public abstract Set<AiidaSchema> supportedSchemas();
+
+    @Override
+    public Set<AiidaAsset> assets() {
+        return assets == null ? Set.of() : assets;
+    }
 }

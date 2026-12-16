@@ -22,19 +22,19 @@ public interface AiidaDataNeedInterface {
     boolean acknowledgementRequired();
 
     /**
+     * Returns the kinds of asset the data may be retrieved from. An empty set allows any asset.
+     *
+     * @see AiidaAsset
+     */
+    Set<AiidaAsset> assets();
+
+    /**
      * Returns the permission commands the eligible party is explicitly granted to send for this data need.
      * A command whose action {@link PermissionCommand.Action#requiresExplicitGrant() requires an explicit grant}
      * (e.g. {@code SET_TRANSMISSION_ENABLED}, {@code UPDATE_TRANSMISSION_SCHEDULE}) is accepted only if its action is contained
      * in this set; otherwise it is rejected. {@code TERMINATE} is always accepted, regardless of this set.
      */
     Set<PermissionCommand.Action> allowedPermissionCommands();
-
-    /**
-     * Returns the kind of asset the data is retrieved from
-     *
-     * @see AiidaAsset
-     */
-    AiidaAsset asset();
 
     /**
      * Returns information about the usage context of permissions created from the data need that AIIDA can use to

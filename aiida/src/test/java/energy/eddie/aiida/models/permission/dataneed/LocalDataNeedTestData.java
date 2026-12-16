@@ -23,8 +23,8 @@ public final class LocalDataNeedTestData {
               "transmissionSchedule": "*/5 * * * * *",
               "acknowledgementRequired": true,
               "allowedPermissionCommands": ["UPDATE_LIMIT_DEFAULTS"],
-              "asset": "CONNECTION-AGREEMENT-POINT",
-              "schemas": ["OPAQUE", "MIN-MAX-ENVELOPE-CIM-V1-12"]
+              "schemas": ["OPAQUE", "MIN-MAX-ENVELOPE-CIM-V1-12"],
+              "assets": ["CONTROLLABLE-UNIT", "SUBMETER"]
             }
             """;
     private static final String OUTBOUND_DATA_NEED_JSON = """
@@ -40,7 +40,7 @@ public final class LocalDataNeedTestData {
               "transmissionSchedule": "*/5 * * * * *",
               "acknowledgementRequired": false,
               "allowedPermissionCommands": [],
-              "asset": "CONNECTION-AGREEMENT-POINT",
+              "assets": ["CONNECTION-AGREEMENT-POINT"],
               "schemas": ["SMART-METER-P1-RAW"],
               "dataTags": ["1-0:1.8.0"]
             }
