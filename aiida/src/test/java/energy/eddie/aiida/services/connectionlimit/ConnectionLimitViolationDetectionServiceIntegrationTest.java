@@ -141,10 +141,11 @@ class ConnectionLimitViolationDetectionServiceIntegrationTest {
 
     private void seedPermission() {
         jdbcTemplate.update("""
-                                    INSERT INTO aiida_local_data_need (data_need_id, name, policy_link, purpose,
+                                    INSERT INTO aiida_local_data_need (id, data_need_id, name, policy_link, purpose,
                                                                        transmission_schedule, acknowledgement_required, type)
-                                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                                     """,
+                            PERMISSION_ID,
                             DATA_NEED_ID,
                             "TEST_INBOUND",
                             "https://example.org",
@@ -153,7 +154,7 @@ class ConnectionLimitViolationDetectionServiceIntegrationTest {
                             false,
                             "inbound-aiida");
         jdbcTemplate.update("""
-                                    INSERT INTO permission (permission_id, eddie_id, data_need_id, access_token,
+                                    INSERT INTO permission (permission_id, eddie_id, aiida_local_data_need_id, access_token,
                                                             handshake_url, status, user_id, meter_id, type,
                                                             connection_id, start_time, expiration_time, grant_time,
                                                             service_name, display_name)
@@ -162,7 +163,7 @@ class ConnectionLimitViolationDetectionServiceIntegrationTest {
                                     """,
                             PERMISSION_ID,
                             EDDIE_ID,
-                            DATA_NEED_ID,
+                            PERMISSION_ID,
                             "accessToken",
                             "https://example.org/handshake",
                             "ACCEPTED",
