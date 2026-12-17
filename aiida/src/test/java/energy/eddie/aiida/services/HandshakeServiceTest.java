@@ -6,6 +6,7 @@ package energy.eddie.aiida.services;
 import energy.eddie.aiida.application.information.ApplicationInformation;
 import energy.eddie.aiida.models.permission.HandshakeTarget;
 import energy.eddie.aiida.models.permission.OutboundPermission;
+import energy.eddie.cim.v1_12.StandardCodingSchemeTypeList;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -109,6 +110,7 @@ class HandshakeServiceTest {
     void handshakeTargetOf_usesUrlAndTokenOfPermission() {
         // Given
         var permission = new OutboundPermission(UUID.randomUUID(),
+                                                StandardCodingSchemeTypeList.AUSTRIA_NATIONAL_CODING_SCHEME,
                                                 UUID.randomUUID(),
                                                 HANDSHAKE_URL,
                                                 "token",

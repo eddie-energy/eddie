@@ -6,6 +6,7 @@ package energy.eddie.aiida.models.permission;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import energy.eddie.aiida.models.permission.dataneed.OutboundAiidaLocalDataNeed;
 import energy.eddie.cim.agnostic.PermissionCommand;
+import energy.eddie.cim.v1_12.StandardCodingSchemeTypeList;
 import energy.eddie.dataneeds.utils.cron.CronExpressionConverter;
 import energy.eddie.dataneeds.utils.cron.CronExpressionDeserializer;
 import energy.eddie.dataneeds.utils.cron.CronExpressionSerializer;
@@ -47,6 +48,7 @@ public class OutboundPermission extends Permission {
     @SuppressWarnings("java:S107") // see Permission
     public OutboundPermission(
             UUID eddieId,
+            StandardCodingSchemeTypeList eddieCodingScheme,
             UUID permissionId,
             String handshakeUrl,
             String accessToken,
@@ -58,6 +60,7 @@ public class OutboundPermission extends Permission {
             Instant grantTime
     ) {
         super(eddieId,
+              eddieCodingScheme,
               permissionId,
               handshakeUrl,
               accessToken,
