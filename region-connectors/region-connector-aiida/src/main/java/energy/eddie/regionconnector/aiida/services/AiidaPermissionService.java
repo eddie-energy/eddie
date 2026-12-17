@@ -12,6 +12,7 @@ import energy.eddie.api.agnostic.data.needs.DataNeedCalculationService;
 import energy.eddie.api.agnostic.data.needs.DataNeedNotFoundResult;
 import energy.eddie.api.agnostic.data.needs.DataNeedNotSupportedResult;
 import energy.eddie.api.agnostic.process.model.PermissionStateTransitionException;
+import energy.eddie.api.cim.config.CommonInformationModelConfiguration;
 import energy.eddie.cim.agnostic.PermissionCommand;
 import energy.eddie.cim.agnostic.PermissionProcessStatus;
 import energy.eddie.cim.v1_12.StandardStatusTypeList;
@@ -66,6 +67,7 @@ public class AiidaPermissionService {
     private final UUID eddieId;
     private final JwtUtil jwtUtil;
     private final String eddiePublicUrl;
+    private final CommonInformationModelConfiguration cimConfig;
 
     @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection") // Injected via parent app context
     public AiidaPermissionService(
@@ -77,7 +79,8 @@ public class AiidaPermissionService {
             Sinks.Many<RequestPermissionEnvelope> statusSink,
             ApplicationContext applicationContext,
             JwtUtil jwtUtil,
-            @Value("${eddie.public.url}") String eddiePublicUrl
+            @Value("${eddie.public.url}") String eddiePublicUrl,
+            CommonInformationModelConfiguration cimConfig
     ) {
         this.outbox = outbox;
         this.dataNeedsService = dataNeedsService;
@@ -88,6 +91,7 @@ public class AiidaPermissionService {
         this.eddieId = applicationContext.getBean(ApplicationInformationAware.BEAN_NAME, UUID.class);
         this.jwtUtil = jwtUtil;
         this.eddiePublicUrl = eddiePublicUrl;
+        this.cimConfig = cimConfig;
     }
 
     @Transactional
@@ -254,7 +258,10 @@ public class AiidaPermissionService {
         DataNeed dataNeed = dataNeedsService.findById(request.dataNeedId())
                                             .orElseThrow(() -> new DataNeedNotFoundException(request.dataNeedId()));
 
-        return new PermissionDetailsDto(eddieId, request, dataNeed);
+        return new PermissionDetailsDto(eddieId,
+                                        request,
+                                        dataNeed,
+                                        cimConfig.eligiblePartyNationalCodingScheme().value());
     }
 
     private UUID createValidateAndSendPermissionRequest(
