@@ -13,7 +13,6 @@ import energy.eddie.cim.serde.SerdeInitializationException;
 import energy.eddie.cim.serde.SerializationException;
 import energy.eddie.cim.serde.XmlMessageSerde;
 import energy.eddie.cim.testing.XmlValidator;
-import energy.eddie.cim.v1_12.LocalCodingSchemeType;
 import energy.eddie.cim.v1_12.StandardCodingSchemeTypeList;
 import energy.eddie.cim.v1_12.StandardProcessTypeList;
 import energy.eddie.dataneeds.duration.RelativeDuration;
@@ -189,7 +188,7 @@ class IntermediateRequestPermissionMarketDocumentTest {
         return Stream.of(
                 Arguments.of("AT", StandardCodingSchemeTypeList.AUSTRIA_NATIONAL_CODING_SCHEME.value()),
                 Arguments.of("DK", StandardCodingSchemeTypeList.DENMARK_NATIONAL_CODING_SCHEME.value()),
-                Arguments.of("AIIDA", LocalCodingSchemeType.AIIDA.value())
+                Arguments.of("AIIDA", StandardCodingSchemeTypeList.AUSTRIA_NATIONAL_CODING_SCHEME.value())
         );
     }
 
