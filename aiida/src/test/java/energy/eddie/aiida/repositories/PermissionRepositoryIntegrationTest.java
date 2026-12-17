@@ -7,6 +7,7 @@ import energy.eddie.aiida.models.datasource.DataSource;
 import energy.eddie.aiida.models.permission.*;
 import energy.eddie.aiida.models.permission.dataneed.OutboundAiidaLocalDataNeed;
 import energy.eddie.api.agnostic.aiida.mqtt.MqttDto;
+import energy.eddie.cim.v1_12.StandardCodingSchemeTypeList;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -142,6 +143,7 @@ class PermissionRepositoryIntegrationTest {
         var userId = UUID.randomUUID();
         var dataSource = entityManager.find(DataSource.class, insertDataSource());
         var inboundPermission = new InboundPermission(UUID.randomUUID(),
+                                                      StandardCodingSchemeTypeList.AUSTRIA_NATIONAL_CODING_SCHEME,
                                                       UUID.randomUUID(),
                                                       "https://example.org",
                                                       "token",
@@ -183,6 +185,7 @@ class PermissionRepositoryIntegrationTest {
 
     private static OutboundPermission outboundPermission(UUID permissionId, UUID userId) {
         return new OutboundPermission(UUID.randomUUID(),
+                                      StandardCodingSchemeTypeList.AUSTRIA_NATIONAL_CODING_SCHEME,
                                       permissionId,
                                       handshakeUrl(permissionId),
                                       "token",
@@ -220,6 +223,7 @@ class PermissionRepositoryIntegrationTest {
 
     private static InboundPermission acceptedPermission(UUID permissionId) {
         return new InboundPermission(UUID.randomUUID(),
+                                     StandardCodingSchemeTypeList.AUSTRIA_NATIONAL_CODING_SCHEME,
                                      permissionId,
                                      handshakeUrl(permissionId),
                                      "token",

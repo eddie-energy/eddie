@@ -18,6 +18,7 @@ import energy.eddie.aiida.repositories.InboundRecordRepository;
 import energy.eddie.aiida.services.record.transform.InboundPayloadTransformationService;
 import energy.eddie.aiida.services.secrets.SecretsService;
 import energy.eddie.api.agnostic.aiida.AiidaSchema;
+import energy.eddie.cim.v1_12.StandardCodingSchemeTypeList;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -65,6 +66,7 @@ class InboundRecordServiceTest {
         lenient().when(dataSource.inboundProvisioningType()).thenReturn(InboundProvisioningType.REST_API_TOKEN);
 
         permission = new InboundPermission(UUID.randomUUID(),
+                                           StandardCodingSchemeTypeList.AUSTRIA_NATIONAL_CODING_SCHEME,
                                            PERMISSION_ID,
                                            "https://example.org",
                                            "token",

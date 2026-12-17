@@ -14,6 +14,7 @@ import energy.eddie.aiida.repositories.PermissionRepository;
 import energy.eddie.aiida.schemas.pmd.PermissionMarketDocumentFactory;
 import energy.eddie.aiida.streamers.StreamerManager;
 import energy.eddie.cim.agnostic.PermissionProcessStatus;
+import energy.eddie.cim.v1_12.StandardCodingSchemeTypeList;
 import energy.eddie.cim.v1_12.rpmd.RequestPermissionEnvelope;
 import org.eclipse.paho.mqttv5.common.MqttException;
 import org.junit.jupiter.api.BeforeEach;
@@ -376,6 +377,7 @@ class PermissionSchedulerTest {
             // Given
             doReturn(Instant.parse("2023-10-01T12:00:00.00Z")).when(mockClock).instant();
             var outboundPermission = new OutboundPermission(UUID.fromString("15ee5365-5d71-4b01-b21f-9c61f76a5cc9"),
+                                                    StandardCodingSchemeTypeList.AUSTRIA_NATIONAL_CODING_SCHEME,
                                                     UUID.fromString("25ee5365-5d71-4b01-b21f-9c61f76a5cc9"),
                                                     "https://example.org",
                                                     "accessToken",
@@ -456,6 +458,7 @@ class PermissionSchedulerTest {
             // Given
             doReturn(Instant.parse("2023-10-01T12:00:00.00Z")).when(mockClock).instant();
             var incomplete = new OutboundPermission(UUID.randomUUID(),
+                                                    StandardCodingSchemeTypeList.AUSTRIA_NATIONAL_CODING_SCHEME,
                                                     UUID.randomUUID(),
                                                     "handshakeUrl",
                                                     "token",
@@ -467,6 +470,7 @@ class PermissionSchedulerTest {
                                                     Instant.parse("2026-01-01T00:00:00Z"));
             incomplete.setStatus(PermissionStatus.ACCEPTED);
             var complete = new OutboundPermission(UUID.randomUUID(),
+                                                  StandardCodingSchemeTypeList.AUSTRIA_NATIONAL_CODING_SCHEME,
                                                   UUID.randomUUID(),
                                                   "handshakeUrl",
                                                   "token",
