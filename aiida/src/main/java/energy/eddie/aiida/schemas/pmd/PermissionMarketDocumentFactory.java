@@ -3,13 +3,17 @@
 
 package energy.eddie.aiida.schemas.pmd;
 
+import energy.eddie.aiida.config.CimConfiguration;
 import energy.eddie.aiida.models.permission.Permission;
 import energy.eddie.aiida.services.ApplicationInformationService;
+import energy.eddie.aiida.utils.MarketParticipantIds;
 import energy.eddie.cim.agnostic.PermissionProcessStatus;
-import energy.eddie.cim.v1_12.*;
+import energy.eddie.cim.v1_12.StandardMessageTypeList;
+import energy.eddie.cim.v1_12.StandardProcessTypeList;
+import energy.eddie.cim.v1_12.StandardRoleTypeList;
+import energy.eddie.cim.v1_12.StandardStatusTypeList;
 import energy.eddie.cim.v1_12.rpmd.*;
 import jakarta.annotation.Nullable;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.time.Clock;
@@ -36,20 +40,16 @@ public class PermissionMarketDocumentFactory {
 
     private final ApplicationInformationService applicationInformationService;
     private final Clock clock;
-    private final StandardCodingSchemeTypeList nationalCodingScheme;
+    private final CimConfiguration cimConfiguration;
 
-    /**
-     * @param nationalCodingScheme CIM coding scheme of the country AIIDA is operated in, e.g. {@code NAT} for Austria.
-     * @throws IllegalArgumentException If the coding scheme is not a valid {@link StandardCodingSchemeTypeList} value.
-     */
     public PermissionMarketDocumentFactory(
             ApplicationInformationService applicationInformationService,
             Clock clock,
-            @Value("${aiida.cim.national-coding-scheme}") String nationalCodingScheme
+            CimConfiguration cimConfiguration
     ) {
         this.applicationInformationService = applicationInformationService;
         this.clock = clock;
-        this.nationalCodingScheme = StandardCodingSchemeTypeList.fromValue(nationalCodingScheme);
+        this.cimConfiguration = cimConfiguration;
     }
 
     /**
@@ -65,7 +65,12 @@ public class PermissionMarketDocumentFactory {
         var permissionId = permission.id().toString();
         var dataNeed = permission.dataNeed();
         var dataNeedId = dataNeed == null ? null : dataNeed.dataNeedId().toString();
-        var finalCustomerId = applicationInformationService.applicationInformation().aiidaId().toString();
+        var applicationInformation = applicationInformationService.applicationInformation();
+        var aiidaId = applicationInformation.aiidaId().toString();
+        var senderId = applicationInformation.marketParticipantId();
+        var senderCodingScheme = cimConfiguration.nationalCodingScheme().value();
+        var receiverId = MarketParticipantIds.of(permission.eddieId());
+        var receiverCodingScheme = permission.eddieCodingScheme().value();
 
         var marketDocument = new RequestPermissionMarketDocument()
                 .withMRID(permissionId)
@@ -74,9 +79,12 @@ public class PermissionMarketDocumentFactory {
                 .withDescription(dataNeedId)
                 .withSenderMarketParticipantMarketRoleType(StandardRoleTypeList.PARTY_CONNECTED_TO_GRID.value())
                 .withSenderMarketParticipantMRID(new PartyIDString()
-                                                         .withCodingScheme(nationalCodingScheme.value())
-                                                         .withValue(finalCustomerId))
+                                                         .withCodingScheme(senderCodingScheme)
+                                                         .withValue(senderId))
                 .withReceiverMarketParticipantMarketRoleType(StandardRoleTypeList.PERMISSION_ADMINISTRATOR.value())
+                .withReceiverMarketParticipantMRID(new PartyIDString()
+                                                           .withCodingScheme(receiverCodingScheme)
+                                                           .withValue(receiverId))
                 .withProcessProcessType(StandardProcessTypeList.ACCESS_TO_METERED_DATA.value())
                 .withPeriodTimeInterval(new ESMPDateTimeInterval()
                                                 .withStart(format(permission.startTime()))
@@ -88,6 +96,7 @@ public class PermissionMarketDocumentFactory {
                                 .withAccountingPoints(
                                         new AccountingPoint()
                                                 .withMRID(new MeasurementPointIDString()
+                                                                  .withCodingScheme(senderCodingScheme)
                                                                   .withValue(permission.connectionId()))
                                 )
                                 .withMktActivityRecords(
@@ -107,7 +116,7 @@ public class PermissionMarketDocumentFactory {
                                              .withRequestPermissionId(permissionId)
                                              .withDataNeedId(dataNeedId)
                                              .withDocumentType(DOCUMENT_TYPE)
-                                             .withFinalCustomerId(finalCustomerId)
+                                             .withFinalCustomerId(aiidaId)
                                              .withRegionConnector(REGION_CONNECTOR));
 
         return new RequestPermissionEnvelope()

@@ -16,6 +16,7 @@ import energy.eddie.aiida.repositories.PermissionRepository;
 import energy.eddie.aiida.streamers.StreamerManager;
 import energy.eddie.cim.agnostic.PermissionCommand;
 import energy.eddie.cim.agnostic.PermissionProcessStatus;
+import energy.eddie.cim.v1_12.StandardCodingSchemeTypeList;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -286,6 +287,7 @@ class PermissionCommandServiceTest {
 
     private OutboundPermission acceptedPermission() {
         var acceptedPermission = new OutboundPermission(eddieId,
+                                                        StandardCodingSchemeTypeList.AUSTRIA_NATIONAL_CODING_SCHEME,
                                                         permissionId,
                                                         "https://example.org",
                                                         "token",

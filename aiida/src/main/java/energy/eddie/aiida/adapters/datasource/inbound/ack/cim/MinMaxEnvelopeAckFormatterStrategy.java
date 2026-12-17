@@ -4,12 +4,12 @@
 package energy.eddie.aiida.adapters.datasource.inbound.ack.cim;
 
 import energy.eddie.aiida.adapters.datasource.inbound.ack.BaseAckFormatterStrategy;
+import energy.eddie.aiida.config.CimConfiguration;
 import energy.eddie.aiida.errors.formatter.MinMaxEnvelopeAcknowledgementFormattingException;
 import energy.eddie.aiida.models.record.InboundProcessingResult;
 import energy.eddie.aiida.models.record.InboundRecord;
 import energy.eddie.aiida.services.ApplicationInformationService;
 import energy.eddie.api.agnostic.aiida.AiidaSchema;
-import energy.eddie.cim.v1_12.LocalCodingSchemeType;
 import energy.eddie.cim.v1_12.StandardMessageTypeList;
 import energy.eddie.cim.v1_12.StandardRoleTypeList;
 import energy.eddie.cim.v1_12.ack.AcknowledgementEnvelope;
@@ -27,9 +27,10 @@ import java.util.UUID;
 public class MinMaxEnvelopeAckFormatterStrategy extends BaseAckFormatterStrategy {
     public MinMaxEnvelopeAckFormatterStrategy(
             ApplicationInformationService applicationInformationService,
+            CimConfiguration cimConfiguration,
             ObjectMapper objectMapper
     ) {
-        super(applicationInformationService, objectMapper);
+        super(applicationInformationService, cimConfiguration, objectMapper);
     }
 
     @Override
@@ -94,17 +95,9 @@ public class MinMaxEnvelopeAckFormatterStrategy extends BaseAckFormatterStrategy
         var marketDocument = new AcknowledgementMarketDocument()
                 .withMRID(UUID.randomUUID().toString())
                 .withCreatedDateTime(now)
-                .withSenderMarketParticipantMRID(
-                        new PartyIDString()
-                                .withCodingScheme(LocalCodingSchemeType.AIIDA.value())
-                                .withValue(truncateUUID(aiidaId))
-                )
+                .withSenderMarketParticipantMRID(aiidaPartyId())
                 .withSenderMarketParticipantMarketRoleType(StandardRoleTypeList.CONSUMER.value())
-                .withReceiverMarketParticipantMRID(
-                        new PartyIDString()
-                                .withCodingScheme(LocalCodingSchemeType.AIIDA.value())
-                                .withValue("")
-                )
+                .withReceiverMarketParticipantMRID(eddiePartyId(inboundRecord.dataSource()))
                 .withReceivedMarketDocumentType(StandardMessageTypeList.ACKNOWLEDGEMENT_DOCUMENT.value())
                 .withReasons(toReason(processingResult));
 

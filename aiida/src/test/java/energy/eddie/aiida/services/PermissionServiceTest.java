@@ -27,6 +27,7 @@ import energy.eddie.api.agnostic.aiida.*;
 import energy.eddie.api.agnostic.aiida.mqtt.MqttDto;
 import energy.eddie.api.agnostic.process.model.PermissionStateTransitionException;
 import energy.eddie.cim.agnostic.PermissionProcessStatus;
+import energy.eddie.cim.v1_12.StandardCodingSchemeTypeList;
 import energy.eddie.dataneeds.needs.aiida.InboundAiidaDataNeed;
 import energy.eddie.dataneeds.needs.aiida.OutboundAiidaDataNeed;
 import jakarta.annotation.Nullable;
@@ -302,6 +303,7 @@ class PermissionServiceTest {
         var permission = permissionCaptor.getValue();
         assertEquals(permissionId1, permission.id());
         assertEquals(eddieId, permission.eddieId());
+        assertEquals(StandardCodingSchemeTypeList.GERMANY_NATIONAL_CODING_SCHEME, permission.eddieCodingScheme());
         assertEquals(PermissionStatus.ACCEPTED, permission.status());
         assertEquals(fixedInstant, permission.grantTime());
         assertEquals(mockDataSource, permission.dataSource());
@@ -792,6 +794,7 @@ class PermissionServiceTest {
         lenient().when(mockDetails.permissionId()).thenReturn(permissionId1);
         lenient().when(mockDetails.connectionId()).thenReturn(connectionId);
         lenient().when(mockDetails.meterId()).thenReturn(meterId);
+        lenient().when(mockDetails.codingScheme()).thenReturn(StandardCodingSchemeTypeList.GERMANY_NATIONAL_CODING_SCHEME);
         lenient().when(mockDetails.minLimitKw()).thenReturn(minLimit);
         lenient().when(mockDetails.maxLimitKw()).thenReturn(maxLimit);
         lenient().when(mockDetails.start()).thenReturn(permissionStart);
