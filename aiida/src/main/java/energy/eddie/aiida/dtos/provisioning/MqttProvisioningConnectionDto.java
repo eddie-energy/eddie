@@ -9,10 +9,10 @@ import energy.eddie.aiida.models.datasource.mqtt.inbound.InboundProvisioningMqtt
 /**
  * Connection details returned after MQTT provisioning is configured.
  *
- * @param host                         MQTT broker host exposed to the provisioning client.
- * @param username                     MQTT username used for publishing.
- * @param password                     MQTT password used for publishing.
- * @param topic                        Topic to which inbound records are published.
+ * @param host                 MQTT broker host exposed to the provisioning client.
+ * @param username             MQTT username used for publishing.
+ * @param password             MQTT password used for publishing.
+ * @param topic                Topic to which inbound records are published.
  * @param acknowledgementTopic Topic to which the EMS publishes acknowledgements.
  */
 public record MqttProvisioningConnectionDto(
@@ -36,8 +36,8 @@ public record MqttProvisioningConnectionDto(
              username,
              password,
              topic,
-             InboundProvisioningMqttConfig.customerAcknowledgementTopicFor(
-                     topic));
+             InboundProvisioningMqttConfig.customerAcknowledgementTopicFor(topic)
+        );
     }
 
     /**

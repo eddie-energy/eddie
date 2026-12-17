@@ -80,11 +80,6 @@ public class CustomerAcknowledgementService {
             InboundDataSource dataSource,
             CustomerAcknowledgementDto acknowledgement
     ) throws InvalidCustomerAcknowledgementException {
-        if (acknowledgement.permissionId() == null || acknowledgement.documentId() == null ||
-            acknowledgement.documentId().isBlank() || acknowledgement.revisionNumber() < 1 ||
-            acknowledgement.status() == null) {
-            throw new InvalidCustomerAcknowledgementException("Acknowledgement is missing required fields.");
-        }
         if (!permission.id().equals(acknowledgement.permissionId())) {
             throw new InvalidCustomerAcknowledgementException(
                     "Acknowledgement permission ID does not match its destination.");

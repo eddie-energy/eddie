@@ -3,7 +3,6 @@
 
 package energy.eddie.aiida.adapters.datasource.inbound.ack.opaque;
 
-import energy.eddie.aiida.adapters.datasource.inbound.ack.AckFormatterStrategy;
 import energy.eddie.aiida.adapters.datasource.inbound.ack.BaseAckFormatterStrategy;
 import energy.eddie.aiida.models.record.InboundProcessingResult;
 import energy.eddie.aiida.models.record.InboundRecord;
@@ -24,7 +23,7 @@ import java.time.ZonedDateTime;
 import java.util.UUID;
 
 @Component
-public class OpaqueAckFormatterStrategy extends BaseAckFormatterStrategy implements AckFormatterStrategy {
+public class OpaqueAckFormatterStrategy extends BaseAckFormatterStrategy {
     public OpaqueAckFormatterStrategy(
             ApplicationInformationService applicationInformationService,
             ObjectMapper objectMapper

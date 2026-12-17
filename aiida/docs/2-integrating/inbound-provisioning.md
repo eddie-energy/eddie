@@ -64,7 +64,7 @@ AIIDA stores only a hash and cannot show the password again.
 
 ### Acknowledgements
 
-For connection-limit permissions that request acknowledgements, an EMS can report whether it accepted or rejected a
+For inbound permissions that request acknowledgements, an EMS can report whether it accepted or rejected a
 provisioned document. The acknowledgement identifies the original document by permission ID, market-document mRID, and
 revision number. Not sending an acknowledgement is allowed and leaves the outcome unknown.
 
@@ -77,7 +77,7 @@ Content-Type: application/json
 ```
 
 For MQTT provisioning, publish the same JSON document to the `acknowledgementTopic` returned with the MQTT
-connection details. The original provisioned MinMaxEnvelope is not modified.
+connection details.
 
 ```json
 {

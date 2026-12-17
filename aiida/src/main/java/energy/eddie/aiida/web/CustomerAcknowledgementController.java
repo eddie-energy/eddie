@@ -31,7 +31,7 @@ public class CustomerAcknowledgementController {
         this.acknowledgementService = acknowledgementService;
     }
 
-    @Operation(summary = "Report the semantic processing result of a provisioned connection-limit document.")
+    @Operation(summary = "Report if the client application was able to process a provisioned document.")
     @PostMapping("/{permissionId}/acknowledgement")
     public ResponseEntity<Void> acknowledge(
             @PathVariable UUID permissionId,

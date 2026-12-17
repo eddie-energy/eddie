@@ -38,33 +38,8 @@ public class ProvisioningMqttPublisher implements MqttCallback, AutoCloseable {
 
     /**
      * Creates a publisher and starts an asynchronous connection to the configured MQTT broker.
-     *
-     * @param mqttConnection MQTT connection and credentials used by the publisher.
-     * @param topic          Topic to which inbound records are published.
+     * Server mode supplies AIIDA's broker credentials independently of the persisted provisioning user.
      */
-    public ProvisioningMqttPublisher(MqttConnection mqttConnection, String topic) {
-        this(mqttConnection, topic, null, mqttConnection.username(), mqttConnection.password(), null);
-    }
-
-    /**
-     * Creates a publisher with connection credentials that are independent of the persisted provisioning user.
-     * Server mode uses this overload so AIIDA connects with its stable broker identity while the generated
-     * per-permission user remains dedicated to the provisioning client.
-     *
-     * @param mqttConnection     MQTT connection and persisted username.
-     * @param topic              Topic to which inbound records are published.
-     * @param connectionUsername Username used to authenticate this publisher.
-     * @param connectionPassword Plaintext password used to authenticate this publisher.
-     */
-    public ProvisioningMqttPublisher(
-            MqttConnection mqttConnection,
-            String topic,
-            String connectionUsername,
-            String connectionPassword
-    ) {
-        this(mqttConnection, topic, null, connectionUsername, connectionPassword, null);
-    }
-
     public ProvisioningMqttPublisher(
             MqttConnection mqttConnection,
             String topic,

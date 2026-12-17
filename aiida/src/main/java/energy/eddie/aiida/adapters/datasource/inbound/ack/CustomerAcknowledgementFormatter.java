@@ -22,7 +22,7 @@ import java.time.ZonedDateTime;
 import java.util.UUID;
 
 @Component
-public class CustomerAcknowledgementFormatter extends BaseAckFormatterStrategy {
+public class CustomerAcknowledgementFormatter extends BaseAcknowledgementFormatter {
     public CustomerAcknowledgementFormatter(
             ApplicationInformationService applicationInformationService,
             ObjectMapper objectMapper
