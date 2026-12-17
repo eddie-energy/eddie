@@ -17,6 +17,7 @@ import org.slf4j.LoggerFactory;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 public class ProvisioningMqttPublisher implements MqttCallback, AutoCloseable {
 
@@ -29,38 +30,30 @@ public class ProvisioningMqttPublisher implements MqttCallback, AutoCloseable {
     private final String connectionPassword;
     private final String topic;
     @Nullable
+    private final String customerAcknowledgementTopic;
+    @Nullable
+    private final Consumer<byte[]> customerAcknowledgementHandler;
+    @Nullable
     private IMqttAsyncClient client;
 
     /**
      * Creates a publisher and starts an asynchronous connection to the configured MQTT broker.
-     *
-     * @param mqttConnection MQTT connection and credentials used by the publisher.
-     * @param topic          Topic to which inbound records are published.
-     */
-    public ProvisioningMqttPublisher(MqttConnection mqttConnection, String topic) {
-        this(mqttConnection, topic, mqttConnection.username(), mqttConnection.password());
-    }
-
-    /**
-     * Creates a publisher with connection credentials that are independent of the persisted provisioning user.
-     * Server mode uses this overload so AIIDA connects with its stable broker identity while the generated
-     * per-permission user remains dedicated to the provisioning client.
-     *
-     * @param mqttConnection     MQTT connection and persisted username.
-     * @param topic              Topic to which inbound records are published.
-     * @param connectionUsername Username used to authenticate this publisher.
-     * @param connectionPassword Plaintext password used to authenticate this publisher.
+     * Server mode supplies AIIDA's broker credentials independently of the persisted provisioning user.
      */
     public ProvisioningMqttPublisher(
             MqttConnection mqttConnection,
             String topic,
+            @Nullable String customerAcknowledgementTopic,
             String connectionUsername,
-            String connectionPassword
+            String connectionPassword,
+            @Nullable Consumer<byte[]> customerAcknowledgementHandler
     ) {
         this.mqttConnection = mqttConnection;
         this.topic = topic;
+        this.customerAcknowledgementTopic = customerAcknowledgementTopic;
         this.connectionUsername = connectionUsername;
         this.connectionPassword = connectionPassword;
+        this.customerAcknowledgementHandler = customerAcknowledgementHandler;
 
         connect();
     }
@@ -131,7 +124,9 @@ public class ProvisioningMqttPublisher implements MqttCallback, AutoCloseable {
      */
     @Override
     public void messageArrived(String topic, MqttMessage message) throws Exception {
-        // This client only publishes to the given topic.
+        if (topic.equals(customerAcknowledgementTopic) && customerAcknowledgementHandler != null) {
+            customerAcknowledgementHandler.accept(message.getPayload());
+        }
     }
 
     /**
@@ -151,6 +146,15 @@ public class ProvisioningMqttPublisher implements MqttCallback, AutoCloseable {
                     mqttConnection.internalHost(),
                     serverURI,
                     reconnect);
+        if (customerAcknowledgementTopic != null && client != null) {
+            try {
+                client.subscribe(customerAcknowledgementTopic, 1);
+            } catch (MqttException exception) {
+                LOGGER.error("Could not subscribe to acknowledgement topic {}",
+                             customerAcknowledgementTopic,
+                             exception);
+            }
+        }
     }
 
     /**

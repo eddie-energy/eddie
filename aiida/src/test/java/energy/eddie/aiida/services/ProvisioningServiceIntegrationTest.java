@@ -46,6 +46,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 import org.testcontainers.utility.MountableFile;
 import reactor.core.publisher.Flux;
+import tools.jackson.databind.ObjectMapper;
 
 import java.time.Instant;
 import java.util.Set;
@@ -496,6 +497,16 @@ class ProvisioningServiceIntegrationTest {
         @Bean
         SecretsService secretsService() {
             return mock(SecretsService.class);
+        }
+
+        @Bean
+        CustomerAcknowledgementService customerAcknowledgementService() {
+            return mock(CustomerAcknowledgementService.class);
+        }
+
+        @Bean
+        ObjectMapper objectMapper() {
+            return mock(ObjectMapper.class);
         }
     }
 }

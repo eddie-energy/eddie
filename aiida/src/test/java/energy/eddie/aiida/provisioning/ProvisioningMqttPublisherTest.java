@@ -16,6 +16,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
 import java.nio.charset.StandardCharsets;
+import java.util.function.Consumer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.*;
@@ -29,6 +30,7 @@ class ProvisioningMqttPublisherTest {
     private static final String AIIDA_USERNAME = "aiida";
     private static final String AIIDA_PASSWORD = "aiida-password";
     private static final String TOPIC = "aiida/inbound/test";
+    private static final String ACKNOWLEDGEMENT_TOPIC = TOPIC + "/acknowledgement";
 
     private MqttConnection mqttConnection;
     private MqttAsyncClient client;
@@ -43,7 +45,7 @@ class ProvisioningMqttPublisherTest {
     @Test
     void constructor_connectsWithProvisioningCredentials() throws MqttException {
         try (MockedStatic<MqttFactory> ignored = mqttFactoryReturningClient();
-             var publisher = new ProvisioningMqttPublisher(mqttConnection, TOPIC)) {
+             var publisher = publisher()) {
             var optionsCaptor = ArgumentCaptor.forClass(MqttConnectionOptions.class);
             verify(client).setCallback(publisher);
             verify(client).connect(optionsCaptor.capture());
@@ -60,8 +62,10 @@ class ProvisioningMqttPublisherTest {
              var publisher = new ProvisioningMqttPublisher(
                      mqttConnection,
                      TOPIC,
+                     null,
                      AIIDA_USERNAME,
-                     AIIDA_PASSWORD
+                     AIIDA_PASSWORD,
+                     null
              )) {
             var optionsCaptor = ArgumentCaptor.forClass(MqttConnectionOptions.class);
             verify(client).setCallback(publisher);
@@ -79,7 +83,7 @@ class ProvisioningMqttPublisherTest {
         when(client.isConnected()).thenReturn(true);
 
         try (MockedStatic<MqttFactory> ignored = mqttFactoryReturningClient();
-             var publisher = new ProvisioningMqttPublisher(mqttConnection, TOPIC)) {
+             var publisher = publisher()) {
             publisher.publish(inboundRecord);
 
             verify(client).publish(
@@ -96,7 +100,7 @@ class ProvisioningMqttPublisherTest {
         when(client.isConnected()).thenReturn(false);
 
         try (MockedStatic<MqttFactory> ignored = mqttFactoryReturningClient();
-             var publisher = new ProvisioningMqttPublisher(mqttConnection, TOPIC)) {
+             var publisher = publisher()) {
             publisher.publish(inboundRecord);
 
             verify(client, never()).publish(anyString(), any(MqttMessage.class));
@@ -108,7 +112,7 @@ class ProvisioningMqttPublisherTest {
         when(client.isConnected()).thenReturn(true);
 
         try (MockedStatic<MqttFactory> ignored = mqttFactoryReturningClient()) {
-            try (var ignored1 = new ProvisioningMqttPublisher(mqttConnection, TOPIC)) {
+            try (var ignored1 = publisher()) {
                 // Closing is exercised by try-with-resources.
             }
 
@@ -120,11 +124,38 @@ class ProvisioningMqttPublisherTest {
     @Test
     void connectComplete_doesNotSubscribeToProvisioningTopic() throws MqttException {
         try (MockedStatic<MqttFactory> ignored = mqttFactoryReturningClient();
-             var publisher = new ProvisioningMqttPublisher(mqttConnection, TOPIC)) {
+             var publisher = publisher()) {
             publisher.connectComplete(false, INTERNAL_HOST);
 
             verify(client, never()).subscribe(anyString(), anyInt());
         }
+    }
+
+    @Test
+    void customerAcknowledgement_isReceivedOnDedicatedTopic() throws Exception {
+        @SuppressWarnings("unchecked")
+        var handler = (Consumer<byte[]>) mock(Consumer.class);
+        var payload = "{\"status\":\"ACCEPTED\"}".getBytes(StandardCharsets.UTF_8);
+
+        try (MockedStatic<MqttFactory> ignored = mqttFactoryReturningClient();
+             var publisher = new ProvisioningMqttPublisher(
+                     mqttConnection,
+                     TOPIC,
+                     ACKNOWLEDGEMENT_TOPIC,
+                     USERNAME,
+                     PASSWORD,
+                     handler
+             )) {
+            publisher.connectComplete(false, INTERNAL_HOST);
+            publisher.messageArrived(ACKNOWLEDGEMENT_TOPIC, new MqttMessage(payload));
+
+            verify(client).subscribe(ACKNOWLEDGEMENT_TOPIC, 1);
+            verify(handler).accept(payload);
+        }
+    }
+
+    private ProvisioningMqttPublisher publisher() {
+        return new ProvisioningMqttPublisher(mqttConnection, TOPIC, null, USERNAME, PASSWORD, null);
     }
 
     private MockedStatic<MqttFactory> mqttFactoryReturningClient() {
