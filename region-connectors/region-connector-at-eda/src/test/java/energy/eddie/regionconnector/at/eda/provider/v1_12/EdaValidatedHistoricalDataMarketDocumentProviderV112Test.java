@@ -56,7 +56,7 @@ class EdaValidatedHistoricalDataMarketDocumentProviderV112Test {
                                 end
                         )
                 ));
-        var provider = new EdaValidatedHistoricalDataMarketDocumentProviderV112(cimConfig, obisCodeMapping(), streams);
+        var provider = new EdaValidatedHistoricalDataMarketDocumentProviderV112(cimConfig, streams);
 
         // When
         var res = provider.getValidatedHistoricalDataMarketDocumentsStream();
@@ -76,7 +76,7 @@ class EdaValidatedHistoricalDataMarketDocumentProviderV112Test {
         ));
         when(streams.consumptionRecordStream()).thenReturn(Flux.just(consumptionRecord));
         var v104Provider = new EdaValidatedHistoricalDataMarketDocumentProvider(cimConfig, streams);
-        var v112Provider = new EdaValidatedHistoricalDataMarketDocumentProviderV112(cimConfig, obisCodeMapping(), streams);
+        var v112Provider = new EdaValidatedHistoricalDataMarketDocumentProviderV112(cimConfig, streams);
 
         // When
         List<VHDEnvelope> v104 = v104Provider.getValidatedHistoricalDataMarketDocumentsStream().collectList().block();
@@ -114,7 +114,7 @@ class EdaValidatedHistoricalDataMarketDocumentProviderV112Test {
         var v104 = new EdaValidatedHistoricalDataMarketDocumentProvider(cimConfig, streams)
                 .getValidatedHistoricalDataMarketDocumentsStream()
                 .blockFirst();
-        var v112 = new EdaValidatedHistoricalDataMarketDocumentProviderV112(cimConfig, obisCodeMapping(), streams)
+        var v112 = new EdaValidatedHistoricalDataMarketDocumentProviderV112(cimConfig, streams)
                 .getValidatedHistoricalDataMarketDocumentsStream()
                 .blockFirst();
 
@@ -135,7 +135,7 @@ class EdaValidatedHistoricalDataMarketDocumentProviderV112Test {
         );
         when(streams.consumptionRecordStream()).thenReturn(Flux.just(mixedRecord));
         var v104Provider = new EdaValidatedHistoricalDataMarketDocumentProvider(cimConfig, streams);
-        var v112Provider = new EdaValidatedHistoricalDataMarketDocumentProviderV112(cimConfig, obisCodeMapping(), streams);
+        var v112Provider = new EdaValidatedHistoricalDataMarketDocumentProviderV112(cimConfig, streams);
 
         // When
         var v104 = v104Provider.getValidatedHistoricalDataMarketDocumentsStream().blockFirst();
@@ -162,7 +162,7 @@ class EdaValidatedHistoricalDataMarketDocumentProviderV112Test {
                 "1-1:2.8.0 P.01"
         );
         when(streams.consumptionRecordStream()).thenReturn(Flux.just(unmappedRecord));
-        var provider = new EdaValidatedHistoricalDataMarketDocumentProviderV112(cimConfig, obisCodeMapping(), streams);
+        var provider = new EdaValidatedHistoricalDataMarketDocumentProviderV112(cimConfig, streams);
 
         // When
         var res = provider.getValidatedHistoricalDataMarketDocumentsStream();

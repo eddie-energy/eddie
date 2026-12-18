@@ -78,64 +78,34 @@ connection.
 ### Mapping EDA OBIS codes to CIM 1.12 quantity definitions
 
 For CIM 1.12 validated historical data, every EDA time series is described by a `QuantityDefinition`.
-The region connector selects it by the complete OBIS code (MeterCode) of the time series, including suffixes such as
-`G.01T`.
-The metering interval is not part of the lookup, so quarter-hourly and daily data with the same OBIS code get the same
-quantity definition.
+The region connector derives it from the parts of the time series' OBIS code (MeterCode), which has the form
+`A-B:C.D.E` followed by an EDA suffix such as `G.01T`.
 The `QuantityDefinition` is written once per `TimeSeries` with `quantityType`, `commodityFlowOccurence`,
 `quantityQualifier` and `measurement_Unit.name`.
 It has no `mRID`.
-The `commodityFlowOccurence` also sets the flow direction of the `TimeSeries`: `consumption` gives `A02` and
-`production` gives `A01`.
 
-EDDIE maps the following OBIS codes:
+| OBIS part              | Supported value | CIM 1.12 field                                                     |
+|------------------------|-----------------|--------------------------------------------------------------------|
+| A (medium)             | `1` electricity | –                                                                  |
+| C (measured quantity)  | `1`             | `commodityFlowOccurence` = `consumption`, flow direction `A02`     |
+| C (measured quantity)  | `2`             | `commodityFlowOccurence` = `production`, flow direction `A01`      |
+| D (measurement type)   | `9`             | `quantityType` = `Active Energy`                                   |
+| E (tariff)             | `0`             | `quantityQualifier` = `Total`                                      |
 
-| OBIS code         | quantityType  | commodityFlowOccurence | quantityQualifier | measurement_Unit.name |
-|-------------------|---------------|------------------------|-------------------|-----------------------|
-| `1-1:1.9.0 P.01`  | Active Energy | consumption            | Total             | KWH                   |
-| `1-1:1.9.0 G.01`  | Active Energy | consumption            | Total             | KWH                   |
-| `1-1:1.9.0 G.01T` | Active Energy | consumption            | Total             | KWH                   |
-| `1-1:2.9.0 P.01`  | Active Energy | production             | Total             | KWH                   |
-| `1-1:2.9.0 P.01T` | Active Energy | production             | Total             | KWH                   |
-| `1-1:2.9.0 G.01`  | Active Energy | production             | Total             | KWH                   |
-| `1-1:2.9.0 G.01T` | Active Energy | production             | Total             | KWH                   |
-| `1-1:2.9.0 G.02`  | Active Energy | production             | Total             | KWH                   |
-| `1-1:2.9.0 G.03`  | Active Energy | production             | Total             | KWH                   |
-| `1-1:2.9.0 G.03R` | Active Energy | production             | Total             | KWH                   |
+B (channel) and the EDA suffix are not interpreted.
+Time series that differ only in their suffix, such as `G.01`, `G.01T` and `G.02`, therefore get the same quantity
+definition.
+They stay distinguishable by `registeredResource.mRID`, which contains the complete OBIS code.
+The metering interval does not matter either, so quarter-hourly and daily data with the same OBIS code get the same
+quantity definition.
 
-To support an additional OBIS code before a new EDDIE release ships it, define it in `application.properties`.
-Each mapping is one indexed entry, starting at index `0`:
+The `measurement_Unit.name` of the quantity definition and the `energy_Measurement_Unit.name` of the `TimeSeries` are
+the unit of the EDA time series, converted to upper case.
+It must be a CIM 1.12 unit code; of the units EDA uses, these are `KWH`, `MWH`, `GWH`, `KWT` and `MIN`.
+Quantities are never converted.
 
-```properties
-region-connector.at.eda.obis-code-mapping[0].obis-code=1-1:1.8.0 G.04
-region-connector.at.eda.obis-code-mapping[0].quantity-type=Active Energy
-region-connector.at.eda.obis-code-mapping[0].commodity-flow-occurence=consumption
-region-connector.at.eda.obis-code-mapping[0].quantity-qualifier=Tariff 1
-region-connector.at.eda.obis-code-mapping[0].measurement-unit-name=KWH
-```
-
-The same mapping as environment variables:
-
-```dotenv
-REGION_CONNECTOR_AT_EDA_OBISCODEMAPPING_0_OBISCODE=1-1:1.8.0 G.04
-REGION_CONNECTOR_AT_EDA_OBISCODEMAPPING_0_QUANTITYTYPE=Active Energy
-REGION_CONNECTOR_AT_EDA_OBISCODEMAPPING_0_COMMODITYFLOWOCCURENCE=consumption
-REGION_CONNECTOR_AT_EDA_OBISCODEMAPPING_0_QUANTITYQUALIFIER=Tariff 1
-REGION_CONNECTOR_AT_EDA_OBISCODEMAPPING_0_MEASUREMENTUNITNAME=KWH
-```
-
-`quantity-qualifier` is optional; all other fields are required.
-`commodity-flow-occurence` must be `consumption` or `production`, and `measurement-unit-name` must be a CIM unit code
-such as `KWH`.
-
-The region connector fails to start if an additional mapping redefines an OBIS code from the table above, contains an
-OBIS code twice, has a blank OBIS code, an OBIS code with leading or trailing whitespace or longer than 25 characters,
-misses a required field, or uses another commodity flow or an unknown unit.
-At startup, it logs the number of additional OBIS codes.
-
-A time series is left out of the CIM 1.12 document and a warning is logged if its OBIS code is missing or not mapped, or
-if its unit does not match the `measurement_Unit.name` of its quantity definition.
-Quantities are never converted or relabelled.
+A time series is left out of the CIM 1.12 document, and a warning is logged, if its OBIS code is missing or malformed,
+uses an unsupported value in A, C, D or E, or if its unit is missing or not a CIM 1.12 unit code.
 If no time series of a consumption record can be mapped, no CIM 1.12 document is sent for it.
 CIM 0.82 and 1.04 documents are not affected by this mapping.
 

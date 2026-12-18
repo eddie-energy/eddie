@@ -8,12 +8,13 @@ import energy.eddie.cim.CommonInformationModelVersions;
 import energy.eddie.cim.v1_12.*;
 import energy.eddie.cim.v1_12.vhd.*;
 import energy.eddie.regionconnector.at.api.AtPermissionRequest;
-import energy.eddie.regionconnector.at.eda.config.ObisCodeMappingConfiguration;
 import energy.eddie.regionconnector.at.eda.dto.*;
+import energy.eddie.regionconnector.at.eda.obis.ObisCode;
 import energy.eddie.regionconnector.at.eda.provider.EdaMeteringSeries;
 import energy.eddie.regionconnector.shared.cim.v0_82.EsmpTimeInterval;
 import energy.eddie.regionconnector.shared.cim.v1_12.vhd.VhdEnvelopeWrapper;
 import energy.eddie.regionconnector.shared.cim.v1_12.vhd.VhdPoints;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -21,21 +22,22 @@ import javax.xml.datatype.DatatypeFactory;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
 
 class IntermediateValidatedHistoricalDataMarketDocument {
     private static final Logger LOGGER = LoggerFactory.getLogger(IntermediateValidatedHistoricalDataMarketDocument.class);
+    private static final String ACTIVE_ENERGY = "Active Energy";
+    private static final String TOTAL = "Total";
     private final CommonInformationModelConfiguration cimConfig;
-    private final ObisCodeMappingConfiguration obisCodeMapping;
     private final EdaConsumptionRecord consumptionRecord;
     private final List<AtPermissionRequest> permissionRequests;
 
     IntermediateValidatedHistoricalDataMarketDocument(
             CommonInformationModelConfiguration cimConfig,
-            ObisCodeMappingConfiguration obisCodeMapping,
             IdentifiableConsumptionRecord consumptionRecord
     ) {
         this.cimConfig = cimConfig;
-        this.obisCodeMapping = obisCodeMapping;
         this.consumptionRecord = consumptionRecord.consumptionRecord();
         this.permissionRequests = consumptionRecord.permissionRequests();
     }
@@ -78,15 +80,53 @@ class IntermediateValidatedHistoricalDataMarketDocument {
         if (meterCode == null || meterCode.isBlank()) {
             return new Excluded(ExclusionReason.MISSING_METER_CODE);
         }
-        var definition = obisCodeMapping.quantityDefinitionFor(meterCode);
-        if (definition.isEmpty()) {
-            return new Excluded(ExclusionReason.UNMAPPED_METER_CODE);
+        var parsed = ObisCode.parse(meterCode);
+        if (parsed.isEmpty()) {
+            return new Excluded(ExclusionReason.MALFORMED_METER_CODE);
         }
-        var quantityDefinition = definition.get();
-        if (!quantityDefinition.getMeasurementUnitName().equals(energyData.billingUnit())) {
-            return new Excluded(ExclusionReason.UNIT_MISMATCH);
+        var obisCode = parsed.get();
+        if (obisCode.medium() != ObisCode.ELECTRICITY) {
+            return new Excluded(ExclusionReason.UNSUPPORTED_MEDIUM);
         }
-        return new Mapped(quantityDefinition);
+        var commodityFlowOccurence = commodityFlowOccurence(obisCode);
+        if (commodityFlowOccurence == null) {
+            return new Excluded(ExclusionReason.UNSUPPORTED_QUANTITY);
+        }
+        if (obisCode.measurementType() != ObisCode.ENERGY_PER_PERIOD) {
+            return new Excluded(ExclusionReason.UNSUPPORTED_MEASUREMENT_TYPE);
+        }
+        if (obisCode.tariff() != ObisCode.TOTAL) {
+            return new Excluded(ExclusionReason.UNSUPPORTED_TARIFF);
+        }
+        var unit = measurementUnit(energyData.billingUnit());
+        if (unit.isEmpty()) {
+            return new Excluded(ExclusionReason.UNKNOWN_UNIT);
+        }
+        return new Mapped(new QuantityDefinition()
+                                  .withQuantityType(ACTIVE_ENERGY)
+                                  .withCommodityFlowOccurence(commodityFlowOccurence)
+                                  .withQuantityQualifier(TOTAL)
+                                  .withMeasurementUnitName(unit.get()));
+    }
+
+    @Nullable
+    private static CommodityDirectionKind commodityFlowOccurence(ObisCode obisCode) {
+        return switch (obisCode.quantity()) {
+            case ObisCode.ACTIVE_ENERGY_IMPORT -> CommodityDirectionKind.CONSUMPTION;
+            case ObisCode.ACTIVE_ENERGY_EXPORT -> CommodityDirectionKind.PRODUCTION;
+            default -> null;
+        };
+    }
+
+    private static Optional<String> measurementUnit(@Nullable String billingUnit) {
+        if (billingUnit == null) {
+            return Optional.empty();
+        }
+        var unit = billingUnit.toUpperCase(Locale.ROOT);
+        if (EdaMeteringSeries.isKnownCode(unit, code -> StandardUnitOfMeasureTypeList.fromValue(code).value())) {
+            return Optional.of(unit);
+        }
+        return Optional.empty();
     }
 
     private void logExclusion(EnergyData energyData, ExclusionReason reason) {
@@ -191,8 +231,12 @@ class IntermediateValidatedHistoricalDataMarketDocument {
 
     enum ExclusionReason {
         MISSING_METER_CODE,
-        UNMAPPED_METER_CODE,
-        UNIT_MISMATCH
+        MALFORMED_METER_CODE,
+        UNSUPPORTED_MEDIUM,
+        UNSUPPORTED_QUANTITY,
+        UNSUPPORTED_MEASUREMENT_TYPE,
+        UNSUPPORTED_TARIFF,
+        UNKNOWN_UNIT
     }
 
     sealed interface SeriesClassification permits Mapped, Excluded {}

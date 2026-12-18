@@ -19,7 +19,6 @@ import javax.xml.datatype.DatatypeFactory;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.UnaryOperator;
 
 import static energy.eddie.regionconnector.at.eda.EdaRegionConnectorMetadata.AT_ZONE_ID;
 
@@ -148,8 +147,8 @@ class IntermediateValidatedHistoricalDataMarketDocument {
         return EdaMeteringSeries.measurementUnit(
                 energyData,
                 consumptionRecord.messageId(),
-                unit -> isKnown(unit, code -> StandardUnitOfMeasureTypeList.fromValue(code).value())
-                        || isKnown(unit, code -> LocalUnitOfMeasureType.fromValue(code).value())
+                unit -> EdaMeteringSeries.isKnownCode(unit, code -> StandardUnitOfMeasureTypeList.fromValue(code).value())
+                        || EdaMeteringSeries.isKnownCode(unit, code -> LocalUnitOfMeasureType.fromValue(code).value())
         );
     }
 
@@ -162,13 +161,5 @@ class IntermediateValidatedHistoricalDataMarketDocument {
                                .withEnergyQuantityQuality(point.quality()));
         }
         return points;
-    }
-
-    private static boolean isKnown(String code, UnaryOperator<String> converter) {
-        try {
-            return converter.apply(code) != null;
-        } catch (IllegalArgumentException e) {
-            return false;
-        }
     }
 }

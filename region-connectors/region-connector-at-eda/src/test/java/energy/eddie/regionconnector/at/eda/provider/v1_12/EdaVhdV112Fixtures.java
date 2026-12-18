@@ -5,7 +5,6 @@ package energy.eddie.regionconnector.at.eda.provider.v1_12;
 
 import energy.eddie.api.agnostic.Granularity;
 import energy.eddie.regionconnector.at.api.AtPermissionRequest;
-import energy.eddie.regionconnector.at.eda.config.ObisCodeMappingConfiguration;
 import energy.eddie.regionconnector.at.eda.dto.*;
 
 import java.math.BigDecimal;
@@ -19,12 +18,20 @@ import static energy.eddie.regionconnector.shared.utils.DateTimeUtils.endOfDay;
 final class EdaVhdV112Fixtures {
     static final String CONSUMPTION_METER_CODE = "1-1:1.9.0 P.01";
     static final String PRODUCTION_METER_CODE = "1-1:2.9.0 P.01";
+    static final List<String> SCOPED_METER_CODES = List.of(
+            "1-1:2.9.0 G.01",
+            "1-1:2.9.0 G.01T",
+            "1-1:1.9.0 G.01",
+            "1-1:1.9.0 G.01T",
+            "1-1:2.9.0 G.02",
+            "1-1:2.9.0 G.03",
+            "1-1:2.9.0 G.03R",
+            "1-1:1.9.0 P.01",
+            "1-1:2.9.0 P.01T",
+            "1-1:2.9.0 P.01"
+    );
 
     private EdaVhdV112Fixtures() {
-    }
-
-    static ObisCodeMappingConfiguration obisCodeMapping() {
-        return new ObisCodeMappingConfiguration(List.of());
     }
 
     static IdentifiableConsumptionRecord consumptionRecord(List<AtPermissionRequest> permissionRequests) {
