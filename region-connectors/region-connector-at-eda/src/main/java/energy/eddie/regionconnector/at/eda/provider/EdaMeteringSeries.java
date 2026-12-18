@@ -14,6 +14,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
+import java.util.function.UnaryOperator;
 
 /**
  * Interprets the energy data of an EDA consumption record independent of the CIM version.
@@ -53,6 +54,14 @@ public final class EdaMeteringSeries {
               .addArgument(messageId)
               .log("Got unknown unit {} for message {}");
         return null;
+    }
+
+    public static boolean isKnownCode(String code, UnaryOperator<String> converter) {
+        try {
+            return converter.apply(code) != null;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
     }
 
     public static List<SeriesPoint> points(EnergyData energyData, String messageId) {
