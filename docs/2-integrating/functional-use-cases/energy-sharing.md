@@ -198,3 +198,80 @@ The roles of the reference model map to EDDIE as follows:
 | Adding a metering point (procedure 4)                | Permission request for the CESU data need                                                                                           |
 | Removal by the CESU operator (procedure 6)           | [Termination](../messages/cim/permission-market-documents.md#termination-documents) of the permission request by the eligible party |
 | Removal by the final customer (procedure 7)          | Revocation of the permission by the final customer, reported as status `REVOKED`                                                    |
+
+## CIM messages
+
+The following documents are exchanged for energy sharing.
+The [message flow](../messages/messages.md#message-flow) page describes how messages are exchanged in general.
+
+| Document                                                                                                                  | Direction                | When                                                             |
+|---------------------------------------------------------------------------------------------------------------------------|--------------------------|------------------------------------------------------------------|
+| [Connection status message](../messages/agnostic.md#connection-status-messages)                                           | EDDIE to eligible party  | On every status change of the permission request                 |
+| [Permission market document](../messages/cim/permission-market-documents.md)                                              | EDDIE to eligible party  | On every status change of the permission request                 |
+| [Energy sharing reference data market document](../messages/cim/energy-sharing-reference-data-market-documents.md)        | EDDIE to eligible party  | Announces the participation factor of the metering point in the CESU |
+| [Validated historical data market document](../messages/cim/validated-historical-data-market-documents.md)                | EDDIE to eligible party  | When metered data of the metering point is available             |
+| [Termination document](../messages/cim/permission-market-documents.md#termination-documents)                             | Eligible party to EDDIE  | To remove the metering point from the CESU                       |
+
+How the EDA region connector maps its messages to the energy sharing reference data market document is shown in the [AT EDA mapping](../messages/cim/mappings.md#at-eda-mapping).
+To parse the documents, use the [client libraries](../messages/cim/client-libraries.md).
+
+## Outbound connector topics
+
+The [outbound connectors](../../1-running/outbound-connectors/outbound-connectors.md) deliver the documents to the eligible party and receive its termination documents.
+`<eddie-id>` is the EDDIE ID configured for the outbound connector.
+
+::: code-group
+
+```text [Kafka]
+ep.<eddie-id>.agnostic.connection-status-message
+ep.<eddie-id>.cim_0_82.permission-md
+ep.<eddie-id>.cim_1_12.energy-sharing-reference-data-md
+ep.<eddie-id>.cim_1_12.validated-historical-data-md
+fw.<eddie-id>.cim_0_82.termination-md
+```
+
+```text [AMQP]
+ep.<eddie-id>.agnostic.connection-status-message
+ep.<eddie-id>.cim_0_82.permission-md
+ep.<eddie-id>.cim_1_12.energy-sharing-reference-data-md
+ep.<eddie-id>.cim_1_12.validated-historical-data-md
+fw.<eddie-id>.cim_0_82.termination-md
+```
+
+```text [REST]
+/agnostic/connection-status-messages          agnostic-connection-status-messages:read
+/cim_0_82/permission-md                       cim-permission-md:read
+/cim_1_12/energy-sharing-reference-data-md    cim-energy-sharing-reference-data-md:read
+/cim_1_12/validated-historical-data-md        cim-validated-historical-data-md:read
+/cim_0_82/termination-md                      cim-termination-md:write
+```
+
+:::
+
+The REST tab lists each endpoint with the scope it requires.
+Use validated historical data in CIM v1.12, because older CIM versions don't carry the energy community related data.
+All topics, endpoints and their configuration are listed on the [Kafka](../../1-running/outbound-connectors/outbound-connector-kafka.md#topology), [AMQP](../../1-running/outbound-connectors/outbound-connector-amqp.md#topology) and [REST](../../1-running/outbound-connectors/outbound-connector-rest.md#scopes) pages.
+
+## Further information and references
+
+### Edge cases
+
+- **The CESU data need is not offered:** no supported region connector is configured, or the EDA region connector has no `region-connector.at.eda.energy-community-id`.
+- **More than one CESU data need:** a permission request with more than one CESU data need is rejected.
+- **No consent:** the permission request ends as `REJECTED` or `TIMED_OUT`, as described in the [permission process model](../permission-requests.md#permission-process-model).
+- **Removal date:** with the EDA region connector, a metering point is removed from the CESU on the next day at the earliest.
+
+### Legislation
+
+- [Directive (EU) 2019/944](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32019L0944) on common rules for the internal market for electricity, which defines energy sharing, active customers and citizen energy communities
+- [Directive (EU) 2018/2001](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32018L2001) on the promotion of the use of energy from renewable sources, which defines renewable energy communities
+- [Implementing Regulation (EU) 2023/1162](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32023R1162) on interoperability requirements for access to metering and consumption data
+
+### Related pages
+
+- [Data needs](../data-needs.md)
+- [Permission requests](../permission-requests.md)
+- [EDDIE button](../../1-running/eddie-button/eddie-button.md)
+- [EDA region connector](../../1-running/region-connectors/region-connector-at-eda.md)
+- [Energy sharing reference data market documents](../messages/cim/energy-sharing-reference-data-market-documents.md)
+- [Outbound connectors](../../1-running/outbound-connectors/outbound-connectors.md)
