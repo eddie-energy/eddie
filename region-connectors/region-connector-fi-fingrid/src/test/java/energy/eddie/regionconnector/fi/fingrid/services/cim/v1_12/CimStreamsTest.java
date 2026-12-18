@@ -70,7 +70,18 @@ class CimStreamsTest {
         assertNotNull(v112);
         assertEquals(1, v104.size());
         assertEquals(1, v112.size());
-        assertEquals(List.of(), ValidatedHistoricalDataVersionComparator.differences(v104.getFirst(), v112.getFirst()));
+        assertEquals(List.of(), ValidatedHistoricalDataVersionComparator.differencesIgnoring(
+                v104.getFirst(), v112.getFirst(),
+                "energyQuantity.quantity", "energyQualityQuantity.quantity", "energyQualityQuantity.quality"));
+        var points104 = v104.getFirst().getMarketDocument().getTimeSeries().getFirst().getPeriods().getFirst().getPoints();
+        var points112 = v112.getFirst().getVHDMarketDocument().getTimeSeries().getFirst().getSeriesPeriods().getFirst().getPoints();
+        assertEquals(points104.size(), points112.size());
+        for (int i = 0; i < points104.size(); i++) {
+            assertEquals(0, points104.get(i).getEnergyQualityQuantityQuantity()
+                                       .compareTo(points112.get(i).getEnergyQuantity().getQuantity()));
+            assertNull(points112.get(i).getEnergyQuantity().getQuality());
+            assertNull(points112.get(i).getEnergyQualityQuantity());
+        }
         var envelope = v112.getFirst();
         assertEquals("FI", envelope.getMessageDocumentHeader().getMetaInformation().getRegionCountry());
         var vhd = envelope.getVHDMarketDocument();

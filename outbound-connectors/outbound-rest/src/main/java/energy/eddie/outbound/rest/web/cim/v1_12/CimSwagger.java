@@ -254,8 +254,8 @@ public interface CimSwagger {
                     @Parameter(
                             name = "countryCode",
                             in = ParameterIn.QUERY,
-                            description = "Filters the near real-time data market documents by the country, is a uppercase two letter country code",
-                            schema = @Schema(implementation = String.class, pattern = "N[A-Z]{2}")
+                            description = "Filters the near real-time data market documents by the country, is a two letter ISO country code",
+                            schema = @Schema(implementation = String.class, pattern = "[A-Za-z]{2}")
                     ),
                     @Parameter(
                             name = "regionConnectorId",
@@ -335,6 +335,14 @@ public interface CimSwagger {
                                                       "value": "AT0030000000000000000000030107193",
                                                       "codingScheme": "NAT"
                                                     },
+                                                    "QuantityDefinition": [
+                                                      {
+                                                        "quantityType": "Active Energy",
+                                                        "commodityFlowOccurence": "consumption",
+                                                        "quantityQualifier": "Total",
+                                                        "measurement_Unit.name": "KWH"
+                                                      }
+                                                    ],
                                                     "Series_Period": [
                                                       {
                                                         "resolution": "PT15M",
@@ -345,8 +353,9 @@ public interface CimSwagger {
                                                         "Point": [
                                                           {
                                                             "position": 1,
-                                                            "energy_Quantity.quantity": 0.123,
-                                                            "energy_Quantity.quality": "A04"
+                                                            "Energy_Quantity": {
+                                                              "quantity": 0.123
+                                                            }
                                                           }
                                                         ]
                                                       }
@@ -427,6 +436,14 @@ public interface CimSwagger {
                                                                 "value": "AT0030000000000000000000030107193",
                                                                 "codingScheme": "NAT"
                                                               },
+                                                              "QuantityDefinition": [
+                                                                {
+                                                                  "quantityType": "Active Energy",
+                                                                  "commodityFlowOccurence": "consumption",
+                                                                  "quantityQualifier": "Total",
+                                                                  "measurement_Unit.name": "KWH"
+                                                                }
+                                                              ],
                                                               "Series_Period": [
                                                                 {
                                                                   "resolution": "PT15M",
@@ -437,8 +454,9 @@ public interface CimSwagger {
                                                                   "Point": [
                                                                     {
                                                                       "position": 1,
-                                                                      "energy_Quantity.quantity": 0.123,
-                                                                      "energy_Quantity.quality": "A04"
+                                                                      "Energy_Quantity": {
+                                                                        "quantity": 0.123
+                                                                      }
                                                                     }
                                                                   ]
                                                                 }
@@ -457,7 +475,7 @@ public interface CimSwagger {
                                     examples = @ExampleObject(
                                             // language=XML
                                             value = """
-                                                    <Envelope xmlns="https://insieme.energy/CEEDS_ValidatedHistoricalDataDocument_v1.12.38">
+                                                    <Envelope xmlns="https://insieme.energy/CEEDS_ValidatedHistoricalDataDocument_v1.12.41">
                                                         <MessageDocumentHeader>
                                                             <creationDateTime>2026-11-09T07:59:39Z</creationDateTime>
                                                             <MetaInformation>
@@ -484,6 +502,12 @@ public interface CimSwagger {
                                                                 <dateAndOrTime.dateTime>2026-11-05T23:00:00Z</dateAndOrTime.dateTime>
                                                                 <energy_Measurement_Unit.name>KWH</energy_Measurement_Unit.name>
                                                                 <accountingPoint.mRID codingScheme="NAT">AT0030000000000000000000030107193</accountingPoint.mRID>
+                                                                <QuantityDefinition>
+                                                                    <quantityType>Active Energy</quantityType>
+                                                                    <commodityFlowOccurence>consumption</commodityFlowOccurence>
+                                                                    <quantityQualifier>Total</quantityQualifier>
+                                                                    <measurement_Unit.name>KWH</measurement_Unit.name>
+                                                                </QuantityDefinition>
                                                                 <Series_Period>
                                                                     <resolution>PT15M</resolution>
                                                                     <timeInterval>
@@ -492,8 +516,9 @@ public interface CimSwagger {
                                                                     </timeInterval>
                                                                     <Point>
                                                                         <position>1</position>
-                                                                        <energy_Quantity.quantity>0.123</energy_Quantity.quantity>
-                                                                        <energy_Quantity.quality>A04</energy_Quantity.quality>
+                                                                        <Energy_Quantity>
+                                                                            <quantity>0.123</quantity>
+                                                                        </Energy_Quantity>
                                                                     </Point>
                                                                 </Series_Period>
                                                             </TimeSeries>
@@ -822,8 +847,8 @@ public interface CimSwagger {
                     @Parameter(
                             name = "countryCode",
                             in = ParameterIn.QUERY,
-                            description = "Filters the acknowledgement market documents by the country, is a uppercase two letter country code",
-                            schema = @Schema(implementation = String.class, pattern = "N[A-Z]{2}")
+                            description = "Filters the acknowledgement market documents by the country, is a two letter ISO country code",
+                            schema = @Schema(implementation = String.class, pattern = "[A-Za-z]{2}")
                     ),
                     @Parameter(
                             name = "regionConnectorId",
@@ -1323,8 +1348,8 @@ public interface CimSwagger {
                     @Parameter(
                             name = "countryCode",
                             in = ParameterIn.QUERY,
-                            description = "Filters the min-max envelope market documents forwarded to the eligible party by the country, is a uppercase two letter country code",
-                            schema = @Schema(implementation = String.class, pattern = "N[A-Z]{2}")
+                            description = "Filters the min-max envelope market documents forwarded to the eligible party by the country, is a two letter ISO country code",
+                            schema = @Schema(implementation = String.class, pattern = "[A-Za-z]{2}")
                     ),
                     @Parameter(
                             name = "regionConnectorId",
@@ -1572,8 +1597,8 @@ public interface CimSwagger {
                     @Parameter(
                             name = "countryCode",
                             in = ParameterIn.QUERY,
-                            description = "Filters the energy sharing reference data market documents by the country, is a uppercase two letter country code",
-                            schema = @Schema(implementation = String.class, pattern = "N[A-Z]{2}")
+                            description = "Filters the energy sharing reference data market documents by the country, is a two letter ISO country code",
+                            schema = @Schema(implementation = String.class, pattern = "[A-Za-z]{2}")
                     ),
                     @Parameter(
                             name = "regionConnectorId",
@@ -1862,8 +1887,8 @@ public interface CimSwagger {
                     @Parameter(
                             name = "countryCode",
                             in = ParameterIn.QUERY,
-                            description = "Filters the request permission market documents by the country, is a uppercase two letter country code",
-                            schema = @Schema(implementation = String.class, pattern = "N[A-Z]{2}")
+                            description = "Filters the request permission market documents by the country, is a two letter ISO country code",
+                            schema = @Schema(implementation = String.class, pattern = "[A-Za-z]{2}")
                     ),
                     @Parameter(
                             name = "regionConnectorId",

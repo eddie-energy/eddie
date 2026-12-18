@@ -156,7 +156,7 @@ class FallbackXmlMessageConverterTest {
         var collection = collectionMsg.getBodyAsString();
         assertAll(
                 () -> assertTrue(collection.contains("ValidatedHistoricalDataMarketDocuments"), collection),
-                () -> assertTrue(collection.contains("https://insieme.energy/CEEDS_ValidatedHistoricalDataDocument_v1.12.38"),
+                () -> assertTrue(collection.contains("https://insieme.energy/CEEDS_ValidatedHistoricalDataDocument_v1.12.41"),
                                  collection),
                 () -> assertTrue(collection.contains("<ns2:mRID>mrid</ns2:mRID>") || collection.contains(">mrid<"),
                                  collection)

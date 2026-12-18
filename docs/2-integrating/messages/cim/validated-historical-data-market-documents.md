@@ -16,6 +16,8 @@ Compared to CIM v1.04, CIM v1.12 has the following differences:
 - `marketEvaluationPoint.*` was renamed to `accountingPoint.*`.
 - `TimeSeries.dateAndOrTime.dateTime` is mandatory. If the region connector provides no such timestamp, the creation time of the document is used.
 - `MetaInformation.regionCountry` contains the upper-case ISO 3166-1 alpha-2 country code, for example `AT`, instead of the national coding scheme.
+- The values of a `Point` are nested in `Energy_Quantity` with `quantity`.
+- A `TimeSeries` can contain a `QuantityDefinition` that describes all its points once: `quantityType`, `commodityFlowOccurence`, `quantityQualifier` and `measurement_Unit.name`. Currently, only the AT EDA region connector provides it.
 The following is an example of a validated historical data market document.
 
 ::: code-group
@@ -208,7 +210,7 @@ The following is an example of a validated historical data market document.
 
 ```xml [v1.12]
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<ns2:Envelope xmlns:ns2="https://insieme.energy/CEEDS_ValidatedHistoricalDataDocument_v1.12.38">
+<ns2:Envelope xmlns:ns2="https://insieme.energy/CEEDS_ValidatedHistoricalDataDocument_v1.12.41">
     <ns2:MessageDocumentHeader>
         <!-- creation datetime of the envelope -->
         <ns2:creationDateTime>2026-11-09T07:59:39Z</ns2:creationDateTime>
@@ -255,16 +257,23 @@ The following is an example of a validated historical data market document.
             <ns2:energyQuality_Measurement_Unit.name>C62</ns2:energyQuality_Measurement_Unit.name>
             <!-- The mRID of the accounting point, for example the metering point ID -->
             <ns2:accountingPoint.mRID codingScheme="NAT">AT0030000000000000000000030107193</ns2:accountingPoint.mRID>
+            <!-- Describes all points of this time series -->
+            <ns2:QuantityDefinition>
+                <ns2:quantityType>Active Energy</ns2:quantityType>
+                <ns2:commodityFlowOccurence>consumption</ns2:commodityFlowOccurence>
+                <ns2:quantityQualifier>Total</ns2:quantityQualifier>
+                <ns2:measurement_Unit.name>KWH</ns2:measurement_Unit.name>
+            </ns2:QuantityDefinition>
             <ns2:Series_Period>
                 <!-- the resolution of the measurements in ISO 8601 duration -->
                 <ns2:resolution>P0Y0M0DT0H15M0.000S</ns2:resolution>
                 <ns2:Point>
                     <!-- Is the index of the Point, the index starts with 1 and is always positive -->
                     <ns2:position>1</ns2:position>
-                    <!-- Measurement quantity -->
-                    <ns2:energy_Quantity.quantity>0.123</ns2:energy_Quantity.quantity>
-                    <!-- Describes if the value was measured, interpolated, etc -->
-                    <ns2:energy_Quantity.quality>A04</ns2:energy_Quantity.quality>
+                    <ns2:Energy_Quantity>
+                        <!-- Measurement quantity -->
+                        <ns2:quantity>0.123</ns2:quantity>
+                    </ns2:Energy_Quantity>
                 </ns2:Point>
                 <ns2:timeInterval>
                     <!-- Start of the period -->
