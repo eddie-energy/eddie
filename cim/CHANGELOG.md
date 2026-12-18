@@ -147,6 +147,5 @@ For more information, see [Common Information Model Client Libraries](https://ar
 ## 3.16.0 - 2026-12-14
 
 - Update the validated historical data market document for CIM version `1.12` to schema version `1.12.41`
-  - The namespace changes to `https://insieme.energy/CEEDS_ValidatedHistoricalDataDocument_v1.12.41`
   - A `TimeSeries` can describe its quantities once with `QuantityDefinition`
   - The values of a `Point` are nested in `Energy_Quantity` with `quantity`
