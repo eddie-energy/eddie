@@ -80,6 +80,53 @@ connection.
 If you are using EDDIE, the region connector should appear in the list of available
 region connectors if it has been configured correctly.
 
+## Energy communities
+
+The EDA region connector supports the [energy sharing](../../2-integrating/functional-use-cases/energy-sharing.md) use case.
+An eligible party that operates an energy community can add metering points to its energy community and remove them again.
+
+To offer the CESU data need, set `region-connector.at.eda.energy-community-id`.
+For energy communities, `region-connector.at.eda.eligibleparty.id` can be the energy community partner ID.
+Both properties are described in the [configuration](#configuration-of-the-region-connector).
+Metered data is available in the granularities `PT15M` and `P1D`.
+How the region connector maps its messages to the [energy sharing reference data market document](../../2-integrating/messages/cim/energy-sharing-reference-data-market-documents.md) is shown in the [AT EDA mapping](../../2-integrating/messages/cim/mappings.md#at-eda-mapping).
+
+### Supported functions
+
+> [!WARNING]
+> This section shows the current development state and planned work.
+> Only functions marked as **Available** can be used today.
+> The status of all other functions may change.
+
+| Function                                                                             | Status                                                                             |
+|--------------------------------------------------------------------------------------|------------------------------------------------------------------------------------|
+| Add a metering point to the energy community, optionally with a participation factor | **Available**                                                                      |
+| Remove a metering point on behalf of the energy community operator                   | **Available**                                                                      |
+| Remove a metering point on behalf of the final customer                              | **Available**                                                                      |
+| Access of a member to the metered data of its own metering point                     | **Available** as validated historical data                                         |
+| Import of memberships agreed outside EDDIE                                           | **Available**, see [importing permission requests](#importing-permission-requests) |
+| Receive self-consumption information from dynamic allocation                         | In progress                                                                        |
+| Change the allocation mechanism of the energy community                              | Planned                                                                            |
+| Share energy community data of a metering point with another eligible party          | Under evaluation                                                                   |
+| Receive self-consumption information without intervention of the energy community    | Under evaluation                                                                   |
+| Internal settlement of the energy community                                          | Under evaluation                                                                   |
+| Functions for flexibility markets, energy management and flexibility settlement      | Not yet planned                                                                    |
+| Register an energy community                                                         | Outside EDDIE                                                                      |
+| Check whether a metering point may join the energy community                         | Outside EDDIE, see below                                                           |
+
+### Checking whether a metering point may join
+
+The grid operator answers whether a metering point may join an energy community with a proximity check ("Nahebereichsauskunft").
+By law (§70 Abs 6 Z4 ElWG), the grid operator has to give this information within 14 days.
+The official Austrian guides describe the check for each type of community:
+[renewable energy community (EEG)](https://energiegemeinschaften.gv.at/eeg-erste-ueberlegungen-konzept/),
+[citizen energy community (BEG)](https://energiegemeinschaften.gv.at/beg-erste-ueberlegungen-konzept/) and
+[peer-to-peer contract](https://energiegemeinschaften.gv.at/1-teilnahmekreis-von-peer-to-peer-vertraegen/).
+
+### Removal date
+
+A metering point is removed from the energy community on the next day at the earliest.
+
 ## Consents for multiple metering points
 
 An EDA acceptance can grant access to several metering points for one request.

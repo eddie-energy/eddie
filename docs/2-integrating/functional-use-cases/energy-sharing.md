@@ -94,66 +94,11 @@ That page also describes all attributes, events and styling options.
 
 ## Supported region connectors
 
-| Region connector                                                    | Country | Granularities  | Energy sharing reference data |
-|---------------------------------------------------------------------|---------|----------------|-------------------------------|
-| [EDA](../../1-running/region-connectors/region-connector-at-eda.md) | Austria | `PT15M`, `P1D` | yes                           |
+| Country | Region connector | Details                                                                                               |
+|---------|------------------|-------------------------------------------------------------------------------------------------------|
+| Austria | EDA              | [Energy communities](../../1-running/region-connectors/region-connector-at-eda.md#energy-communities) |
 
-The EDA region connector offers the CESU data need only if `region-connector.at.eda.energy-community-id` is set.
-For energy communities, `region-connector.at.eda.eligibleparty.id` can be the energy community partner ID.
-Both properties are described in the [configuration of the EDA region connector](../../1-running/region-connectors/region-connector-at-eda.md#configuration-of-the-region-connector).
-
-Memberships that were agreed outside EDDIE can be [imported as permission requests](../../1-running/region-connectors/region-connector-at-eda.md#importing-permission-requests).
-Other region connectors don't support the CESU data need.
-
-## Reference model implementation
-
-EDDIE implements parts of the collective energy sharing reference model of the INSIEME project.
-The following table lists the procedures of the reference model and their status in EDDIE.
-
-> [!WARNING]
-> This section shows the current development state and planned work.
-> Only procedures marked as **Available** can be used today.
-> The status of all other procedures may change.
-
-| #   | Procedure                                                                 | Status in EDDIE                            |
-|-----|---------------------------------------------------------------------------|--------------------------------------------|
-| 1   | Register a CESU                                                           | Outside EDDIE                              |
-| 2   | CESU operator checks if a metering point may join a CESU                  | Outside EDDIE, see note below              |
-| 3   | Final customer checks if a metering point may join a CESU                 | Outside EDDIE, see note below              |
-| 4   | CESU operator adds a metering point to a CESU, optionally with a share    | **Available**                              |
-| 5   | CESU operator shares CESU data of a metering point with an eligible party | Under evaluation                           |
-| 6   | CESU operator removes a metering point from a CESU                        | **Available**                              |
-| 7   | Final customer removes a metering point from a CESU                       | **Available**                              |
-| 8   | Support of short-term flexibility markets                                 | Not yet planned                            |
-| 9   | Energy management with or without flexibility provision                   | Not yet planned                            |
-| 10  | Flexibility verification and settlement                                   | Not yet planned                            |
-| 11a | Self-consumption information without CESU intervention                    | Under evaluation                           |
-| 11b | Self-consumption information from dynamic allocation                      | In progress                                |
-| 12  | CESU internal settlement                                                  | Under evaluation                           |
-| 13  | Direct access of a CESU member to its own data                            | **Available** as validated historical data |
-| 14  | Change the allocation mechanism of a CESU                                 | Planned                                    |
-| 15  | Company qualification for flexibility markets                             | Outside EDDIE                              |
-| 16  | Asset qualification for flexibility markets                               | Not yet planned                            |
-
-> [!NOTE]
-> In Austria, the grid operator answers whether a metering point may join an energy community (procedures 2 and 3) with a proximity check ("Nahebereichsauskunft").
-> By law (§70 Abs 6 Z4 ElWG), the grid operator has to give this information within 14 days.
-> The official Austrian guides describe the check for each type of community:
-> [renewable energy community (EEG)](https://energiegemeinschaften.gv.at/eeg-erste-ueberlegungen-konzept/),
-> [citizen energy community (BEG)](https://energiegemeinschaften.gv.at/beg-erste-ueberlegungen-konzept/) and
-> [peer-to-peer contract](https://energiegemeinschaften.gv.at/1-teilnahmekreis-von-peer-to-peer-vertraegen/).
-
-The roles of the reference model map to EDDIE as follows:
-
-| Reference model                                      | EDDIE                                                                                                                               |
-|------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------|
-| CESU operator                                        | Eligible party that integrates EDDIE                                                                                                |
-| Final customer, CESU member                          | Final customer who uses the [EDDIE button](../../1-running/eddie-button/eddie-button.md)                                            |
-| Permission administrator, metered data administrator | Permission administrator and metered data administrator, reached through the region connector                                       |
-| Share of the energy allocation                       | `participationFactor` and `energyDirection` of the [CESU data need](#create-a-cesu-data-need)                                       |
-| Adding a metering point (procedure 4)                | Permission request for the CESU data need                                                                                           |
-| Removal by the CESU operator (procedure 6)           | [Termination](../messages/cim/permission-market-documents.md#termination-documents) of the permission request by the eligible party |
-| Removal by the final customer (procedure 7)          | Revocation of the permission by the final customer, reported as status `REVOKED`                                                    |
+The linked region connector page describes which energy sharing functions are available, how to configure the region connector and what to consider in that country.
 
 ## CIM messages
 
@@ -167,7 +112,6 @@ The [message flow](../messages/messages.md#message-flow) page describes how mess
 | (3) | [Validated historical data market document](../messages/cim/validated-historical-data-market-documents.md)         | EDDIE to eligible party | When metered data of the metering point is available                 |
 | (4) | [Termination document](../messages/cim/permission-market-documents.md#termination-documents)                       | Eligible party to EDDIE | To remove the metering point from the CESU                           |
 
-How the EDA region connector maps its messages to the energy sharing reference data market document is shown in the [AT EDA mapping](../messages/cim/mappings.md#at-eda-mapping).
 To parse the documents, use the [client libraries](../messages/cim/client-libraries.md).
 
 The following diagram shows the three processes EDDIE supports for energy sharing and where each document of the table is sent:
@@ -242,10 +186,6 @@ All topics, endpoints and their configuration are listed on the [Kafka](../../1-
 
 ## Further information and references
 
-### Edge cases
-
-- **Removal date:** with the EDA region connector, a metering point is removed from the CESU on the next day at the earliest.
-
 ### Legislation
 
 - [Directive (EU) 2019/944](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32019L0944) on common rules for the internal market for electricity, which defines energy sharing, active customers and citizen energy communities
@@ -257,6 +197,6 @@ All topics, endpoints and their configuration are listed on the [Kafka](../../1-
 - [Data needs](../data-needs.md)
 - [Permission requests](../permission-requests.md)
 - [EDDIE button](../../1-running/eddie-button/eddie-button.md)
-- [EDA region connector](../../1-running/region-connectors/region-connector-at-eda.md)
+- [Region connectors](../../1-running/region-connectors/region-connectors.md)
 - [Energy sharing reference data market documents](../messages/cim/energy-sharing-reference-data-market-documents.md)
 - [Outbound connectors](../../1-running/outbound-connectors/outbound-connectors.md)
