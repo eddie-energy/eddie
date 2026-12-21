@@ -5,6 +5,7 @@ package energy.eddie.aiida.errors;
 
 import api.ValidationErrors;
 import com.fasterxml.jackson.databind.exc.InvalidFormatException;
+import energy.eddie.aiida.errors.acknowledgement.InvalidCustomerAcknowledgementException;
 import energy.eddie.aiida.errors.auth.InvalidUserException;
 import energy.eddie.aiida.errors.auth.UnauthorizedException;
 import energy.eddie.aiida.errors.connectionlimit.ConnectionLimitMonitoringNotAllowedException;
@@ -94,6 +95,7 @@ public class GlobalExceptionHandler {
             ImageFormatException.class,
             ImageReadException.class,
             InvalidDataSourceTypeException.class,
+            InvalidCustomerAcknowledgementException.class,
             IncompatibleDataSourceException.class,
             InvalidInboundPermissionException.class,
             InvalidOutboundPermissionException.class,

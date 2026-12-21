@@ -5,6 +5,9 @@ package energy.eddie.aiida.services.inbound;
 
 import energy.eddie.aiida.adapters.datasource.inbound.InboundMqttClientRegistry;
 import energy.eddie.aiida.adapters.datasource.inbound.ack.AckFormatterStrategy;
+import energy.eddie.aiida.adapters.datasource.inbound.ack.CustomerAcknowledgementFormatter;
+import energy.eddie.aiida.dtos.acknowledgement.CustomerAcknowledgementDto;
+import energy.eddie.aiida.dtos.acknowledgement.CustomerAcknowledgementStatus;
 import energy.eddie.aiida.models.datasource.mqtt.inbound.InboundDataSource;
 import energy.eddie.aiida.models.record.InboundProcessingResult;
 import energy.eddie.aiida.models.record.InboundRecord;
@@ -27,6 +30,7 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class AcknowledgementPublisherTest {
+    private static final UUID PERMISSION_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
     private static final UUID DATA_SOURCE_ID = UUID.fromString("00000000-0000-0000-0000-000000000002");
 
     @Mock
@@ -35,6 +39,8 @@ class AcknowledgementPublisherTest {
     private ObjectMapper objectMapper;
     @Mock
     private AckFormatterStrategy formatter;
+    @Mock
+    private CustomerAcknowledgementFormatter customerAcknowledgementFormatter;
     @Mock
     private IMqttAsyncClient mqttClient;
     @Mock
@@ -104,6 +110,30 @@ class AcknowledgementPublisherTest {
     }
 
     @Test
+    void publish_customerAcknowledgement_usesExistingCimTopic() throws Exception {
+        var acknowledgement = new CustomerAcknowledgementDto(
+                PERMISSION_ID,
+                "document-1",
+                2,
+                CustomerAcknowledgementStatus.ACCEPTED,
+                null
+        );
+        when(dataSource.acknowledgementTopic()).thenReturn("ack/topic");
+        when(dataSource.id()).thenReturn(DATA_SOURCE_ID);
+        when(mqttClientRegistry.clientFor(DATA_SOURCE_ID)).thenReturn(Optional.of(mqttClient));
+        var envelope = new AcknowledgementEnvelope();
+        when(customerAcknowledgementFormatter.convert(dataSource, acknowledgement)).thenReturn(envelope);
+        when(objectMapper.writeValueAsBytes(envelope)).thenReturn(new byte[]{4, 5, 6});
+
+        publisher(List.of()).publishCustomerAcknowledgement(dataSource, acknowledgement);
+
+        verify(mqttClient).publish(eq("ack/topic/acknowledgement-cim-v1-12"),
+                                   aryEq(new byte[]{4, 5, 6}),
+                                   eq(0),
+                                   eq(false));
+    }
+
+    @Test
     void constructor_rejectsMultipleFormattersForOneSchema() {
         var duplicate = mock(AckFormatterStrategy.class);
         when(formatter.supportedSchema()).thenReturn(AiidaSchema.OPAQUE);
@@ -114,6 +144,9 @@ class AcknowledgementPublisherTest {
     }
 
     private AcknowledgementPublisher publisher(List<AckFormatterStrategy> formatters) {
-        return new AcknowledgementPublisher(mqttClientRegistry, objectMapper, formatters);
+        return new AcknowledgementPublisher(mqttClientRegistry,
+                                            objectMapper,
+                                            customerAcknowledgementFormatter,
+                                            formatters);
     }
 }
