@@ -35,6 +35,7 @@ import static energy.eddie.regionconnector.at.eda.provider.v1_12.EdaVhdV112Fixtu
 import static energy.eddie.regionconnector.at.eda.provider.v1_12.EdaVhdV112Fixtures.SCOPED_METER_CODES;
 import static energy.eddie.regionconnector.shared.utils.DateTimeUtils.endOfDay;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.*;
 
 class IntermediateValidatedHistoricalDataMarketDocumentTest {
@@ -248,7 +249,7 @@ class IntermediateValidatedHistoricalDataMarketDocumentTest {
 
     @ParameterizedTest
     @CsvSource(nullValues = "null", value = {
-            "1-1:1.8.0 P.01,  KWH",
+            "1-1:1.4.0 P.01,  KWH",
             "1-1:2.9.0 G.01,  KVARH",
             "1-1:2.9.0 G.01,  null",
             "null,            KWH",
@@ -277,80 +278,90 @@ class IntermediateValidatedHistoricalDataMarketDocumentTest {
 
     @ParameterizedTest
     @CsvSource(nullValues = "null", value = {
-            "garbage,         KWH,   MALFORMED_METER_CODE",
-            "1-1:1.9.0P.01,   KWH,   MALFORMED_METER_CODE",
-            "7-1:1.9.0 G.01,  KWH,   UNSUPPORTED_MEDIUM",
-            "1-1:3.9.0 P.01,  KWH,   UNSUPPORTED_QUANTITY",
-            "1-1:1.8.0 P.01,  KWH,   UNSUPPORTED_MEASUREMENT_TYPE",
-            "1-1:1.7.0 P.01,  KWH,   UNSUPPORTED_MEASUREMENT_TYPE",
-            "1-1:1.9.1 G.01,  KWH,   UNSUPPORTED_TARIFF",
-            "1-1:2.9.0 G.01,  KVARH, UNKNOWN_UNIT",
-            "1-1:2.9.0 G.01,  M3,    UNKNOWN_UNIT",
-            "1-1:2.9.0 G.01,  null,  UNKNOWN_UNIT",
-            "null,            KWH,   MISSING_METER_CODE",
-            "'',              KWH,   MISSING_METER_CODE",
+            "garbage,         KWH,   does not match OBIS code format",
+            "1-1:1.9.0P.01,   KWH,   does not match OBIS code format",
+            "7-1:1.9.0 G.01,  KWH,   Unsupported medium: 7",
+            "1-1:3.9.0 P.01,  KWH,   Unsupported quantity: 3",
+            "1-1:1.4.0 P.01,  KWH,   Unsupported measurement type: 4",
+            "1-1:1.5.0 P.01,  KWT,   Unsupported measurement type: 5",
+            "1-1:1.9.1 G.01,  KWH,   Unsupported tariff: 1",
+            "1-1:2.9.0 G.01,  KVARH, Unknown CIM 1.12 unit: KVARH",
+            "1-1:2.9.0 G.01,  M3,    Unknown CIM 1.12 unit: M3",
+            "1-1:2.9.0 G.01,  null,  Missing unit",
+            "null,            KWH,   Missing meter code",
+            "'',              KWH,   Missing meter code",
     })
-    void classify_unmappableSeries_returnsExclusionReason(
+    void quantityDefinition_unmappableSeries_throwsWithReason(String meterCode, String unit, String reason) {
+        // Given
+        var energyData = energyData(meterCode, unit, BigDecimal.ONE);
+
+        // When & Then
+        assertThatThrownBy(() -> IntermediateValidatedHistoricalDataMarketDocument.quantityDefinition(energyData))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining(reason);
+    }
+
+    @Test
+    void quantityDefinition_mappedSeries_returnsQuantityDefinition() {
+        // Given
+        var energyData = energyData("1-1:2.9.0 G.03R", "KWH", BigDecimal.ONE);
+
+        // When
+        var res = IntermediateValidatedHistoricalDataMarketDocument.quantityDefinition(energyData);
+
+        // Then
+        assertThat(res)
+                .usingRecursiveComparison()
+                .isEqualTo(new QuantityDefinition()
+                                   .withQuantityType("Active Energy")
+                                   .withCommodityFlowOccurence(CommodityDirectionKind.PRODUCTION)
+                                   .withQuantityQualifier("Total")
+                                   .withMeasurementUnitName("KWH"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "1-1:1.9.0 G.01, KWH, Active Energy, Total,         CONSUMPTION",
+            "1-1:1.8.0 P.01, KWH, Active Energy, Total,         CONSUMPTION",
+            "1-1:2.8.0 P.01, KWH, Active Energy, Total,         PRODUCTION",
+            "1-1:1.7.0 P.01, KWT, Active Power,  Instantaneous, CONSUMPTION",
+            "1-1:2.7.0 P.01, KWT, Active Power,  Instantaneous, PRODUCTION",
+            "1-1:1.6.0 P.01, KWT, Active Power,  Maximum,       CONSUMPTION",
+            "1-1:2.6.0 P.01, KWT, Active Power,  Maximum,       PRODUCTION",
+    })
+    void quantityDefinition_measurementType_derivesQuantityTypeAndQualifier(
             String meterCode,
             String unit,
-            IntermediateValidatedHistoricalDataMarketDocument.ExclusionReason reason
+            String quantityType,
+            String qualifier,
+            CommodityDirectionKind commodityFlowOccurrence
     ) {
         // Given
-        var doc = new IntermediateValidatedHistoricalDataMarketDocument(
-                cimConfig,
-                recordOf(energy(Granularity.PT15M))
-        );
+        var energyData = energyData(meterCode, unit, BigDecimal.ONE);
 
         // When
-        var res = doc.classify(energyData(meterCode, unit, BigDecimal.ONE));
-
-        // Then
-        assertEquals(new IntermediateValidatedHistoricalDataMarketDocument.Excluded(reason), res);
-    }
-
-    @Test
-    void classify_mappedSeries_returnsQuantityDefinition() {
-        // Given
-        var doc = new IntermediateValidatedHistoricalDataMarketDocument(
-                cimConfig,
-                recordOf(energy(Granularity.PT15M))
-        );
-
-        // When
-        var res = doc.classify(energyData("1-1:2.9.0 G.03R", "KWH", BigDecimal.ONE));
+        var res = IntermediateValidatedHistoricalDataMarketDocument.quantityDefinition(energyData);
 
         // Then
         assertThat(res)
-                .isInstanceOfSatisfying(
-                        IntermediateValidatedHistoricalDataMarketDocument.Mapped.class,
-                        mapped -> assertThat(mapped.definition())
-                                .usingRecursiveComparison()
-                                .isEqualTo(new QuantityDefinition()
-                                                   .withQuantityType("Active Energy")
-                                                   .withCommodityFlowOccurence(CommodityDirectionKind.PRODUCTION)
-                                                   .withQuantityQualifier("Total")
-                                                   .withMeasurementUnitName("KWH"))
-                );
+                .usingRecursiveComparison()
+                .isEqualTo(new QuantityDefinition()
+                                   .withQuantityType(quantityType)
+                                   .withCommodityFlowOccurence(commodityFlowOccurrence)
+                                   .withQuantityQualifier(qualifier)
+                                   .withMeasurementUnitName(unit));
     }
 
     @Test
-    void classify_meterCodeWithUnscopedSuffix_isDerivedFromObisCode() {
+    void quantityDefinition_meterCodeWithUnscopedSuffix_isDerivedFromObisCode() {
         // Given
-        var doc = new IntermediateValidatedHistoricalDataMarketDocument(
-                cimConfig,
-                recordOf(energy(Granularity.PT15M))
-        );
+        var energyData = energyData("1-1:1.9.0 X.99", "KWH", BigDecimal.ONE);
 
         // When
-        var res = doc.classify(energyData("1-1:1.9.0 X.99", "KWH", BigDecimal.ONE));
+        var res = IntermediateValidatedHistoricalDataMarketDocument.quantityDefinition(energyData);
 
         // Then
-        assertThat(res)
-                .isInstanceOfSatisfying(
-                        IntermediateValidatedHistoricalDataMarketDocument.Mapped.class,
-                        mapped -> assertEquals(CommodityDirectionKind.CONSUMPTION,
-                                               mapped.definition().getCommodityFlowOccurence())
-                );
+        assertEquals(CommodityDirectionKind.CONSUMPTION, res.getCommodityFlowOccurence());
     }
 
     @ParameterizedTest

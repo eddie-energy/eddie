@@ -131,7 +131,7 @@ class EdaValidatedHistoricalDataMarketDocumentProviderV112Test {
         var mixedRecord = consumptionRecord(
                 List.of(new SimplePermissionRequest("pid", "cid", "dnid")),
                 CONSUMPTION_METER_CODE,
-                "1-1:1.8.0 P.01"
+                "1-1:1.4.0 P.01"
         );
         when(streams.consumptionRecordStream()).thenReturn(Flux.just(mixedRecord));
         var v104Provider = new EdaValidatedHistoricalDataMarketDocumentProvider(cimConfig, streams);
@@ -158,8 +158,8 @@ class EdaValidatedHistoricalDataMarketDocumentProviderV112Test {
         // Given
         var unmappedRecord = consumptionRecord(
                 List.of(new SimplePermissionRequest("pid", "cid", "dnid")),
-                "1-1:1.8.0 P.01",
-                "1-1:2.8.0 P.01"
+                "1-1:1.4.0 P.01",
+                "1-1:2.4.0 P.01"
         );
         when(streams.consumptionRecordStream()).thenReturn(Flux.just(unmappedRecord));
         var provider = new EdaValidatedHistoricalDataMarketDocumentProviderV112(cimConfig, streams);

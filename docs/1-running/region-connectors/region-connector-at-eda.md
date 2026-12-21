@@ -84,13 +84,15 @@ The `QuantityDefinition` is written once per `TimeSeries` with `quantityType`, `
 `quantityQualifier` and `measurement_Unit.name`.
 It has no `mRID`.
 
-| OBIS part              | Supported value | CIM 1.12 field                                                     |
-|------------------------|-----------------|--------------------------------------------------------------------|
-| A (medium)             | `1` electricity | –                                                                  |
-| C (measured quantity)  | `1`             | `commodityFlowOccurence` = `consumption`, flow direction `A02`     |
-| C (measured quantity)  | `2`             | `commodityFlowOccurence` = `production`, flow direction `A01`      |
-| D (measurement type)   | `9`             | `quantityType` = `Active Energy`                                   |
-| E (tariff)             | `0`             | `quantityQualifier` = `Total`                                      |
+| OBIS part             | Supported value | CIM 1.12 field                                                         |
+|-----------------------|-----------------|------------------------------------------------------------------------|
+| A (medium)            | `1` electricity | –                                                                      |
+| C (measured quantity) | `1`             | `commodityFlowOccurence` = `consumption`, flow direction `A02`         |
+| C (measured quantity) | `2`             | `commodityFlowOccurence` = `production`, flow direction `A01`          |
+| D (measurement type)  | `8` or `9`      | `quantityType` = `Active Energy`, `quantityQualifier` = `Total`        |
+| D (measurement type)  | `7`             | `quantityType` = `Active Power`, `quantityQualifier` = `Instantaneous` |
+| D (measurement type)  | `6`             | `quantityType` = `Active Power`, `quantityQualifier` = `Maximum`       |
+| E (tariff)            | `0`             | – (values split by tariff are not supported)                           |
 
 B (channel) and the EDA suffix are not interpreted.
 Time series that differ only in their suffix, such as `G.01`, `G.01T` and `G.02`, therefore get the same quantity
