@@ -24,26 +24,9 @@ import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.regex.Pattern;
 
 class IntermediateValidatedHistoricalDataMarketDocument {
     private static final Logger LOGGER = LoggerFactory.getLogger(IntermediateValidatedHistoricalDataMarketDocument.class);
-    private static final String ACTIVE_ENERGY = "Active Energy";
-    private static final String ACTIVE_POWER = "Active Power";
-    private static final String TOTAL = "Total";
-    private static final String INSTANTANEOUS = "Instantaneous";
-    private static final String MAXIMUM = "Maximum";
-    private static final Pattern OBIS_CODE = Pattern.compile(
-            "^(?<medium>\\d{1,3})-(?<channel>\\d{1,3}):(?<quantity>\\d{1,3})\\.(?<measurement>\\d{1,3})\\.(?<tariff>\\d{1,3})(?: \\S+)?$"
-    );
-    private static final int ELECTRICITY = 1;
-    private static final int ACTIVE_ENERGY_IMPORT = 1;
-    private static final int ACTIVE_ENERGY_EXPORT = 2;
-    private static final int MAXIMUM_VALUE = 6;
-    private static final int INSTANTANEOUS_VALUE = 7;
-    private static final int TIME_INTEGRAL = 8;
-    private static final int ENERGY_PER_PERIOD = 9;
-    private static final int ALL_TARIFFS = 0;
     private final CommonInformationModelConfiguration cimConfig;
     private final EdaConsumptionRecord consumptionRecord;
     private final List<AtPermissionRequest> permissionRequests;
@@ -108,48 +91,7 @@ class IntermediateValidatedHistoricalDataMarketDocument {
         if (meterCode == null || meterCode.isBlank()) {
             throw new IllegalArgumentException("Missing meter code");
         }
-        return quantityDefinition(meterCode).withMeasurementUnitName(measurementUnit(energyData.billingUnit()));
-    }
-
-    private static QuantityDefinition quantityDefinition(String meterCode) {
-        var matcher = OBIS_CODE.matcher(meterCode);
-        if (!matcher.matches()) {
-            throw new IllegalArgumentException("Meter code %s does not match OBIS code format A-B:C.D.E".formatted(meterCode));
-        }
-        var medium = Integer.parseInt(matcher.group("medium"));
-        if (medium != ELECTRICITY) {
-            throw new IllegalArgumentException("Unsupported medium: " + medium);
-        }
-        var commodityFlowOccurrence = commodityFlowOccurrence(Integer.parseInt(matcher.group("quantity")));
-        var definition = measurementType(Integer.parseInt(matcher.group("measurement")));
-        var tariff = Integer.parseInt(matcher.group("tariff"));
-        if (tariff != ALL_TARIFFS) {
-            throw new IllegalArgumentException("Unsupported tariff: " + tariff);
-        }
-        return definition.withCommodityFlowOccurence(commodityFlowOccurrence);
-    }
-
-    private static QuantityDefinition measurementType(int measurement) {
-        return switch (measurement) {
-            case TIME_INTEGRAL, ENERGY_PER_PERIOD -> new QuantityDefinition()
-                    .withQuantityType(ACTIVE_ENERGY)
-                    .withQuantityQualifier(TOTAL);
-            case INSTANTANEOUS_VALUE -> new QuantityDefinition()
-                    .withQuantityType(ACTIVE_POWER)
-                    .withQuantityQualifier(INSTANTANEOUS);
-            case MAXIMUM_VALUE -> new QuantityDefinition()
-                    .withQuantityType(ACTIVE_POWER)
-                    .withQuantityQualifier(MAXIMUM);
-            default -> throw new IllegalArgumentException("Unsupported measurement type: " + measurement);
-        };
-    }
-
-    private static CommodityDirectionKind commodityFlowOccurrence(int quantity) {
-        return switch (quantity) {
-            case ACTIVE_ENERGY_IMPORT -> CommodityDirectionKind.CONSUMPTION;
-            case ACTIVE_ENERGY_EXPORT -> CommodityDirectionKind.PRODUCTION;
-            default -> throw new IllegalArgumentException("Unsupported quantity: " + quantity);
-        };
+        return ObisQuantityDefinitions.from(meterCode).withMeasurementUnitName(measurementUnit(energyData.billingUnit()));
     }
 
     private static String measurementUnit(@Nullable String billingUnit) {
