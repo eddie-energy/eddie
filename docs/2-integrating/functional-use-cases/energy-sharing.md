@@ -25,6 +25,14 @@ The final customer can remove it by revoking the permission at the permission ad
 
 The [CIM messages](#cim-messages) section shows these processes and the exchanged documents as a sequence diagram.
 
+## Supported region connectors
+
+| Country | Region connector | Details                                                                                               |
+|---------|------------------|-------------------------------------------------------------------------------------------------------|
+| Austria | EDA              | [Energy communities](../../1-running/region-connectors/region-connector-at-eda.md#energy-communities) |
+
+The linked region connector page describes which energy sharing functions are available, how to configure the region connector and what to consider in that country.
+
 ## Create a CESU data need
 
 A permission request for energy sharing needs a data need of type `cesu-join-request`.
@@ -91,14 +99,6 @@ That page also describes all attributes, events and styling options.
 > [!NOTE]
 > A permission request can contain only one CESU data need.
 > The button passes the participation factor and energy direction of this data need to the region connector.
-
-## Supported region connectors
-
-| Country | Region connector | Details                                                                                               |
-|---------|------------------|-------------------------------------------------------------------------------------------------------|
-| Austria | EDA              | [Energy communities](../../1-running/region-connectors/region-connector-at-eda.md#energy-communities) |
-
-The linked region connector page describes which energy sharing functions are available, how to configure the region connector and what to consider in that country.
 
 ## CIM messages
 
