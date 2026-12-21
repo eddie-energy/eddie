@@ -16,7 +16,7 @@ The region connector sends the request to the permission administrator, where th
 
 Once the metering point has joined the CESU, the eligible party receives:
 
-- the status of the permission request as [connection status messages](../messages/agnostic.md#connection-status-messages) and [permission market documents](../messages/cim/permission-market-documents.md),
+- the status of the permission request as [permission market documents](../messages/cim/permission-market-documents.md),
 - the participation of the metering point in the CESU as an [energy sharing reference data market document](../messages/cim/energy-sharing-reference-data-market-documents.md),
 - the metered data of the metering point as [validated historical data market documents](../messages/cim/validated-historical-data-market-documents.md).
 
@@ -44,19 +44,19 @@ sequenceDiagram
     PA->>FC: Asks for consent
     FC->>PA: Accepts or rejects
     PA-->>E: Answers the request
-    E-->>EP: Status messages (accepted or rejected)
+    E-->>EP: Permission market document (accepted or rejected)
     E-->>EP: Energy sharing reference data market document
     E-->>EP: Validated historical data market documents
 
     Note over FC,PA: 2. Removal by the CESU operator
     EP->>E: Termination document
     E->>PA: Requests to remove the metering point from the CESU
-    E-->>EP: Status messages (terminated)
+    E-->>EP: Permission market document (terminated)
 
     Note over FC,PA: 3. Removal by the final customer
     FC->>PA: Revokes the permission
     PA-->>E: Notifies about the revocation
-    E-->>EP: Status messages (revoked)
+    E-->>EP: Permission market document (revoked)
 ```
 
 ## Create a CESU data need
@@ -206,7 +206,6 @@ The [message flow](../messages/messages.md#message-flow) page describes how mess
 
 | Document                                                                                                                  | Direction                | When                                                             |
 |---------------------------------------------------------------------------------------------------------------------------|--------------------------|------------------------------------------------------------------|
-| [Connection status message](../messages/agnostic.md#connection-status-messages)                                           | EDDIE to eligible party  | On every status change of the permission request                 |
 | [Permission market document](../messages/cim/permission-market-documents.md)                                              | EDDIE to eligible party  | On every status change of the permission request                 |
 | [Energy sharing reference data market document](../messages/cim/energy-sharing-reference-data-market-documents.md)        | EDDIE to eligible party  | Announces the participation factor of the metering point in the CESU |
 | [Validated historical data market document](../messages/cim/validated-historical-data-market-documents.md)                | EDDIE to eligible party  | When metered data of the metering point is available             |
@@ -223,7 +222,6 @@ The [outbound connectors](../../1-running/outbound-connectors/outbound-connector
 ::: code-group
 
 ```text [Kafka]
-ep.<eddie-id>.agnostic.connection-status-message
 ep.<eddie-id>.cim_0_82.permission-md
 ep.<eddie-id>.cim_1_12.energy-sharing-reference-data-md
 ep.<eddie-id>.cim_1_12.validated-historical-data-md
@@ -231,7 +229,6 @@ fw.<eddie-id>.cim_0_82.termination-md
 ```
 
 ```text [AMQP]
-ep.<eddie-id>.agnostic.connection-status-message
 ep.<eddie-id>.cim_0_82.permission-md
 ep.<eddie-id>.cim_1_12.energy-sharing-reference-data-md
 ep.<eddie-id>.cim_1_12.validated-historical-data-md
@@ -239,7 +236,6 @@ fw.<eddie-id>.cim_0_82.termination-md
 ```
 
 ```text [REST]
-/agnostic/connection-status-messages          agnostic-connection-status-messages:read
 /cim_0_82/permission-md                       cim-permission-md:read
 /cim_1_12/energy-sharing-reference-data-md    cim-energy-sharing-reference-data-md:read
 /cim_1_12/validated-historical-data-md        cim-validated-historical-data-md:read
@@ -256,9 +252,6 @@ All topics, endpoints and their configuration are listed on the [Kafka](../../1-
 
 ### Edge cases
 
-- **The CESU data need is not offered:** no supported region connector is configured, or the EDA region connector has no `region-connector.at.eda.energy-community-id`.
-- **More than one CESU data need:** a permission request with more than one CESU data need is rejected.
-- **No consent:** the permission request ends as `REJECTED` or `TIMED_OUT`, as described in the [permission process model](../permission-requests.md#permission-process-model).
 - **Removal date:** with the EDA region connector, a metering point is removed from the CESU on the next day at the earliest.
 
 ### Legislation
