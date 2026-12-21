@@ -23,41 +23,7 @@ Once the metering point has joined the CESU, the eligible party receives:
 To remove the metering point from the CESU, the eligible party terminates the permission request.
 The final customer can remove it by revoking the permission at the permission administrator.
 
-The following diagram shows the three processes EDDIE supports for energy sharing:
-
-1. **Join:** the CESU operator adds a metering point to the CESU, with the final customer's consent.
-2. **Removal by the CESU operator:** the eligible party terminates the permission request.
-3. **Removal by the final customer:** the final customer revokes the permission at the permission administrator.
-
-```mermaid
-sequenceDiagram
-    actor FC as Final customer
-    participant EP as Eligible party (CESU operator)
-    participant E as EDDIE (region connector)
-    participant PA as Permission administrator
-
-    Note over FC,PA: 1. Join: add a metering point to the CESU
-    FC->>EP: Opens the eligible party application
-    EP->>FC: Shows the EDDIE button for the CESU data need
-    FC->>E: Enters the metering point (and energy direction and participation factor, if not preset)
-    E->>PA: Requests to add the metering point to the CESU
-    PA->>FC: Asks for consent
-    FC->>PA: Accepts or rejects
-    PA-->>E: Answers the request
-    E-->>EP: Permission market document (accepted or rejected)
-    E-->>EP: Energy sharing reference data market document
-    E-->>EP: Validated historical data market documents
-
-    Note over FC,PA: 2. Removal by the CESU operator
-    EP->>E: Termination document
-    E->>PA: Requests to remove the metering point from the CESU
-    E-->>EP: Permission market document (terminated)
-
-    Note over FC,PA: 3. Removal by the final customer
-    FC->>PA: Revokes the permission
-    PA-->>E: Notifies about the revocation
-    E-->>EP: Permission market document (revoked)
-```
+The [CIM messages](#cim-messages) section shows these processes and the exchanged documents as a sequence diagram.
 
 ## Create a CESU data need
 
@@ -204,15 +170,51 @@ The roles of the reference model map to EDDIE as follows:
 The following documents are exchanged for energy sharing.
 The [message flow](../messages/messages.md#message-flow) page describes how messages are exchanged in general.
 
-| Document                                                                                                                  | Direction                | When                                                             |
-|---------------------------------------------------------------------------------------------------------------------------|--------------------------|------------------------------------------------------------------|
-| [Permission market document](../messages/cim/permission-market-documents.md)                                              | EDDIE to eligible party  | On every status change of the permission request                 |
-| [Energy sharing reference data market document](../messages/cim/energy-sharing-reference-data-market-documents.md)        | EDDIE to eligible party  | Announces the participation factor of the metering point in the CESU |
-| [Validated historical data market document](../messages/cim/validated-historical-data-market-documents.md)                | EDDIE to eligible party  | When metered data of the metering point is available             |
-| [Termination document](../messages/cim/permission-market-documents.md#termination-documents)                             | Eligible party to EDDIE  | To remove the metering point from the CESU                       |
+| #   | Document                                                                                                           | Direction               | When                                                                 |
+|-----|--------------------------------------------------------------------------------------------------------------------|-------------------------|----------------------------------------------------------------------|
+| (1) | [Permission market document](../messages/cim/permission-market-documents.md)                                       | EDDIE to eligible party | On every status change of the permission request                     |
+| (2) | [Energy sharing reference data market document](../messages/cim/energy-sharing-reference-data-market-documents.md) | EDDIE to eligible party | Announces the participation factor of the metering point in the CESU |
+| (3) | [Validated historical data market document](../messages/cim/validated-historical-data-market-documents.md)         | EDDIE to eligible party | When metered data of the metering point is available                 |
+| (4) | [Termination document](../messages/cim/permission-market-documents.md#termination-documents)                       | Eligible party to EDDIE | To remove the metering point from the CESU                           |
 
 How the EDA region connector maps its messages to the energy sharing reference data market document is shown in the [AT EDA mapping](../messages/cim/mappings.md#at-eda-mapping).
 To parse the documents, use the [client libraries](../messages/cim/client-libraries.md).
+
+The following diagram shows the three processes EDDIE supports for energy sharing and where each document of the table is sent:
+
+- **Join:** the CESU operator adds a metering point to the CESU, with the final customer's consent.
+- **Removal by the CESU operator:** the eligible party terminates the permission request.
+- **Removal by the final customer:** the final customer revokes the permission at the permission administrator.
+
+```mermaid
+sequenceDiagram
+    actor FC as Final customer
+    participant EP as Eligible party (CESU operator)
+    participant E as EDDIE (region connector)
+    participant PA as Permission administrator
+
+    Note over FC,PA: Join: add a metering point to the CESU
+    FC->>EP: Opens the eligible party application
+    EP->>FC: Shows the EDDIE button for the CESU data need
+    FC->>E: Enters the metering point (and energy direction and participation factor, if not preset)
+    E->>PA: Requests to add the metering point to the CESU
+    PA->>FC: Asks for consent
+    FC->>PA: Accepts or rejects
+    PA-->>E: Answers the request
+    E-->>EP: Permission market document (accepted or rejected) (1)
+    E-->>EP: Energy sharing reference data market document (2)
+    E-->>EP: Validated historical data market documents (3)
+
+    Note over FC,PA: Removal by the CESU operator
+    EP->>E: Termination document (4)
+    E->>PA: Requests to remove the metering point from the CESU
+    E-->>EP: Permission market document (terminated) (1)
+
+    Note over FC,PA: Removal by the final customer
+    FC->>PA: Revokes the permission
+    PA-->>E: Notifies about the revocation
+    E-->>EP: Permission market document (revoked) (1)
+```
 
 ## Outbound connector topics
 
