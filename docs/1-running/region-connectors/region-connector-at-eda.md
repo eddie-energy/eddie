@@ -84,22 +84,18 @@ The `QuantityDefinition` is written once per `TimeSeries` with `quantityType`, `
 `quantityQualifier` and `measurement_Unit.name`.
 It has no `mRID`.
 
-| OBIS part             | Supported value | CIM 1.12 field                                                         |
-|-----------------------|-----------------|------------------------------------------------------------------------|
-| A (medium)            | `1` electricity | –                                                                      |
-| C (measured quantity) | `1`             | `commodityFlowOccurence` = `consumption`, flow direction `A02`         |
-| C (measured quantity) | `2`             | `commodityFlowOccurence` = `production`, flow direction `A01`          |
-| D (measurement type)  | `8` or `9`      | `quantityType` = `Active Energy`, `quantityQualifier` = `Total`        |
-| D (measurement type)  | `7`             | `quantityType` = `Active Power`, `quantityQualifier` = `Instantaneous` |
-| D (measurement type)  | `6`             | `quantityType` = `Active Power`, `quantityQualifier` = `Maximum`       |
-| E (tariff)            | `0`             | – (values split by tariff are not supported)                           |
+| OBIS part         | Supported value  | CIM 1.12 field                                                  |
+|-------------------|------------------|-----------------------------------------------------------------|
+| A (medium)        | `1` electricity  | –                                                               |
+| C (direction)     | `1`              | `commodityFlowOccurence` = `consumption`, flow direction `A02`  |
+| C (direction)     | `2`              | `commodityFlowOccurence` = `production`, flow direction `A01`   |
+| D (type of value) | `9` energy value | `quantityType` = `Active Energy`, `quantityQualifier` = `Total` |
 
-B (channel) and the EDA suffix are not interpreted.
-Time series that differ only in their suffix, such as `G.01`, `G.01T` and `G.02`, therefore get the same quantity
+The supported values follow the [E-Control Electricity Market Code, Chapter 6](https://www.e-control.at/documents/1785851/1811597/SoMa_6_V3.4_en.pdf).
+B (channel), E (tariff) and the EDA suffix are not interpreted.
+Time series that differ only in their tariff or suffix, such as `G.01` and `G.01T`, therefore get the same quantity
 definition.
 They stay distinguishable by `registeredResource.mRID`, which contains the complete OBIS code.
-The metering interval does not matter either, so quarter-hourly and daily data with the same OBIS code get the same
-quantity definition.
 
 The `measurement_Unit.name` of the quantity definition and the `energy_Measurement_Unit.name` of the `TimeSeries` are
 the unit of the EDA time series, converted to upper case.
@@ -107,7 +103,7 @@ It must be a CIM 1.12 unit code; of the units EDA uses, these are `KWH`, `MWH`, 
 Quantities are never converted.
 
 A time series is left out of the CIM 1.12 document, and a warning is logged, if its OBIS code is missing or malformed,
-uses an unsupported value in A, C, D or E, or if its unit is missing or not a CIM 1.12 unit code.
+uses an unsupported value in A, C or D, or if its unit is missing or not a CIM 1.12 unit code.
 If no time series of a consumption record can be mapped, no CIM 1.12 document is sent for it.
 CIM 0.82 and 1.04 documents are not affected by this mapping.
 

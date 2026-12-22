@@ -16,20 +16,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class ObisQuantityDefinitionsTest {
     @ParameterizedTest
     @CsvSource({
-            "1-1:1.9.0 G.01,  Active Energy, Total,         CONSUMPTION",
-            "1-1:2.9.0 G.03R, Active Energy, Total,         PRODUCTION",
-            "1-1:1.8.0 P.01,  Active Energy, Total,         CONSUMPTION",
-            "1-1:2.8.0 P.01,  Active Energy, Total,         PRODUCTION",
-            "1-1:1.7.0 P.01,  Active Power,  Instantaneous, CONSUMPTION",
-            "1-1:2.7.0 P.01,  Active Power,  Instantaneous, PRODUCTION",
-            "1-1:1.6.0 P.01,  Active Power,  Maximum,       CONSUMPTION",
-            "1-1:2.6.0 P.01,  Active Power,  Maximum,       PRODUCTION",
-            "1-1:1.9.0,       Active Energy, Total,         CONSUMPTION",
+            "1-1:1.9.0 G.01,  CONSUMPTION",
+            "1-1:2.9.0 G.03R, PRODUCTION",
+            "1-1:1.9.7 P.01,  CONSUMPTION",
+            "1-1:2.9.8 V,     PRODUCTION",
+            "1-1:1.9.0,       CONSUMPTION",
     })
     void from_supportedObisCode_derivesQuantityDefinition(
             String meterCode,
-            String quantityType,
-            String qualifier,
             CommodityDirectionKind commodityFlowOccurrence
     ) {
         // When
@@ -39,9 +33,9 @@ class ObisQuantityDefinitionsTest {
         assertThat(res)
                 .usingRecursiveComparison()
                 .isEqualTo(new QuantityDefinition()
-                                   .withQuantityType(quantityType)
+                                   .withQuantityType("Active Energy")
                                    .withCommodityFlowOccurence(commodityFlowOccurrence)
-                                   .withQuantityQualifier(qualifier));
+                                   .withQuantityQualifier("Total"));
     }
 
     @Test
@@ -59,10 +53,10 @@ class ObisQuantityDefinitionsTest {
             "1-1:1.9.0P.01,    does not match OBIS code format",
             "1-1:1.9.0 G 01,   does not match OBIS code format",
             "7-1:1.9.0 G.01,   Unsupported medium: 7",
-            "1-1:3.9.0 P.01,   Unsupported quantity: 3",
-            "1-1:1.4.0 P.01,   Unsupported measurement type: 4",
-            "1-1:1.5.0 P.01,   Unsupported measurement type: 5",
-            "1-1:1.9.1 G.01,   Unsupported tariff: 1",
+            "1-1:3.9.0 P.01,   Unsupported direction: 3",
+            "1-1:1.6.0 P.01,   Unsupported type of value: 6",
+            "1-1:1.7.0 P.01,   Unsupported type of value: 7",
+            "1-1:1.8.0 P.01,   Unsupported type of value: 8",
     })
     void from_unsupportedObisCode_throwsWithReason(String meterCode, String reason) {
         // When & Then
