@@ -6,6 +6,7 @@ package energy.eddie.aiida.repositories;
 import energy.eddie.aiida.models.datasource.DataSource;
 import energy.eddie.aiida.models.permission.*;
 import energy.eddie.aiida.models.permission.dataneed.OutboundAiidaLocalDataNeed;
+import energy.eddie.api.agnostic.aiida.AiidaAsset;
 import energy.eddie.api.agnostic.aiida.mqtt.MqttDto;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +23,7 @@ import org.testcontainers.utility.DockerImageName;
 import org.testcontainers.utility.MountableFile;
 
 import java.time.Instant;
+import java.util.Set;
 import java.util.UUID;
 
 import static energy.eddie.aiida.models.permission.dataneed.LocalDataNeedTestData.inboundDataNeed;
@@ -134,6 +136,8 @@ class PermissionRepositoryIntegrationTest {
                                                Boolean.class,
                                                inboundPermissionId));
         assertTrue(((OutboundPermission) outbound).transmissionEnabled());
+        assertEquals(Set.of(AiidaAsset.CONTROLLABLE_UNIT, AiidaAsset.SUBMETER), inbound.dataNeed().assets());
+        assertEquals(Set.of(AiidaAsset.CONNECTION_AGREEMENT_POINT), outbound.dataNeed().assets());
     }
 
     @Test
@@ -196,8 +200,8 @@ class PermissionRepositoryIntegrationTest {
 
     private void insertOtherDataNeed() {
         jdbcTemplate.update("""
-                            INSERT INTO aiida_local_data_need (data_need_id, asset, name, policy_link, purpose, transmission_schedule, type)
-                            VALUES (?, 'CONNECTION_AGREEMENT_POINT', 'other', 'https://example.com', 'purpose', '*/5 * * * * *', 'outbound-aiida')
+                            INSERT INTO aiida_local_data_need (data_need_id, name, policy_link, purpose, transmission_schedule, type)
+                            VALUES (?, 'other', 'https://example.com', 'purpose', '*/5 * * * * *', 'outbound-aiida')
                             """, UUID.randomUUID());
     }
 
