@@ -8,11 +8,8 @@ import energy.eddie.cim.v1_12.vhd.Quantity;
 
 import java.math.BigDecimal;
 
-public final class VhdPoints {
-    private VhdPoints() {
-    }
-
-    public static Point energyPoint(int position, BigDecimal quantity) {
+public record VhdPoint(int position, BigDecimal quantity) {
+    public Point toPoint() {
         return new Point()
                 .withPosition(position)
                 .withEnergyQuantity(new Quantity().withQuantity(quantity));

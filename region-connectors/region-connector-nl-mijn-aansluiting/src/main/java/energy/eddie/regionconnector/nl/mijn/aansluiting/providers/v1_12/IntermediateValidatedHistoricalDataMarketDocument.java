@@ -15,7 +15,7 @@ import energy.eddie.regionconnector.nl.mijn.aansluiting.permission.request.MijnA
 import energy.eddie.regionconnector.nl.mijn.aansluiting.providers.MeteredDataRegisters;
 import energy.eddie.regionconnector.shared.cim.v0_82.EsmpTimeInterval;
 import energy.eddie.regionconnector.shared.cim.v1_12.vhd.VhdEnvelopeWrapper;
-import energy.eddie.regionconnector.shared.cim.v1_12.vhd.VhdPoints;
+import energy.eddie.regionconnector.shared.cim.v1_12.vhd.VhdPoint;
 import jakarta.annotation.Nullable;
 
 import javax.xml.datatype.DatatypeFactory;
@@ -104,7 +104,7 @@ class IntermediateValidatedHistoricalDataMarketDocument {
 
         var points = new ArrayList<Point>(readings.size());
         for (int i = 0; i < readings.size(); i++) {
-            points.add(VhdPoints.energyPoint(i + 1, readings.get(i).value()));
+            points.add(new VhdPoint(i + 1, readings.get(i).value()).toPoint());
         }
         return new TimeSeries()
                 .withVersion("1")

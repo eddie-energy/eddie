@@ -12,7 +12,7 @@ import energy.eddie.regionconnector.de.eta.providers.EtaPlusMeteringSeries;
 import energy.eddie.regionconnector.de.eta.providers.IdentifiableValidatedHistoricalData;
 import energy.eddie.regionconnector.shared.cim.v0_82.EsmpTimeInterval;
 import energy.eddie.regionconnector.shared.cim.v1_12.vhd.VhdEnvelopeWrapper;
-import energy.eddie.regionconnector.shared.cim.v1_12.vhd.VhdPoints;
+import energy.eddie.regionconnector.shared.cim.v1_12.vhd.VhdPoint;
 
 import javax.xml.datatype.DatatypeFactory;
 import java.time.ZoneOffset;
@@ -78,7 +78,7 @@ class IntermediateValidatedHistoricalDataMarketDocument {
     private TimeSeries timeSeries(EtaPlusMeteringSeries.Series series, ZonedDateTime created) {
         var points = new ArrayList<Point>(series.points().size());
         for (var point : series.points()) {
-            points.add(VhdPoints.energyPoint(point.position(), point.quantity()));
+            points.add(new VhdPoint(point.position(), point.quantity()).toPoint());
         }
         var granularity = identifiableData.permissionRequest().granularity();
         return new TimeSeries()

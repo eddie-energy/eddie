@@ -9,11 +9,11 @@ import java.math.BigDecimal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-class VhdPointsTest {
+class VhdPointTest {
 
     @Test
-    void energyPoint_nestsOnlyQuantityInEnergyQuantity() {
-        var res = VhdPoints.energyPoint(3, new BigDecimal("1.5"));
+    void toPoint_nestsOnlyQuantityInEnergyQuantity() {
+        var res = new VhdPoint(3, new BigDecimal("1.5")).toPoint();
 
         assertThat(res.getPosition()).isEqualTo(3);
         assertThat(res.getEnergyQuantity().getQuantity()).isEqualByComparingTo("1.5");

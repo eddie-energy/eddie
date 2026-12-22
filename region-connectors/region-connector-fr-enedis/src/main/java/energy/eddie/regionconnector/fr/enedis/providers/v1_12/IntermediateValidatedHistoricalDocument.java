@@ -14,7 +14,7 @@ import energy.eddie.regionconnector.fr.enedis.providers.IdentifiableMeterReading
 import energy.eddie.regionconnector.shared.cim.CimCodes;
 import energy.eddie.regionconnector.shared.cim.v0_82.EsmpTimeInterval;
 import energy.eddie.regionconnector.shared.cim.v1_12.vhd.VhdEnvelopeWrapper;
-import energy.eddie.regionconnector.shared.cim.v1_12.vhd.VhdPoints;
+import energy.eddie.regionconnector.shared.cim.v1_12.vhd.VhdPoint;
 
 import javax.xml.datatype.DatatypeFactory;
 import java.time.ZonedDateTime;
@@ -95,7 +95,7 @@ final class IntermediateValidatedHistoricalDocument {
             var interval = new EsmpTimeInterval(period.start(), period.end());
             var points = new ArrayList<Point>(period.points().size());
             for (var point : period.points()) {
-                points.add(VhdPoints.energyPoint(point.position(), point.quantity()));
+                points.add(new VhdPoint(point.position(), point.quantity()).toPoint());
             }
             seriesPeriods.add(new SeriesPeriod()
                                       .withResolution(DatatypeFactory.newDefaultInstance()

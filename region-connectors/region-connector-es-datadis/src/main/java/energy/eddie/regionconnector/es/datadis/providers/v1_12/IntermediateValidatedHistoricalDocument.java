@@ -14,7 +14,7 @@ import energy.eddie.regionconnector.es.datadis.providers.agnostic.IdentifiableMe
 import energy.eddie.regionconnector.shared.cim.CimCodes;
 import energy.eddie.regionconnector.shared.cim.v0_82.EsmpTimeInterval;
 import energy.eddie.regionconnector.shared.cim.v1_12.vhd.VhdEnvelopeWrapper;
-import energy.eddie.regionconnector.shared.cim.v1_12.vhd.VhdPoints;
+import energy.eddie.regionconnector.shared.cim.v1_12.vhd.VhdPoint;
 
 import javax.xml.datatype.DatatypeFactory;
 import java.time.ZonedDateTime;
@@ -112,7 +112,7 @@ final class IntermediateValidatedHistoricalDocument {
     private SeriesPeriod seriesPeriod(EsmpTimeInterval timeInterval, DatadisMeteringSeries.Series series) {
         var points = new ArrayList<Point>(series.points().size());
         for (var point : series.points()) {
-            points.add(VhdPoints.energyPoint(point.position(), point.quantity()));
+            points.add(new VhdPoint(point.position(), point.quantity()).toPoint());
         }
         var resolution = DatadisMeteringSeries.resolution(identifiableMeteringData);
         return new SeriesPeriod()

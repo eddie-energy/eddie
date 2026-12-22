@@ -13,7 +13,7 @@ import energy.eddie.regionconnector.at.eda.dto.*;
 import energy.eddie.regionconnector.at.eda.provider.EdaMeteringSeries;
 import energy.eddie.regionconnector.shared.cim.v0_82.EsmpTimeInterval;
 import energy.eddie.regionconnector.shared.cim.v1_12.vhd.VhdEnvelopeWrapper;
-import energy.eddie.regionconnector.shared.cim.v1_12.vhd.VhdPoints;
+import energy.eddie.regionconnector.shared.cim.v1_12.vhd.VhdPoint;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -123,19 +123,10 @@ class IntermediateValidatedHistoricalDataMarketDocument {
                                 .withValue(consumptionRecord.senderMessageAddress())
                 )
                 .withProcessProcessType(StandardProcessTypeList.REALISED.value())
-                .withTimeSeries(timeSeriesList(mappedSeries));
-    }
-
-    private List<TimeSeries> timeSeriesList(List<MappedSeries> mappedSeries) {
-        var timeSeriesList = new ArrayList<TimeSeries>(mappedSeries.size());
-        for (var series : mappedSeries) {
-            timeSeriesList.add(timeSeries(series));
-        }
-        return timeSeriesList;
+                .withTimeSeries(mappedSeries.stream().map(this::timeSeries).toList());
     }
 
     private TimeSeries timeSeries(MappedSeries series) {
-        var energyData = series.energyData();
         return new TimeSeries()
                 // This defines the evolution of the timeseries, since this is going to be the first document, it's always "1"
                 .withVersion("1")
@@ -152,7 +143,7 @@ class IntermediateValidatedHistoricalDataMarketDocument {
                 .withRegisteredResourceMRID(
                         new ResourceIDString()
                                 .withCodingScheme(StandardCodingSchemeTypeList.AUSTRIA_NATIONAL_CODING_SCHEME.value())
-                                .withValue(energyData.meterCode())
+                                .withValue(series.energyData().meterCode())
                 )
                 .withFlowDirectionDirection(flowDirection(series.definition().getCommodityFlowOccurence()))
                 .withQuantityDefinitions(series.definition())
@@ -186,7 +177,7 @@ class IntermediateValidatedHistoricalDataMarketDocument {
     private List<Point> points(MappedSeries series) {
         List<Point> points = new ArrayList<>();
         for (var point : EdaMeteringSeries.points(series.energyData(), consumptionRecord.messageId())) {
-            points.add(VhdPoints.energyPoint(point.position(), point.quantity()));
+            points.add(new VhdPoint(point.position(), point.quantity()).toPoint());
         }
         return points;
     }
