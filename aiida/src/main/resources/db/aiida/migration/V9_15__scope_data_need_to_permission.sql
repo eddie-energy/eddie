@@ -136,10 +136,6 @@ ALTER TABLE aiida_local_data_need_assets
     ADD PRIMARY KEY (aiida_local_data_need_id, asset),
     ADD FOREIGN KEY (aiida_local_data_need_id) REFERENCES aiida_local_data_need (id);
 
---  SPDX-FileCopyrightText: 2026 The EDDIE Developers <eddie.developers@fh-hagenberg.at>
---  SPDX-License-Identifier: Apache-2.0
-
--- Reference the copied data need from its permission
 ALTER TABLE permission
     ADD COLUMN aiida_local_data_need_id uuid;
 

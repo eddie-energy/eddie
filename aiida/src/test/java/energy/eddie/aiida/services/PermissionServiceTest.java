@@ -26,7 +26,6 @@ import energy.eddie.api.agnostic.aiida.*;
 import energy.eddie.api.agnostic.aiida.mqtt.MqttDto;
 import energy.eddie.api.agnostic.process.model.PermissionStateTransitionException;
 import energy.eddie.cim.agnostic.PermissionProcessStatus;
-import energy.eddie.dataneeds.needs.aiida.AiidaDataNeed;
 import energy.eddie.dataneeds.needs.aiida.InboundAiidaDataNeed;
 import energy.eddie.dataneeds.needs.aiida.OutboundAiidaDataNeed;
 import jakarta.annotation.Nullable;
@@ -123,11 +122,10 @@ class PermissionServiceTest {
     @Captor
     private ArgumentCaptor<ConnectionLimitDefault> connectionLimitDefaultCaptor;
     private PermissionService service;
-    private AiidaDataNeed handshakeDataNeed;
 
     @BeforeEach
     void setUp() throws Exception {
-        handshakeDataNeed = mockDataNeed;
+        lenient().when(mockDetails.dataNeed()).thenReturn(mockDataNeed);
         lenient().when(mockDataSourceService.dataSourceByIdOrThrow(any())).thenReturn(mockDataSource);
         lenient().when(mockPermission.userId()).thenReturn(userId);
         lenient().when(mockAuthService.getCurrentUserId()).thenReturn(userId);
@@ -795,7 +793,6 @@ class PermissionServiceTest {
         lenient().when(mockDetails.maxLimitKw()).thenReturn(maxLimit);
         lenient().when(mockDetails.start()).thenReturn(permissionStart);
         lenient().when(mockDetails.end()).thenReturn(end);
-        lenient().when(mockDetails.dataNeed()).thenReturn(handshakeDataNeed);
         return mockDetails;
     }
 
@@ -821,7 +818,7 @@ class PermissionServiceTest {
         lenient().when(mockInboundDataNeed.policyLink()).thenReturn("https://example.org");
         lenient().when(mockInboundDataNeed.schemas()).thenReturn(Set.of(schema));
         lenient().when(mockInboundDataNeed.transmissionSchedule()).thenReturn(CronExpression.parse("*/5 * * * * *"));
-        handshakeDataNeed = mockInboundDataNeed;
+        lenient().when(mockDetails.dataNeed()).thenReturn(mockInboundDataNeed);
     }
 
     private void stubSuccessfulAccept() throws InvalidUserException {
