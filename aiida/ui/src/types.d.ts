@@ -18,7 +18,7 @@ export type AiidaDataNeed = {
   schemas: AiidaSchema[]
   allowedPermissionCommands: string[]
   acknowledgementRequired: boolean
-  /** Allowed ayssets of the data need, an empty list allows any asset. */
+  /** Allowed assets of the data need, an empty list allows any asset. */
   assets?: string[]
   dataTags: string[]
   contexts?: string[]

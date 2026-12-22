@@ -18,7 +18,6 @@ import org.springframework.scheduling.support.CronExpression;
 import tools.jackson.databind.annotation.JsonDeserialize;
 import tools.jackson.databind.annotation.JsonSerialize;
 
-import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -110,7 +109,7 @@ public abstract class AiidaLocalDataNeed implements AiidaDataNeedInterface {
         this.acknowledgementRequired = dataNeed.acknowledgementRequired();
         this.allowedPermissionCommands = Objects.requireNonNullElse(dataNeed.allowedPermissionCommands(), Set.of());
         this.contexts = Objects.requireNonNullElse(dataNeed.contexts(), Set.of());
-        this.assets = new HashSet<>(dataNeed.assets());
+        this.assets = dataNeed.assets();
     }
 
     public String name() {
