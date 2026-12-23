@@ -10,6 +10,7 @@ on:
       - synchronize
     paths:
       - "**.md"
+      - ".github/workflows/deadlink-check.yml"
   schedule:
     - cron: "00 10 * * *"
 
