@@ -1,0 +1,19 @@
+{
+  "name": "vitepress-plugin-pele",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Renders mermaid diagrams in VitePress with Pele",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./markdown.js",
+    "./PeleDiagram.vue": "./PeleDiagram.vue"
+  },
+  "dependencies": {
+    "pele": "^1.13.0"
+  },
+  "peerDependencies": {
+    "vitepress": "^1.6.4",
+    "vue": "^3.5.0"
+  }
+}

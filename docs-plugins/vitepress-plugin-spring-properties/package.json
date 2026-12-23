@@ -1,0 +1,14 @@
+{
+  "name": "vitepress-plugin-spring-properties",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shows Spring properties as properties, YAML, and environment variables in VitePress",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./index.js"
+  },
+  "peerDependencies": {
+    "vitepress": "^1.6.4"
+  }
+}
