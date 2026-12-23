@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'aiida/docs/**'
+      - 'docs-plugins/**'
     branches:
       - main
   workflow_dispatch:

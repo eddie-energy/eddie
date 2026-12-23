@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'docs/**'
+      - 'docs-plugins/**'
     branches:
       - main
   workflow_dispatch:

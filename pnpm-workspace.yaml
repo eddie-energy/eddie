@@ -5,6 +5,7 @@ packages:
   - admin-console/ui
   - aiida/ui
   - aiida/docs
+  - docs-plugins/*
 
 onlyBuiltDependencies:
   - esbuild
