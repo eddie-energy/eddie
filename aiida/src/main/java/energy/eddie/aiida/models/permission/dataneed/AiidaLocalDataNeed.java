@@ -31,7 +31,11 @@ import java.util.UUID;
 @SuppressWarnings("NullAway")
 public abstract class AiidaLocalDataNeed implements AiidaDataNeedInterface {
     @Id
-    @Column(nullable = false, name = "data_need_id")
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id")
+    protected UUID id;
+
+    @Column(nullable = false, name = "data_need_id", updatable = false)
     @JsonProperty
     protected UUID dataNeedId;
 
@@ -64,28 +68,28 @@ public abstract class AiidaLocalDataNeed implements AiidaDataNeedInterface {
 
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "aiida_local_data_need_permission_commands",
-            joinColumns = @JoinColumn(name = "data_need_id"))
+            joinColumns = @JoinColumn(name = "aiida_local_data_need_id"))
     @Column(name = "permission_command")
     @Enumerated(EnumType.STRING)
     @JsonProperty
     protected Set<PermissionCommand.Action> allowedPermissionCommands;
 
     @ElementCollection(fetch = FetchType.EAGER)
-    @CollectionTable(name = "aiida_local_data_need_schemas", joinColumns = {@JoinColumn(name = "data_need_id", referencedColumnName = "data_need_id")})
+    @CollectionTable(name = "aiida_local_data_need_schemas", joinColumns = @JoinColumn(name = "aiida_local_data_need_id"))
     @Column(name = "schema")
     @JsonProperty
     @Enumerated(EnumType.STRING)
     protected Set<AiidaSchema> schemas;
 
     @ElementCollection(fetch = FetchType.EAGER)
-    @CollectionTable(name = "aiida_local_data_need_contexts", joinColumns = @JoinColumn(name = "data_need_id"))
+    @CollectionTable(name = "aiida_local_data_need_contexts", joinColumns = @JoinColumn(name = "aiida_local_data_need_id"))
     @Column(name = "context")
     @Enumerated(EnumType.STRING)
     @JsonProperty
     private Set<AiidaContext> contexts;
 
     @ElementCollection(fetch = FetchType.EAGER)
-    @CollectionTable(name = "aiida_local_data_need_assets", joinColumns = @JoinColumn(name = "data_need_id"))
+    @CollectionTable(name = "aiida_local_data_need_assets", joinColumns = @JoinColumn(name = "aiida_local_data_need_id"))
     @Column(name = "asset")
     @Enumerated(EnumType.STRING)
     @JsonProperty

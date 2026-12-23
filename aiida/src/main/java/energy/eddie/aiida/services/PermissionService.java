@@ -61,7 +61,6 @@ public class PermissionService {
     private final PermissionScheduler permissionScheduler;
     private final AuthService authService;
     private final DataSourceService dataSourceService;
-    private final AiidaLocalDataNeedService aiidaLocalDataNeedService;
     private final SecretsService secretsService;
 
     @Autowired
@@ -75,7 +74,6 @@ public class PermissionService {
             PermissionScheduler permissionScheduler,
             AuthService authService,
             DataSourceService dataSourceService,
-            AiidaLocalDataNeedService aiidaLocalDataNeedService,
             SecretsService secretsService
     ) {
         this.permissionRepository = permissionRepository;
@@ -87,7 +85,6 @@ public class PermissionService {
         this.permissionScheduler = permissionScheduler;
         this.authService = authService;
         this.dataSourceService = dataSourceService;
-        this.aiidaLocalDataNeedService = aiidaLocalDataNeedService;
         this.secretsService = secretsService;
     }
 
@@ -432,9 +429,7 @@ public class PermissionService {
         }
 
         validateDataNeedType(target, permissionId, details.dataNeed().type());
-        var dataNeedId = details.dataNeed().dataNeedId();
-        var dataNeed = aiidaLocalDataNeedService.optionalAiidaLocalDataNeedById(dataNeedId)
-                                                .orElseGet(() -> AiidaLocalDataNeedFactory.create(details.dataNeed()));
+        var dataNeed = AiidaLocalDataNeedFactory.create(details.dataNeed());
         var fetched = new FetchedDetails(eddieId, permissionId, currentUserId, target, details, dataNeed);
 
         validatePermissionStartInTheFuture(fetched);
