@@ -156,9 +156,9 @@ class ConnectionLimitViolationDetectionServiceIntegrationTest {
                                     INSERT INTO permission (permission_id, eddie_id, data_need_id, access_token,
                                                             handshake_url, status, user_id, meter_id, type,
                                                             connection_id, start_time, expiration_time, grant_time,
-                                                            service_name, display_name)
+                                                            service_name, display_name, eddie_coding_scheme)
                                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'connection-id', now(), now() + INTERVAL '1 day',
-                                            now(), 'Test', 'Test')
+                                            now(), 'Test', 'Test', 'NAT')
                                     """,
                             PERMISSION_ID,
                             EDDIE_ID,

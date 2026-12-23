@@ -35,7 +35,7 @@ class IntermediatePermissionMarketDocumentV0_82Test {
         return Stream.of(
                 Arguments.of("AT", CodingSchemeTypeList.AUSTRIA_NATIONAL_CODING_SCHEME),
                 Arguments.of("DK", CodingSchemeTypeList.DENMARK_NATIONAL_CODING_SCHEME),
-                Arguments.of("AIIDA", null)
+                Arguments.of("AIIDA", CodingSchemeTypeList.AUSTRIA_NATIONAL_CODING_SCHEME)
         );
     }
 
