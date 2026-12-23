@@ -10,6 +10,7 @@ on:
       - synchronize
     paths-ignore:
       - "docs/**"
+      - "docs-plugins/**"
       - ".github"
       - "!.github/workflows/build.yml"
       - ".idea/**"
@@ -23,6 +24,7 @@ on:
       - main
     paths-ignore:
       - "docs/**"
+      - "docs-plugins/**"
       - ".github"
       - "!.github/workflows/build.yml"
       - ".idea/**"

@@ -4,7 +4,7 @@
 // https://vitepress.dev/guide/custom-theme
 import DefaultTheme from "vitepress/theme";
 import type { Theme } from "vitepress";
-import PeleDiagram from "../pele/PeleDiagram.vue";
+import PeleDiagram from "vitepress-plugin-pele/PeleDiagram.vue";
 import "./style.css";
 
 export default {

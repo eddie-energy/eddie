@@ -4,7 +4,7 @@
 import { defineConfig } from "vitepress";
 import { propertiesPlugin } from "./propertiesPlugin.mjs";
 import { figure } from "@mdit/plugin-figure";
-import { pelePlugin } from "./pele/markdown";
+import { pelePlugin } from "vitepress-plugin-pele";
 
 // https://vitepress.dev/reference/site-config
 export default defineConfig({
