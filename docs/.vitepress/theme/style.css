@@ -71,13 +71,11 @@
     --vp-c-danger-2: var(--vp-c-red-2);
     --vp-c-danger-3: var(--vp-c-red-3);
     --vp-c-danger-soft: var(--vp-c-red-soft);
-}
 
-/**
- * Component: Button
- * -------------------------------------------------------------------------- */
+    /**
+     * Component: Button
+     * ---------------------------------------------------------------------- */
 
-:root {
     --vp-button-brand-border: transparent;
     --vp-button-brand-text: var(--vp-c-white);
     --vp-button-brand-bg: var(--vp-c-brand-3);
@@ -97,17 +95,47 @@
     --vp-button-alt-active-border: transparent;
     --vp-button-alt-active-text: var(--vp-c-white);
     --vp-button-alt-active-bg: var(--eddie-light-blue);
-}
 
-/**
- * Component: Home
- * -------------------------------------------------------------------------- */
+    /**
+     * Component: Home
+     * ---------------------------------------------------------------------- */
 
-:root {
     --vp-home-hero-name-color: transparent;
     --vp-home-hero-name-background: -webkit-linear-gradient(
             120deg,
             var(--eddie-light-blue) 20%,
             var(--eddie-main-blue)
     );
+}
+
+/**
+ * Component: Mermaid diagrams
+ * Click a diagram to show it fullscreen, click again or press Escape to close it.
+ * -------------------------------------------------------------------------- */
+
+.mermaid {
+    cursor: zoom-in;
+}
+
+.mermaid.mermaid-fullscreen {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    background: var(--vp-c-bg);
+    cursor: zoom-out;
+    overflow: auto;
+}
+
+.mermaid.mermaid-fullscreen svg {
+    width: 100%;
+    height: 100%;
+    max-width: none !important;
+}
+
+body.mermaid-fullscreen-open {
+    overflow: hidden;
 }
