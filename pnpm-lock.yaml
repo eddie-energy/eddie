@@ -107,6 +107,9 @@ importers:
       vitepress-plugin-pele:
         specifier: workspace:*
         version: link:../../docs-plugins/vitepress-plugin-pele
+      vitepress-plugin-spring-properties:
+        specifier: workspace:*
+        version: link:../../docs-plugins/vitepress-plugin-spring-properties
       vue:
         specifier: ^3.5.44
         version: 3.5.44(typescript@5.9.3)
@@ -243,6 +246,9 @@ importers:
       vitepress-plugin-pele:
         specifier: workspace:*
         version: link:../docs-plugins/vitepress-plugin-pele
+      vitepress-plugin-spring-properties:
+        specifier: workspace:*
+        version: link:../docs-plugins/vitepress-plugin-spring-properties
       vue:
         specifier: ^3.5.44
         version: 3.5.44(typescript@5.9.3)
@@ -258,6 +264,12 @@ importers:
       vue:
         specifier: ^3.5.0
         version: 3.5.44(typescript@5.9.3)
+
+  docs-plugins/vitepress-plugin-spring-properties:
+    dependencies:
+      vitepress:
+        specifier: ^1.6.4
+        version: 1.6.4(@algolia/client-search@5.49.1)(@types/node@22.19.12)(markdown-it-mathjax3@4.3.2)(postcss@8.5.31)(search-insights@2.17.3)(typescript@5.9.3)
 
   region-connectors/region-connector-aiida:
     dependencies:

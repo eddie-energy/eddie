@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { defineConfig } from "vitepress";
 import { transformerTwoslash } from "@shikijs/vitepress-twoslash";
-import { propertiesPlugin } from "./propertiesPlugin.mjs";
+import { propertiesPlugin } from "vitepress-plugin-spring-properties";
 import { pelePlugin } from "vitepress-plugin-pele";
 
 // https://vitepress.dev/reference/site-config
