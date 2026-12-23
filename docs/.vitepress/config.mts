@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { defineConfig } from "vitepress";
-import { propertiesPlugin } from "./propertiesPlugin.mjs";
+import { propertiesPlugin } from "vitepress-plugin-spring-properties";
 import { figure } from "@mdit/plugin-figure";
 import { pelePlugin } from "vitepress-plugin-pele";
 

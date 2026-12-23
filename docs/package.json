@@ -15,6 +15,7 @@
     "markdown-it-mathjax3": "^4.3.2",
     "vitepress": "^1.6.4",
     "vitepress-plugin-pele": "workspace:*",
+    "vitepress-plugin-spring-properties": "workspace:*",
     "vue": "^3.5.44"
   }
 }

@@ -1,16 +1,14 @@
-/*
-SPDX-FileCopyrightText: 2025 The EDDIE Developers <eddie.developers@fh-hagenberg.at>
-SPDX-License-Identifier: Apache-2.0
-*/
-
-import type MarkdownIt from "markdown-it";
+// SPDX-FileCopyrightText: 2025-2026 The EDDIE Developers <eddie.developers@fh-hagenberg.at>
+// SPDX-License-Identifier: Apache-2.0
 
 /**
  * Converts Spring properties into environment variables and YAML format
  * if they are located in a code fence 'properties :spring', and shows them in a code group.
+ *
+ * @param {import("markdown-it")} md
  */
-export function propertiesPlugin(md: MarkdownIt) {
-  const originalFence = md.renderer.rules.fence!;
+export function propertiesPlugin(md) {
+  const originalFence = md.renderer.rules.fence;
   md.renderer.rules.fence = (...args) => {
     const [tokens, idx] = args;
     const token = tokens[idx];
@@ -42,14 +40,14 @@ ${envContent}
   };
 }
 
-function trimLines(content: string) {
+function trimLines(content) {
   return content
     .split("\n")
     .map((line) => line.trim())
     .join("\n");
 }
 
-function propertiesToEnv(properties: string) {
+function propertiesToEnv(properties) {
   return properties
     .split("\n")
     .map((line) => {
@@ -62,12 +60,8 @@ function propertiesToEnv(properties: string) {
     .join("\n");
 }
 
-type Tree = {
-  [key: string]: string | Tree;
-};
-
-function propertiesToYaml(properties: string) {
-  const obj: Tree = {};
+function propertiesToYaml(properties) {
+  const obj = {};
   let commentCount = 0;
   let emptyCount = 0;
 
@@ -96,7 +90,7 @@ function propertiesToYaml(properties: string) {
       if (!current[part]) {
         current[part] = {};
       }
-      current = current[part] as Tree;
+      current = current[part];
     }
 
     // Assign final value
@@ -106,7 +100,7 @@ function propertiesToYaml(properties: string) {
   return objectToYaml(obj);
 }
 
-function objectToYaml(obj: Tree, level = 0) {
+function objectToYaml(obj, level = 0) {
   let yamlString = "";
   const indent = "  ".repeat(level);
 
