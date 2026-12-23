@@ -51,11 +51,12 @@ class SimulationEngineTest {
     @Test
     void testRun_withValidatedHistoricalData_emitsValidatedHistoricalDataAndPermissionMarketDocuments() throws InterruptedException {
         // Given
+        var today = LocalDate.now(ZoneOffset.UTC);
         when(dataNeedsService.calculate(eq("dnid"), any()))
                 .thenReturn(new ValidatedHistoricalDataDataNeedResult(
                         List.of(),
                         new Timeframe(null, null),
-                        new Timeframe(LocalDate.now(ZoneOffset.UTC), LocalDate.now(ZoneOffset.UTC)),
+                        new Timeframe(today, today),
                         new ValidatedHistoricalDataDataNeed(new RelativeDuration(Period.ZERO,
                                                                                  Period.ZERO,
                                                                                  null),
@@ -73,7 +74,7 @@ class SimulationEngineTest {
                         new StatusChangeStep(PermissionProcessStatus.ACCEPTED, 0),
                         new ValidatedHistoricalDataStep(
                                 new SimulatedValidatedHistoricalData("mid",
-                                                                     Optional.of(ZonedDateTime.now(ZoneOffset.UTC)),
+                                                                     Optional.of(today.atStartOfDay(ZoneOffset.UTC)),
                                                                      Granularity.PT15M.duration(),
                                                                      List.of(
                                                                              new Measurement(10.0,

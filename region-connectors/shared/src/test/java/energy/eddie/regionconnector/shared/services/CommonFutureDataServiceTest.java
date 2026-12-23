@@ -32,6 +32,7 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class CommonFutureDataServiceTest {
+    private static final ZonedDateTime CREATED = ZonedDateTime.now(ZoneOffset.UTC);
     @Mock
     private RegionConnectorMetadata metadata;
     @Mock
@@ -80,7 +81,7 @@ class CommonFutureDataServiceTest {
                 .thenReturn(List.of(validPr1, validPr2));
         when(pollingService.isActiveAndNeedsToBeFetched(validPr1)).thenReturn(true);
         when(pollingService.isActiveAndNeedsToBeFetched(validPr2)).thenReturn(true);
-        when(calculationService.calculate("dnID"))
+        when(calculationService.calculate("dnID", CREATED))
                 .thenReturn(createValidatedHistoricalDataNeedResult());
 
         // When
@@ -106,7 +107,7 @@ class CommonFutureDataServiceTest {
                 .thenReturn(List.of(invalidPr1, invalidPr2));
         when(pollingService.isActiveAndNeedsToBeFetched(invalidPr1)).thenReturn(false);
         when(pollingService.isActiveAndNeedsToBeFetched(invalidPr2)).thenReturn(false);
-        when(calculationService.calculate("dnID")).thenReturn(createValidatedHistoricalDataNeedResult());
+        when(calculationService.calculate("dnID", CREATED)).thenReturn(createValidatedHistoricalDataNeedResult());
 
         // Execute
         service.fetchMeterData();
@@ -127,7 +128,7 @@ class CommonFutureDataServiceTest {
                                               Optional.empty()); //Permission: start = yesterday, end = today, no latest meter reading
         when(repository.findByStatus(PermissionProcessStatus.ACCEPTED))
                 .thenReturn(List.of(validPr));
-        when(calculationService.calculate("dnID"))
+        when(calculationService.calculate("dnID", CREATED))
                 .thenReturn(new AccountingPointDataNeedResult(new Timeframe(today, today),
                                                               new AccountingPointDataNeed()));
 
@@ -184,7 +185,7 @@ class CommonFutureDataServiceTest {
 
             @Override
             public ZonedDateTime created() {
-                return ZonedDateTime.now(ZoneOffset.UTC);
+                return CREATED;
             }
 
             @Override
