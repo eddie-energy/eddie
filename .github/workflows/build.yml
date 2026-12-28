@@ -10,7 +10,8 @@ on:
       - synchronize
     paths-ignore:
       - "docs/**"
-      - ".github/workflows/build.yml"
+      - ".github"
+      - "!.github/workflows/build.yml"
       - ".idea/**"
       - ".sonarlint/**"
       - ".run/**"
@@ -22,7 +23,8 @@ on:
       - main
     paths-ignore:
       - "docs/**"
-      - ".github/workflows/build.yml"
+      - ".github"
+      - "!.github/workflows/build.yml"
       - ".idea/**"
       - ".sonarlint/**"
       - ".run/**"
