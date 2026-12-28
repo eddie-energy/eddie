@@ -234,6 +234,15 @@ export default withMermaid(
                 },
               ],
             },
+            {
+              text: "Functional Use-Cases",
+              items: [
+                {
+                  text: "Energy Sharing",
+                  link: "/2-integrating/functional-use-cases/energy-sharing.md",
+                },
+              ],
+            },
           ],
         },
         {
