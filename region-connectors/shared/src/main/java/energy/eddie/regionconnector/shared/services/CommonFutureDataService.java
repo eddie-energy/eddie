@@ -57,7 +57,7 @@ public class CommonFutureDataService<T extends MeterReadingPermissionRequest> {
               .log("{}: Polling future data");
         var activePermissions = repository.findByStatus(PermissionProcessStatus.ACCEPTED);
         for (var activePermission : activePermissions) {
-            if (!(calculationService.calculate(activePermission.dataNeedId()) instanceof ValidatedHistoricalDataDataNeedResult)) {
+            if (!(calculationService.calculate(activePermission.dataNeedId(), activePermission.created()) instanceof ValidatedHistoricalDataDataNeedResult)) {
                 LOGGER.atInfo()
                       .addArgument(metadata::id)
                       .addArgument(activePermission::permissionId)

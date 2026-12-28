@@ -28,7 +28,6 @@ import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -91,11 +90,13 @@ public class DataNeedCalculationServiceImpl implements DataNeedCalculationServic
 
     @Override
     public DataNeedCalculationResult calculate(DataNeed dataNeed) {
-        return calculate(dataNeed, ZonedDateTime.now(ZoneOffset.UTC));
+        return calculate(dataNeed, ZonedDateTime.now(regionConnectorMetadata.timeZone()));
     }
 
     @Override
     public DataNeedCalculationResult calculate(DataNeed dataNeed, ZonedDateTime referenceDateTime) {
+        // Strategies derive dates via toLocalDate(), so the reference must be in the region connector's time zone
+        var reference = referenceDateTime.withZoneSameInstant(regionConnectorMetadata.timeZone());
         if (!dataNeed.isEnabled()) {
             return new DataNeedNotSupportedResult("Data need is disabled");
         }
@@ -132,14 +133,14 @@ public class DataNeedCalculationServiceImpl implements DataNeedCalculationServic
 
         Timeframe energyStartAndEndDate;
         try {
-            energyStartAndEndDate = energyDataTimeframeStrategy.energyDataTimeframe(dataNeed, referenceDateTime);
+            energyStartAndEndDate = energyDataTimeframeStrategy.energyDataTimeframe(dataNeed, reference);
         } catch (UnsupportedDataNeedException e) {
             return new DataNeedNotSupportedResult(e.errorReason());
         }
 
         var permissionStartAndEndDate = strategy.permissionTimeframe(energyStartAndEndDate,
                                                                      dataNeed,
-                                                                     referenceDateTime);
+                                                                     reference);
         return switch (dataNeed) {
             case ValidatedHistoricalDataDataNeed vhdDataNeed when energyStartAndEndDate != null ->
                     onValidatedHistoricalDataNeed(vhdDataNeed, permissionStartAndEndDate, energyStartAndEndDate);
@@ -173,7 +174,7 @@ public class DataNeedCalculationServiceImpl implements DataNeedCalculationServic
 
     @Override
     public DataNeedCalculationResult calculate(String dataNeedId) {
-        return calculate(dataNeedId, ZonedDateTime.now(ZoneOffset.UTC));
+        return calculate(dataNeedId, ZonedDateTime.now(regionConnectorMetadata.timeZone()));
     }
 
     @Override
@@ -187,7 +188,7 @@ public class DataNeedCalculationServiceImpl implements DataNeedCalculationServic
 
     @Override
     public MultipleDataNeedCalculationResult calculateAll(Set<String> dataNeedIds) {
-        return calculateAll(dataNeedIds, ZonedDateTime.now(ZoneOffset.UTC));
+        return calculateAll(dataNeedIds, ZonedDateTime.now(regionConnectorMetadata.timeZone()));
     }
 
     @Override

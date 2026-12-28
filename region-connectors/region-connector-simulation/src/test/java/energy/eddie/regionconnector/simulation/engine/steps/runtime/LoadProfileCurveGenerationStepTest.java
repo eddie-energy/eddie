@@ -18,8 +18,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.Duration;
-import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -60,7 +58,7 @@ class LoadProfileCurveGenerationStepTest {
                 new ValidatedHistoricalDataEmissionStep(
                         new SimulatedValidatedHistoricalData(
                                 "MP1",
-                                LocalDate.now(ZoneOffset.UTC).atStartOfDay(ZoneOffset.UTC),
+                                TestSimulationContext.energyTimeframeStart(ctx),
                                 Duration.ofMinutes(15),
                                 measurements
                         )

@@ -73,7 +73,7 @@ public class UpdateGranularityService {
 
     @Nullable
     private Granularity findHigherGranularity(FingridPermissionRequest permissionRequest) {
-        var calc = calculationService.calculate(permissionRequest.dataNeedId());
+        var calc = calculationService.calculate(permissionRequest.dataNeedId(), permissionRequest.created());
         if (!(calc instanceof ValidatedHistoricalDataDataNeedResult vhdDataNeed))
             return null;
         for (var granularity : vhdDataNeed.granularities()) {

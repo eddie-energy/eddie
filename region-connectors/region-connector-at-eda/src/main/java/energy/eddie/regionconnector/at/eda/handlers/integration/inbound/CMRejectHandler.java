@@ -61,7 +61,7 @@ public class CMRejectHandler {
     private void handlePermissionRequestReject(CMRequestStatus cmRequestStatus, AtPermissionRequest permissionRequest) {
         var permissionId = permissionRequest.permissionId();
         var message = cmRequestStatus.message();
-        var calc = dataNeedCalculationService.calculate(permissionRequest.dataNeedId());
+        var calc = dataNeedCalculationService.calculate(permissionRequest.dataNeedId(), permissionRequest.created());
         for (Integer statusCode : cmRequestStatus.consentData().getFirst().responseCodes()) {
             var handled = switch (ResponseCode.KnownResponseCodes.fromCode(statusCode)) {
                 case ResponseCode.KnownResponseCodes.REJECTED -> emitEvent(new EdaAnswerEvent(permissionId,

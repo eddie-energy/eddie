@@ -13,7 +13,8 @@ import org.slf4j.LoggerFactory;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.LocalDate;
-import java.time.ZoneId;
+
+import static energy.eddie.regionconnector.aiida.AiidaRegionConnectorMetadata.REGION_CONNECTOR_ZONE_ID;
 
 public abstract class BaseMessageProcessor implements AiidaMessageProcessor {
     protected final Logger logger = LoggerFactory.getLogger(getClass());
@@ -54,7 +55,7 @@ public abstract class BaseMessageProcessor implements AiidaMessageProcessor {
     }
 
     private void validateTimespan(AiidaPermissionRequest permissionRequest) throws PermissionInvalidException {
-        var now = LocalDate.now(ZoneId.systemDefault());
+        var now = LocalDate.now(REGION_CONNECTOR_ZONE_ID);
 
         if (now.isBefore(permissionRequest.start()) || now.isAfter(permissionRequest.end())) {
             throw new PermissionInvalidException(
