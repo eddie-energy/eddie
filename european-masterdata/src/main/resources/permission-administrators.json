@@ -44,7 +44,7 @@
     "company": "Bad Gleichenberger Energie GmbH",
     "name": "Bad Gleichenberger Energie",
     "companyId": "AT008310",
-    "jumpOffUrl": "https://gleichenberg-davidvo.mein-portal.at/Kundenportal/",
+    "jumpOffUrl": "https://bg-energie-bkp.mein-portal.at/bkp/login",
     "regionConnector": "at-eda"
   },
   {
@@ -132,7 +132,7 @@
     "company": "E-Werk Schwaighofer GmbH",
     "name": "E-Werk Schwaighofer",
     "companyId": "AT002250",
-    "jumpOffUrl": "https://schwaighofer-davidvo.mein-portal.at/kundenportal",
+    "jumpOffUrl": "https://schwaighofer-dav.mein-portal.at/bkp/login",
     "regionConnector": "at-eda"
   },
   {
@@ -212,7 +212,7 @@
     "company": "Ebner Strom GmbH",
     "name": "Ebner Strom",
     "companyId": "AT003460",
-    "jumpOffUrl": "https://ebnerstrom.mein-portal.at/kundenportal",
+    "jumpOffUrl": "https://ebnerstrom-bkp.mein-portal.at/bkp/login",
     "regionConnector": "at-eda"
   },
   {
@@ -244,7 +244,7 @@
     "company": "Elektrizitätswerk Eisenhuber GmbH & Co KG",
     "name": "Elektrizitätswerk Eisenhuber",
     "companyId": "AT002210",
-    "jumpOffUrl": "https://eisenhuber-davidvo.mein-portal.at/kundenportal",
+    "jumpOffUrl": "https://eisenhuber-bkp.mein-portal.at/bkp/login",
     "regionConnector": "at-eda"
   },
   {
@@ -316,7 +316,7 @@
     "company": "Elektrizitätswerk der Stadtgemeinde Kindberg",
     "name": "Elektrizitätswerk Kindberg",
     "companyId": "AT008110",
-    "jumpOffUrl": "https://kindberg-davidvo.mein-portal.at/kundenportal",
+    "jumpOffUrl": "https://kindberg-bkp.mein-portal.at/bkp/login",
     "regionConnector": "at-eda"
   },
   {
@@ -348,7 +348,7 @@
     "company": "Elektriztätswerk Mariahof GmbH",
     "name": "Elektriztätswerk Mariahof",
     "companyId": "AT008650",
-    "jumpOffUrl": "https://mariahof-davidvo.mein-portal.at/kundenportal",
+    "jumpOffUrl": "https://mariahof-dav.mein-portal.at/bkp/login",
     "regionConnector": "at-eda"
   },
   {
@@ -372,7 +372,7 @@
     "company": "Elektrowerk Schöder GmbH",
     "name": "Elektrowerk Schöder",
     "companyId": "AT008720",
-    "jumpOffUrl": "https://schoeder-davidvo.mein-portal.at/kundenportal",
+    "jumpOffUrl": "https://schoeder-dav.mein-portal.at/bkp/login",
     "regionConnector": "at-eda"
   },
   {
@@ -620,7 +620,7 @@
     "company": "Licht- und Kraftvertrieb der Gemeinde Hollenstein",
     "name": "Gemeinde Hollenstein",
     "companyId": "AT002130",
-    "jumpOffUrl": "https://hollenstein-davidvo.mein-portal.at/kundenportal",
+    "jumpOffUrl": "https://hollenstein-dav.mein-portal.at/bkp/login",
     "regionConnector": "at-eda"
   },
   {
@@ -644,7 +644,7 @@
     "company": "Marktgemeinde Neumarkt Versorgungsbetriebsges.mbH",
     "name": "Marktgemeinde Neumarkt",
     "companyId": "AT008420",
-    "jumpOffUrl": "https://neumarkt.mein-portal.at/kundenportal",
+    "jumpOffUrl": "https://neumarkt-dav.mein-portal.at/bkp/login",
     "regionConnector": "at-eda"
   },
   {
@@ -748,7 +748,7 @@
     "company": "Stadtbetriebe Mariazell GmbH",
     "name": "Stadtbetriebe Mariazell",
     "companyId": "AT008440",
-    "jumpOffUrl": "https://mariazell-davidvo.mein-portal.at/kundenportal",
+    "jumpOffUrl": "https://mariazell-dav.mein-portal.at/bkp/login",
     "regionConnector": "at-eda"
   },
   {
@@ -756,7 +756,7 @@
     "company": "Stadtwerke Amstetten ",
     "name": "Stadtwerke Amstetten ",
     "companyId": "AT002110",
-    "jumpOffUrl": "https://amstetten-davidvo.mein-portal.at/kundenportal",
+    "jumpOffUrl": "https://amstetten-dav.mein-portal.at/bkp/login",
     "regionConnector": "at-eda"
   },
   {
@@ -764,7 +764,7 @@
     "company": "Stadtwerke Bruck an der Mur GmbH",
     "name": "Stadtwerke Bruck an der Mur",
     "companyId": "AT008140",
-    "jumpOffUrl": "https://bruck-davidvo.mein-portal.at/kundenportal",
+    "jumpOffUrl": "https://bruck-dav.mein-portal.at/bkp/login",
     "regionConnector": "at-eda"
   },
   {
@@ -788,7 +788,7 @@
     "company": "Stadtwerke Hartberg Energieversorgungs GmbH",
     "name": "Stadtwerke Hartberg",
     "companyId": "AT008470",
-    "jumpOffUrl": "https://hartberg.mein-portal.at/kundenportal",
+    "jumpOffUrl": "https://hartberg-dav.mein-portal.at/bkp/login",
     "regionConnector": "at-eda"
   },
   {
@@ -804,7 +804,7 @@
     "company": "Stadtwerke Judenburg Aktiengesellschaft",
     "name": "Stadtwerke Judenburg",
     "companyId": "AT008160",
-    "jumpOffUrl": "https://judenburg.mein-portal.at/kundenportal",
+    "jumpOffUrl": "https://judenburg-dav.mein-portal.at/bkp/login",
     "regionConnector": "at-eda"
   },
   {
@@ -836,7 +836,7 @@
     "company": "Stadtwerke Köflach GmbH",
     "name": "Stadtwerke Köflach",
     "companyId": "AT008180",
-    "jumpOffUrl": "https://koeflach.mein-portal.at/kundenportal",
+    "jumpOffUrl": "https://koeflach-dav.mein-portal.at/bkp/login",
     "regionConnector": "at-eda"
   },
   {
@@ -844,7 +844,7 @@
     "company": "Stadtwerke Mürzzuschlag Gesellschaft m.b.H.",
     "name": "Stadtwerke Mürzzuschlag",
     "companyId": "AT008190",
-    "jumpOffUrl": "https://muerzzuschlag.mein-portal.at/kundenportal",
+    "jumpOffUrl": "https://muerzzuschlag-bkp.mein-portal.at/bkp/login",
     "regionConnector": "at-eda"
   },
   {
@@ -860,7 +860,7 @@
     "company": "Stadtwerke Trofaiach Gesellschaft m.b.H.",
     "name": "Stadtwerke Trofaiach",
     "companyId": "AT008490",
-    "jumpOffUrl": "https://trofaiach-davidvo.mein-portal.at/kundenportal",
+    "jumpOffUrl": "https://trofaiach-bkp.mein-portal.at/bkp/login",
     "regionConnector": "at-eda"
   },
   {
@@ -868,7 +868,7 @@
     "company": "Stadtwerke Voitsberg GmbH",
     "name": "Stadtwerke Voitsberg",
     "companyId": "AT008120",
-    "jumpOffUrl": "https://voitsberg.mein-portal.at/kundenportal",
+    "jumpOffUrl": "https://voitsberg-bkp.mein-portal.at/bkp/login",
     "regionConnector": "at-eda"
   },
   {
