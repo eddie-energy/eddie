@@ -68,7 +68,6 @@ class ConnectionLimitRepositoryIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        saveDataNeed();
         savePermission(PERMISSION_A1, USER_A);
         savePermission(PERMISSION_A2, USER_A);
         savePermission(PERMISSION_A3, USER_A);
@@ -258,6 +257,7 @@ class ConnectionLimitRepositoryIntegrationTest {
     }
 
     private void savePermission(UUID permissionId, UUID userId) {
+        saveDataNeed(permissionId);
         var eddieId = UUID.fromString("ab8ef940-8f7a-4994-a626-c63bbf4f99c7");
         jdbcTemplate.update("""
                                     INSERT INTO permission (
@@ -267,7 +267,7 @@ class ConnectionLimitRepositoryIntegrationTest {
                                         handshake_url,
                                         access_token,
                                         user_id,
-                                        data_need_id,
+                                        aiida_local_data_need_id,
                                         type,
                                         connection_id,
                                         start_time,
@@ -285,7 +285,7 @@ class ConnectionLimitRepositoryIntegrationTest {
                             "https://example.org",
                             "token",
                             userId,
-                            DATA_NEED_ID,
+                            permissionId,
                             InboundPermission.DISCRIMINATOR_VALUE);
     }
 
@@ -293,9 +293,10 @@ class ConnectionLimitRepositoryIntegrationTest {
         return (InboundPermission) permissionRepository.findById(permissionId).orElseThrow();
     }
 
-    private void saveDataNeed() {
+    private void saveDataNeed(UUID id) {
         jdbcTemplate.update("""
                                     INSERT INTO aiida_local_data_need (
+                                        id,
                                         data_need_id,
                                         type,
                                         name,
@@ -304,8 +305,9 @@ class ConnectionLimitRepositoryIntegrationTest {
                                         transmission_schedule,
                                         acknowledgement_required
                                     )
-                                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                                     """,
+                            id,
                             DATA_NEED_ID,
                             "inbound-aiida",
                             "TEST_DATA_NEED",

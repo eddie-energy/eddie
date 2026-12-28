@@ -14,7 +14,6 @@ import energy.eddie.aiida.models.datasource.mqtt.inbound.InboundProvisioningType
 import energy.eddie.aiida.models.permission.InboundPermission;
 import energy.eddie.aiida.models.permission.MqttStreamingConfig;
 import energy.eddie.aiida.models.permission.dataneed.InboundAiidaLocalDataNeed;
-import energy.eddie.aiida.repositories.AiidaLocalDataNeedRepository;
 import energy.eddie.aiida.repositories.InboundDataSourceRepository;
 import energy.eddie.aiida.repositories.PermissionRepository;
 import energy.eddie.aiida.services.secrets.SecretsService;
@@ -90,8 +89,6 @@ class ProvisioningServiceIntegrationTest {
     private ProvisioningService provisioningService;
     @Autowired
     private PermissionRepository permissionRepository;
-    @Autowired
-    private AiidaLocalDataNeedRepository aiidaLocalDataNeedRepository;
     @Autowired
     private InboundDataSourceRepository inboundDataSourceRepository;
     @Autowired
@@ -357,14 +354,13 @@ class ProvisioningServiceIntegrationTest {
 
     private InboundPermission createInboundPermission() {
         var permissionId = UUID.randomUUID();
-        var localDataNeed = aiidaLocalDataNeedRepository.saveAndFlush(inboundDataNeed());
         var permission = new InboundPermission(
                 UUID.randomUUID(),
                 permissionId,
                 "https://example.test/handshake",
                 "access-token",
                 USER_ID,
-                localDataNeed,
+                inboundDataNeed(),
                 "connection-id",
                 Instant.parse("2026-01-01T00:00:00Z"),
                 Instant.parse("2026-12-31T00:00:00Z"),

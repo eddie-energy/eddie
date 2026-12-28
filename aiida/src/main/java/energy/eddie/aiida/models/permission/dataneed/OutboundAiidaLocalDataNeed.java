@@ -18,7 +18,7 @@ import java.util.Set;
 @SuppressWarnings("NullAway")
 public class OutboundAiidaLocalDataNeed extends AiidaLocalDataNeed implements OutboundAiidaDataNeedInterface {
     @ElementCollection(fetch = FetchType.EAGER)
-    @CollectionTable(name = "aiida_local_data_need_data_tags", joinColumns = {@JoinColumn(name = "data_need_id", referencedColumnName = "data_need_id")})
+    @CollectionTable(name = "aiida_local_data_need_data_tags", joinColumns = @JoinColumn(name = "aiida_local_data_need_id"))
     @Column(name = "data_tag")
     @Convert(converter = ObisCodeConverter.class)
     @JsonProperty

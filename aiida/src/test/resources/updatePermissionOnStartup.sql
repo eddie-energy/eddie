@@ -1,21 +1,31 @@
 --  SPDX-FileCopyrightText: 2024-2026 The EDDIE Developers <eddie.developers@fh-hagenberg.at>
 --  SPDX-License-Identifier: Apache-2.0
 
-INSERT INTO public.aiida_local_data_need(data_need_id,
+INSERT INTO public.aiida_local_data_need(id,
+                                         data_need_id,
                                          name,
                                          policy_link,
                                          purpose,
                                          transmission_schedule,
                                          type)
 VALUES ('6609a9b3-0718-4082-935d-6a98c0f8c5a2',
+        '6609a9b3-0718-4082-935d-6a98c0f8c5a2',
+        'FUTURE_NEAR_REALTIME_DATA_OUTBOUND',
+        'https://example.com/toc',
+        'purpose',
+        '*/5 * * * * *',
+        'outbound-aiida'),
+       ('6609a9b3-0718-4082-935d-6a98c0f8c5a3',
+        '6609a9b3-0718-4082-935d-6a98c0f8c5a2',
         'FUTURE_NEAR_REALTIME_DATA_OUTBOUND',
         'https://example.com/toc',
         'purpose',
         '*/5 * * * * *',
         'outbound-aiida');
 
-INSERT INTO public.aiida_local_data_need_assets(data_need_id, asset)
-VALUES ('6609a9b3-0718-4082-935d-6a98c0f8c5a2', 'CONNECTION_AGREEMENT_POINT');
+INSERT INTO public.aiida_local_data_need_assets(aiida_local_data_need_id, asset)
+VALUES ('6609a9b3-0718-4082-935d-6a98c0f8c5a2', 'CONNECTION_AGREEMENT_POINT'),
+       ('6609a9b3-0718-4082-935d-6a98c0f8c5a3', 'CONNECTION_AGREEMENT_POINT');
 
 INSERT INTO public.data_source (id, user_id, asset, country_code, enabled, icon, name, type)
 VALUES ('5609a9b3-0718-4082-935d-6a98c0f8c5a2',
@@ -32,7 +42,7 @@ VALUES ('5609a9b3-0718-4082-935d-6a98c0f8c5a2', 5);
 
 INSERT INTO public.permission (permission_id,
                                eddie_id,
-                               data_need_id,
+                               aiida_local_data_need_id,
                                access_token,
                                connection_id,
                                expiration_time,
@@ -64,7 +74,7 @@ VALUES ('7609a9b3-0718-4082-935d-6a98c0f8c5a2',
         TRUE),
        ('8609a9b3-0718-4082-935d-6a98c0f8c5a2',
         '9609a9b3-0718-4082-935d-6a98c0f8c5a2',
-        '6609a9b3-0718-4082-935d-6a98c0f8c5a2',
+        '6609a9b3-0718-4082-935d-6a98c0f8c5a3',
         'accessToken',
         'NewAiidaRandomConnectionId',
         '2023-09-30 13:39:52.610385 +00:00',

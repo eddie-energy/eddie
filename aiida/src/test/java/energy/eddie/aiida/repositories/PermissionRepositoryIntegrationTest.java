@@ -16,6 +16,7 @@ import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -69,8 +70,6 @@ class PermissionRepositoryIntegrationTest {
     @Test
     void save_newPermissionWithNewDataNeedAndMqttConfig_persistsAll() {
         // Given
-        // The data_need_id column defaults to the first stored data need, which must not be used for new permissions
-        insertOtherDataNeed();
         var dataSourceId = insertDataSource();
         var permissionId = UUID.randomUUID();
         var permission = outboundPermission(permissionId, UUID.randomUUID());
@@ -91,6 +90,37 @@ class PermissionRepositoryIntegrationTest {
         assertNotNull(stored.mqttStreamingConfig());
         assertEquals(permissionId, stored.mqttStreamingConfig().permissionId());
         assertFalse(stored.isNew());
+    }
+
+    @Test
+    void save_permissionsWithSameDataNeedId_keepOwnDataNeed() {
+        // Given
+        var firstPermissionId = UUID.randomUUID();
+        var secondPermissionId = UUID.randomUUID();
+        saveAccepted(outboundPermission(firstPermissionId, UUID.randomUUID()));
+        var changedDataNeed = outboundDataNeed();
+        ReflectionTestUtils.setField(changedDataNeed, "name", "Changed name");
+        saveAccepted(new OutboundPermission(UUID.randomUUID(),
+                                            secondPermissionId,
+                                            handshakeUrl(secondPermissionId),
+                                            "token",
+                                            UUID.randomUUID(),
+                                            changedDataNeed,
+                                            "connection-id",
+                                            Instant.parse("2026-01-01T00:00:00Z"),
+                                            Instant.parse("2026-12-31T00:00:00Z"),
+                                            Instant.parse("2026-01-01T00:00:00Z")));
+
+        // When
+        entityManager.flush();
+        entityManager.clear();
+        var first = permissionRepository.findById(firstPermissionId).orElseThrow();
+        var second = permissionRepository.findById(secondPermissionId).orElseThrow();
+
+        // Then
+        assertEquals(first.dataNeed().dataNeedId(), second.dataNeed().dataNeedId());
+        assertEquals(outboundDataNeed().name(), first.dataNeed().name());
+        assertEquals("Changed name", second.dataNeed().name());
     }
 
     @Test
@@ -196,13 +226,6 @@ class PermissionRepositoryIntegrationTest {
                                       Instant.parse("2026-01-01T00:00:00Z"),
                                       Instant.parse("2026-12-31T00:00:00Z"),
                                       Instant.parse("2026-01-01T00:00:00Z"));
-    }
-
-    private void insertOtherDataNeed() {
-        jdbcTemplate.update("""
-                            INSERT INTO aiida_local_data_need (data_need_id, name, policy_link, purpose, transmission_schedule, type)
-                            VALUES (?, 'other', 'https://example.com', 'purpose', '*/5 * * * * *', 'outbound-aiida')
-                            """, UUID.randomUUID());
     }
 
     private UUID insertDataSource() {
