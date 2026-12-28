@@ -1,0 +1,49 @@
+/* SPDX-FileCopyrightText: 2026 The EDDIE Developers <eddie.developers@fh-hagenberg.at> */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+.vp-doc img:not(a img) {
+  cursor: zoom-in;
+}
+
+.vp-zoom {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  padding: 2rem;
+  border: none;
+  background: var(--vp-c-bg);
+  overflow: auto;
+  overscroll-behavior: contain;
+  cursor: zoom-out;
+  opacity: 0;
+  transition:
+    opacity 0.2s,
+    display 0.2s allow-discrete,
+    overlay 0.2s allow-discrete;
+}
+
+.vp-zoom[open] {
+  display: grid;
+  opacity: 1;
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+.vp-zoom img {
+  margin: auto;
+  max-width: 100%;
+}
+
+/* vector images can be enlarged without blurring */
+.vp-zoom img[src$=".svg"] {
+  width: 100%;
+}
+
+.vp-zoom img.fit {
+  max-height: calc(100dvh - 4rem);
+  object-fit: contain;
+}
