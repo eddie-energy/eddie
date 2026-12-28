@@ -10,6 +10,7 @@ import energy.eddie.aiida.dtos.datasource.mqtt.inbound.InboundDataSourceDto;
 import energy.eddie.aiida.dtos.datasource.mqtt.it.SinapsiAlfaDataSourceDto;
 import energy.eddie.aiida.dtos.datasource.mqtt.sga.SmartGatewaysDataSourceDto;
 import energy.eddie.aiida.dtos.datasource.mqtt.shelly.ShellyDataSourceDto;
+import energy.eddie.aiida.dtos.datasource.mqtt.tasmota.TasmotaDataSourceDto;
 import energy.eddie.aiida.dtos.datasource.simulation.SimulationDataSourceDto;
 import energy.eddie.aiida.models.datasource.interval.modbus.ModbusDataSource;
 import energy.eddie.aiida.models.datasource.interval.simulation.SimulationDataSource;
@@ -18,6 +19,7 @@ import energy.eddie.aiida.models.datasource.mqtt.fr.MicroTeleinfoV3DataSource;
 import energy.eddie.aiida.models.datasource.mqtt.it.SinapsiAlfaDataSource;
 import energy.eddie.aiida.models.datasource.mqtt.sga.SmartGatewaysDataSource;
 import energy.eddie.aiida.models.datasource.mqtt.shelly.ShellyDataSource;
+import energy.eddie.aiida.models.datasource.mqtt.tasmota.TasmotaDataSource;
 import org.junit.jupiter.api.Test;
 
 import java.util.UUID;
@@ -87,6 +89,18 @@ class DataSourceTest {
 
         // Then
         assertInstanceOf(ShellyDataSource.class, dataSource);
+    }
+
+    @Test
+    void givenTasmota_returnsDataSource() {
+        // Given
+        var dto = mock(TasmotaDataSourceDto.class);
+
+        // When
+        var dataSource = DataSource.createFromDto(dto, ID);
+
+        // Then
+        assertInstanceOf(TasmotaDataSource.class, dataSource);
     }
 
     @Test

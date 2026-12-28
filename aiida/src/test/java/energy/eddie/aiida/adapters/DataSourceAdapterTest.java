@@ -16,6 +16,7 @@ import energy.eddie.aiida.adapters.datasource.modbus.ModbusTcpDataSourceAdapter;
 import energy.eddie.aiida.adapters.datasource.sga.SmartGatewaysAdapter;
 import energy.eddie.aiida.adapters.datasource.shelly.ShellyAdapter;
 import energy.eddie.aiida.adapters.datasource.simulation.SimulationAdapter;
+import energy.eddie.aiida.adapters.datasource.tasmota.TasmotaAdapter;
 import energy.eddie.aiida.config.MqttConfiguration;
 import energy.eddie.aiida.models.datasource.DataSource;
 import energy.eddie.aiida.models.datasource.interval.modbus.ModbusDataSource;
@@ -26,6 +27,7 @@ import energy.eddie.aiida.models.datasource.mqtt.inbound.InboundDataSource;
 import energy.eddie.aiida.models.datasource.mqtt.it.SinapsiAlfaDataSource;
 import energy.eddie.aiida.models.datasource.mqtt.sga.SmartGatewaysDataSource;
 import energy.eddie.aiida.models.datasource.mqtt.shelly.ShellyDataSource;
+import energy.eddie.aiida.models.datasource.mqtt.tasmota.TasmotaDataSource;
 import energy.eddie.aiida.models.record.AiidaRecord;
 import energy.eddie.aiida.models.record.DataSourceRecord;
 import energy.eddie.aiida.services.ModbusDeviceService;
@@ -151,6 +153,22 @@ class DataSourceAdapterTest {
 
         // Then
         assertInstanceOf(ShellyAdapter.class, adapter);
+    }
+
+    @Test
+    void givenTasmota_returnsAdapter() {
+        // Given
+        var dataSource = mock(TasmotaDataSource.class);
+
+        // When
+        var adapter = DataSourceAdapter.create(dataSource,
+                                               mapper,
+                                               mqttConfiguration,
+                                               secretsService,
+                                               inboundMqttClientRegistry);
+
+        // Then
+        assertInstanceOf(TasmotaAdapter.class, adapter);
     }
 
     @Test

@@ -6,6 +6,7 @@ package energy.eddie.aiida.dtos.datasource;
 import energy.eddie.aiida.dtos.datasource.modbus.ModbusDataSourceDto;
 import energy.eddie.aiida.dtos.datasource.mqtt.it.SinapsiAlfaDataSourceDto;
 import energy.eddie.aiida.dtos.datasource.mqtt.shelly.ShellyDataSourceDto;
+import energy.eddie.aiida.dtos.datasource.mqtt.tasmota.TasmotaDataSourceDto;
 import energy.eddie.aiida.dtos.datasource.simulation.SimulationDataSourceDto;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.ObjectMapper;
@@ -39,6 +40,18 @@ class DataSourceDtoTest {
 
         // Then
         assertInstanceOf(ShellyDataSourceDto.class, dto);
+    }
+
+    @Test
+    void parseJson_givenTasmota() {
+        // Given
+        var json = "{\"name\":\"Test Source\",\"type\":\"TASMOTA\"}";
+
+        // When
+        var dto = objectMapper.readValue(json, DataSourceDto.class);
+
+        // Then
+        assertInstanceOf(TasmotaDataSourceDto.class, dto);
     }
 
     @Test
