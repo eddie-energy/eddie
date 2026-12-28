@@ -9,6 +9,7 @@ on:
       - reopened
       - synchronize
     paths-ignore:
+      - "aiida/docs/**"
       - "docs/**"
       - ".github"
       - "!.github/workflows/build.yml"
@@ -22,6 +23,7 @@ on:
     branches:
       - main
     paths-ignore:
+      - "aiida/docs/**"
       - "docs/**"
       - ".github"
       - "!.github/workflows/build.yml"

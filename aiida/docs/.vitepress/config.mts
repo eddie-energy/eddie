@@ -177,6 +177,14 @@ export default withMermaid(
               link: "/2-integrating/acknowledgements.md",
             },
             {
+              text: "Connection Limits",
+              link: "/2-integrating/connection-limits.md",
+            },
+            {
+              text: "Flexible Connection Agreements",
+              link: "/2-integrating/flexible-connection-agreements.md",
+            },
+            {
               text: "Forwarding",
               link: "/2-integrating/inbound-forwarding.md",
             },
