@@ -49,6 +49,8 @@ management:
       show-components: always
 
 aiida:
+  cim:
+    national-coding-scheme: ${AIIDA_CIM_NATIONAL_CODING_SCHEME}
   cleanup:
     interval: P1D
     entities:

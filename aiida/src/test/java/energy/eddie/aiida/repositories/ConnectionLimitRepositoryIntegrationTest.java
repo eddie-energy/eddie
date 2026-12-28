@@ -274,10 +274,11 @@ class ConnectionLimitRepositoryIntegrationTest {
                                         expiration_time,
                                         grant_time,
                                         service_name,
-                                        display_name
+                                        display_name,
+                                        eddie_coding_scheme
                                     )
                                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'connection-id', now(), now() + INTERVAL '1 day',
-                                            now(), 'TEST_DATA_NEED', 'TEST_DATA_NEED')
+                                            now(), 'TEST_DATA_NEED', 'TEST_DATA_NEED', 'NAT')
                                     """,
                             permissionId,
                             eddieId,

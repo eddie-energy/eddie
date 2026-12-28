@@ -8,6 +8,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import energy.eddie.aiida.models.datasource.DataSource;
 import energy.eddie.aiida.models.permission.dataneed.AiidaLocalDataNeed;
+import energy.eddie.cim.v1_12.StandardCodingSchemeTypeList;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.annotation.Nullable;
 import jakarta.persistence.*;
@@ -83,6 +84,10 @@ public abstract class Permission implements Persistable<UUID> {
     @JsonProperty
     private String meterId;
 
+    @Column(name = "eddie_coding_scheme", nullable = false, updatable = false)
+    @Convert(converter = StandardCodingSchemeTypeListAttributeConverter.class)
+    private StandardCodingSchemeTypeList eddieCodingScheme;
+
     @Nullable
     @PrimaryKeyJoinColumn
     @OneToOne(cascade = CascadeType.ALL, fetch = FetchType.EAGER)
@@ -125,6 +130,7 @@ public abstract class Permission implements Persistable<UUID> {
     @SuppressWarnings("java:S107") // Permissions are created from the AIIDA code and the fetched details at once
     protected Permission(
             UUID eddieId,
+            StandardCodingSchemeTypeList eddieCodingScheme,
             UUID permissionId,
             String handshakeUrl,
             String accessToken,
@@ -136,6 +142,7 @@ public abstract class Permission implements Persistable<UUID> {
             Instant grantTime
     ) {
         this.eddieId = requireNonNull(eddieId);
+        this.eddieCodingScheme = requireNonNull(eddieCodingScheme);
         this.permissionId = requireNonNull(permissionId);
         this.handshakeUrl = requireNonNull(handshakeUrl);
         this.accessToken = requireNonNull(accessToken);
@@ -228,6 +235,14 @@ public abstract class Permission implements Persistable<UUID> {
      */
     public @Nullable String meterId() {
         return meterId;
+    }
+
+    /**
+     * Returns the CIM coding scheme of the country the EDDIE framework is operated in, as received during the
+     * handshake.
+     */
+    public StandardCodingSchemeTypeList eddieCodingScheme() {
+        return eddieCodingScheme;
     }
 
     /**

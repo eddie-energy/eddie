@@ -4,6 +4,7 @@
 package energy.eddie.aiida.models.permission;
 
 import energy.eddie.aiida.models.permission.dataneed.OutboundAiidaLocalDataNeed;
+import energy.eddie.cim.v1_12.StandardCodingSchemeTypeList;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -30,6 +31,7 @@ class OutboundPermissionTest {
     void setUp() {
         when(dataNeed.name()).thenReturn("someDataNeed");
         permission = new OutboundPermission(UUID.randomUUID(),
+                                            StandardCodingSchemeTypeList.AUSTRIA_NATIONAL_CODING_SCHEME,
                                             UUID.randomUUID(),
                                             "https://example.org",
                                             "someAccess",

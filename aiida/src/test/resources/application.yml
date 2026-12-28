@@ -18,6 +18,8 @@ spring:
           jwk-set-uri: https://auth.aiida.energy/iam/realms/AIIDA/protocol/openid-connect/certs
 
 aiida:
+  cim:
+    national-coding-scheme: NAT
   cleanup:
     cleanup-interval: P1D
     entities:

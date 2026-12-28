@@ -481,6 +481,7 @@ public class PermissionService {
         }
 
         var permission = new InboundPermission(fetched.eddieId(),
+                                               details.codingScheme(),
                                                fetched.permissionId(),
                                                fetched.target().handshakeUrl(),
                                                fetched.target().accessToken(),
@@ -509,6 +510,7 @@ public class PermissionService {
         }
 
         var permission = new OutboundPermission(fetched.eddieId(),
+                                                details.codingScheme(),
                                                 fetched.permissionId(),
                                                 fetched.target().handshakeUrl(),
                                                 fetched.target().accessToken(),

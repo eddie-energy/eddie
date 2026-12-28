@@ -9,7 +9,9 @@ import energy.eddie.api.agnostic.aiida.mqtt.MqttDto;
 import energy.eddie.api.agnostic.data.needs.*;
 import energy.eddie.api.agnostic.process.model.PermissionStateTransitionException;
 import energy.eddie.api.agnostic.process.model.events.PermissionEvent;
+import energy.eddie.api.cim.config.PlainCommonInformationModelConfiguration;
 import energy.eddie.cim.agnostic.PermissionProcessStatus;
+import energy.eddie.cim.v0_82.vhd.CodingSchemeTypeList;
 import energy.eddie.cim.v1_12.StandardStatusTypeList;
 import energy.eddie.cim.v1_12.rpmd.*;
 import energy.eddie.dataneeds.duration.RelativeDuration;
@@ -134,7 +136,11 @@ class AiidaPermissionServiceTest {
                                              Sinks.many().multicast().onBackpressureBuffer(),
                                              applicationContext,
                                              jwtUtil,
-                                             "http://localhost:8080");
+                                             "http://localhost:8080",
+                                             new PlainCommonInformationModelConfiguration(
+                                                     CodingSchemeTypeList.AUSTRIA_NATIONAL_CODING_SCHEME,
+                                                     "fallbackId"
+                                             ));
     }
 
     @AfterEach
@@ -737,6 +743,7 @@ class AiidaPermissionServiceTest {
         assertEquals(permissionId, details.request().permissionId());
         assertEquals("dataNeedId", details.request().dataNeedId());
         assertEquals("MyName", details.dataNeed().name());
+        assertEquals("NAT", details.codingScheme());
     }
 
     private InboundAiidaDataNeed inboundDataNeedWithSchemas(Set<AiidaSchema> schemas) {

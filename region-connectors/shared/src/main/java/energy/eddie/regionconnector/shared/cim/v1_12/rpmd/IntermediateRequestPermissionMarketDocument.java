@@ -25,6 +25,7 @@ import java.time.Clock;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 import static energy.eddie.cim.CommonInformationModelVersions.V1_12;
@@ -84,9 +85,12 @@ public class IntermediateRequestPermissionMarketDocument<T extends PermissionReq
     RequestPermissionEnvelope toPermissionMarketDocument(Clock clock) {
         var now = ZonedDateTime.now(clock);
         EsmpTimeInterval interval = new EsmpTimeInterval(permissionRequest.start(), permissionRequest.end(), zoneId);
-        var codingScheme = CimUtils.getCodingSchemeRpmd(permissionRequest.dataSourceInformation().countryCode());
-
         var eligiblePartyCodingScheme = StandardCodingSchemeTypeList.fromValue(countryCode).value();
+        // AIIDA's country is unknown before acceptance, so fall back to the eligible party's country
+        var codingScheme = Objects.requireNonNullElse(
+                CimUtils.getCodingSchemeRpmd(permissionRequest.dataSourceInformation().countryCode()),
+                eligiblePartyCodingScheme
+        );
         var pmd = new RequestPermissionMarketDocument()
                 .withMRID(permissionRequest.permissionId())
                 .withRevisionNumber(V1_12.cimify())

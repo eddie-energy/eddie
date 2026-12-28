@@ -4,18 +4,18 @@
 package energy.eddie.aiida.adapters.datasource.inbound.ack.opaque;
 
 import energy.eddie.aiida.adapters.datasource.inbound.ack.BaseAckFormatterStrategy;
+import energy.eddie.aiida.config.CimConfiguration;
+import energy.eddie.aiida.models.datasource.mqtt.inbound.InboundDataSource;
 import energy.eddie.aiida.models.record.InboundProcessingResult;
 import energy.eddie.aiida.models.record.InboundRecord;
 import energy.eddie.aiida.services.ApplicationInformationService;
 import energy.eddie.api.agnostic.aiida.AiidaSchema;
 import energy.eddie.cim.agnostic.OpaqueEnvelope;
-import energy.eddie.cim.v1_12.LocalCodingSchemeType;
 import energy.eddie.cim.v1_12.StandardDocumentTypeList;
 import energy.eddie.cim.v1_12.StandardRoleTypeList;
 import energy.eddie.cim.v1_12.ack.AcknowledgementEnvelope;
 import energy.eddie.cim.v1_12.ack.AcknowledgementMarketDocument;
 import energy.eddie.cim.v1_12.ack.MessageDocumentHeader;
-import energy.eddie.cim.v1_12.ack.PartyIDString;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.ObjectMapper;
 
@@ -26,9 +26,10 @@ import java.util.UUID;
 public class OpaqueAckFormatterStrategy extends BaseAckFormatterStrategy {
     public OpaqueAckFormatterStrategy(
             ApplicationInformationService applicationInformationService,
+            CimConfiguration cimConfiguration,
             ObjectMapper objectMapper
     ) {
-        super(applicationInformationService, objectMapper);
+        super(applicationInformationService, cimConfiguration, objectMapper);
     }
 
     @Override
@@ -50,27 +51,21 @@ public class OpaqueAckFormatterStrategy extends BaseAckFormatterStrategy {
 
         return new AcknowledgementEnvelope()
                 .withMessageDocumentHeader(header)
-                .withMarketDocument(toMarketDocument(now, opaqueEnvelope, processingResult));
+                .withMarketDocument(toMarketDocument(now, opaqueEnvelope, inboundRecord.dataSource(), processingResult));
     }
 
     private AcknowledgementMarketDocument toMarketDocument(
             ZonedDateTime now,
             OpaqueEnvelope opaqueEnvelope,
+            InboundDataSource dataSource,
             InboundProcessingResult processingResult
     ) {
         return new AcknowledgementMarketDocument()
                 .withMRID(UUID.randomUUID().toString())
                 .withCreatedDateTime(now)
-                .withSenderMarketParticipantMRID(new PartyIDString()
-                                                         .withCodingScheme(LocalCodingSchemeType.AIIDA.value())
-                                                         .withValue(truncateUUID(aiidaId))
-                )
+                .withSenderMarketParticipantMRID(aiidaPartyId())
                 .withSenderMarketParticipantMarketRoleType(StandardRoleTypeList.CONSUMER.value())
-                .withReceiverMarketParticipantMRID(
-                        new PartyIDString()
-                                .withCodingScheme(LocalCodingSchemeType.AIIDA.value())
-                                .withValue("") // Unknown, since the received document does not contain that information
-                )
+                .withReceiverMarketParticipantMRID(eddiePartyId(dataSource))
                 .withReceivedMarketDocumentCreatedDateTime(opaqueEnvelope.timestamp())
                 .withReceivedMarketDocumentMRID(opaqueEnvelope.messageId())
                 .withReceivedMarketDocumentType(StandardDocumentTypeList.ACKNOWLEDGEMENT_DOCUMENT.value())

@@ -3,8 +3,10 @@
 
 package energy.eddie.aiida.dtos.permission;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import energy.eddie.cim.v1_12.StandardCodingSchemeTypeList;
 import energy.eddie.dataneeds.needs.aiida.AiidaDataNeed;
 import jakarta.annotation.Nullable;
 
@@ -37,9 +39,15 @@ public class PermissionDetailsDto {
     private LocalDate end;
     @JsonProperty(value = "data_need")
     private AiidaDataNeed dataNeed;
+    private final StandardCodingSchemeTypeList codingScheme;
 
+    /**
+     * Fails the deserialization of the handshake response if EDDIE sends no or an invalid coding scheme.
+     */
+    @JsonCreator
     @SuppressWarnings("unused") // Used by Jackson, which unpacks the permission request
-    private PermissionDetailsDto() {
+    private PermissionDetailsDto(@JsonProperty(value = "coding_scheme", required = true) String codingScheme) {
+        this.codingScheme = StandardCodingSchemeTypeList.fromValue(codingScheme);
     }
 
     public UUID permissionId() {
@@ -75,6 +83,13 @@ public class PermissionDetailsDto {
 
     public AiidaDataNeed dataNeed() {
         return dataNeed;
+    }
+
+    /**
+     * CIM coding scheme of the country the EDDIE framework is operated in.
+     */
+    public StandardCodingSchemeTypeList codingScheme() {
+        return codingScheme;
     }
 
     @JsonProperty("permission_request")

@@ -7,6 +7,7 @@ import energy.eddie.aiida.models.datasource.DataSource;
 import energy.eddie.aiida.models.datasource.mqtt.inbound.InboundDataSource;
 import energy.eddie.aiida.models.permission.dataneed.InboundAiidaLocalDataNeed;
 import energy.eddie.aiida.models.permission.dataneed.OutboundAiidaLocalDataNeed;
+import energy.eddie.cim.v1_12.StandardCodingSchemeTypeList;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -104,6 +105,7 @@ class AcceptedPermissionTest {
     void from_permissionWithoutMqttStreamingConfig_throws() {
         // Given
         var permission = new OutboundPermission(EDDIE_ID,
+                                                StandardCodingSchemeTypeList.AUSTRIA_NATIONAL_CODING_SCHEME,
                                                 PERMISSION_ID,
                                                 "https://example.org",
                                                 "token",
@@ -125,6 +127,7 @@ class AcceptedPermissionTest {
     void from_acceptedInboundPermission_createsInboundSnapshot() {
         // Given
         var permission = new InboundPermission(EDDIE_ID,
+                                               StandardCodingSchemeTypeList.AUSTRIA_NATIONAL_CODING_SCHEME,
                                                PERMISSION_ID,
                                                "https://example.org",
                                                "token",
@@ -163,6 +166,7 @@ class AcceptedPermissionTest {
 
     private OutboundPermission completePermission() {
         var permission = new OutboundPermission(EDDIE_ID,
+                                                StandardCodingSchemeTypeList.AUSTRIA_NATIONAL_CODING_SCHEME,
                                                 PERMISSION_ID,
                                                 "https://example.org",
                                                 "token",

@@ -1,9 +1,10 @@
-// SPDX-FileCopyrightText: 2025 The EDDIE Developers <eddie.developers@fh-hagenberg.at>
+// SPDX-FileCopyrightText: 2025-2026 The EDDIE Developers <eddie.developers@fh-hagenberg.at>
 // SPDX-License-Identifier: Apache-2.0
 
 package energy.eddie.aiida.application.information;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import energy.eddie.aiida.utils.MarketParticipantIds;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -37,5 +38,12 @@ public class ApplicationInformation {
 
     public UUID aiidaId() {
         return aiidaId;
+    }
+
+    /**
+     * Identifies this AIIDA instance as market participant in CIM documents.
+     */
+    public String marketParticipantId() {
+        return MarketParticipantIds.of(aiidaId);
     }
 }

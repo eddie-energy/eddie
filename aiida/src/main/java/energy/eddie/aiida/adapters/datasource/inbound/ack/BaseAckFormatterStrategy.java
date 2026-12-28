@@ -3,19 +3,20 @@
 
 package energy.eddie.aiida.adapters.datasource.inbound.ack;
 
+import energy.eddie.aiida.config.CimConfiguration;
 import energy.eddie.aiida.models.datasource.mqtt.inbound.InboundDataSource;
 import energy.eddie.aiida.models.record.InboundProcessingResult;
 import energy.eddie.aiida.services.ApplicationInformationService;
+import energy.eddie.aiida.utils.MarketParticipantIds;
 import energy.eddie.cim.v1_12.StandardReasonCodeTypeList;
 import energy.eddie.cim.v1_12.ack.Asset;
 import energy.eddie.cim.v1_12.ack.MetaInformation;
+import energy.eddie.cim.v1_12.ack.PartyIDString;
 import energy.eddie.cim.v1_12.ack.Reason;
 import jakarta.annotation.Nullable;
 import tools.jackson.databind.ObjectMapper;
 
-import java.nio.ByteBuffer;
 import java.time.ZoneId;
-import java.util.Base64;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -26,14 +27,39 @@ public abstract class BaseAckFormatterStrategy implements AckFormatterStrategy {
     private static final int MAX_REASON_TEXT_LENGTH = 512;
 
     protected final UUID aiidaId;
+    private final String marketParticipantId;
+    private final String codingScheme;
     protected final ObjectMapper objectMapper;
 
     protected BaseAckFormatterStrategy(
             ApplicationInformationService applicationInformationService,
+            CimConfiguration cimConfiguration,
             ObjectMapper objectMapper
     ) {
-        this.aiidaId = applicationInformationService.applicationInformation().aiidaId();
+        var applicationInformation = applicationInformationService.applicationInformation();
+        this.aiidaId = applicationInformation.aiidaId();
+        this.marketParticipantId = applicationInformation.marketParticipantId();
+        this.codingScheme = cimConfiguration.nationalCodingScheme().value();
         this.objectMapper = objectMapper;
+    }
+
+    /**
+     * Identifies this AIIDA instance as market participant.
+     */
+    protected PartyIDString aiidaPartyId() {
+        return new PartyIDString()
+                .withCodingScheme(codingScheme)
+                .withValue(marketParticipantId);
+    }
+
+    /**
+     * Identifies the EDDIE instance that created the inbound permission of the passed data source as market participant.
+     */
+    protected PartyIDString eddiePartyId(InboundDataSource dataSource) {
+        var permission = Objects.requireNonNull(dataSource.permission());
+        return new PartyIDString()
+                .withCodingScheme(permission.eddieCodingScheme().value())
+                .withValue(MarketParticipantIds.of(permission.eddieId()));
     }
 
     protected MetaInformation toMetaInformation(InboundDataSource dataSource, @Nullable String connectionId) {
@@ -65,12 +91,6 @@ public abstract class BaseAckFormatterStrategy implements AckFormatterStrategy {
         }
 
         return reason;
-    }
-
-    protected static String truncateUUID(UUID uuid) {
-        ByteBuffer buffer = ByteBuffer.wrap(new byte[8]);
-        buffer.putLong(uuid.getMostSignificantBits());
-        return Base64.getUrlEncoder().encodeToString(buffer.array());
     }
 
     private Asset toAsset(InboundDataSource dataSource) {

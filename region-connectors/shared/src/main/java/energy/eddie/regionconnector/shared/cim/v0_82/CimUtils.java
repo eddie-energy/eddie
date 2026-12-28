@@ -26,9 +26,6 @@ public class CimUtils {
 
     @Nullable
     public static String getCodingSchemeRpmd(String countryCode) {
-        if (countryCode.equalsIgnoreCase("aiida")) {
-            return energy.eddie.cim.v1_12.LocalCodingSchemeType.AIIDA.value();
-        }
         var codingScheme = fromValueSilent(countryCode, energy.eddie.cim.v1_12.StandardCodingSchemeTypeList::fromValue);
         if (codingScheme == null) {
             var localCodingScheme = fromValue(countryCode, energy.eddie.cim.v1_12.LocalCodingSchemeType::fromValue);
@@ -62,9 +59,8 @@ public class CimUtils {
         try {
             return fromValue.apply("N" + countryCode.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            // prevent exception spamming until GH-638 is implemented
-            if (!countryCode.equalsIgnoreCase("aiida"))
-                LOGGER.info("Unknown country code.", e);
+            // Expected for region connectors without a country, e.g. AIIDA, callers handle the missing coding scheme
+            LOGGER.debug("No coding scheme for country code {}", countryCode);
             return null;
         }
     }

@@ -5,6 +5,7 @@ package energy.eddie.aiida.adapters.datasource.inbound.ack.cim;
 
 import energy.eddie.aiida.application.information.ApplicationInformation;
 import energy.eddie.aiida.config.AiidaConfiguration;
+import energy.eddie.aiida.config.CimConfiguration;
 import energy.eddie.aiida.models.datasource.mqtt.inbound.InboundDataSource;
 import energy.eddie.aiida.models.permission.InboundPermission;
 import energy.eddie.aiida.models.permission.dataneed.InboundAiidaLocalDataNeed;
@@ -14,6 +15,7 @@ import energy.eddie.aiida.services.ApplicationInformationService;
 import energy.eddie.api.agnostic.aiida.AiidaAsset;
 import energy.eddie.cim.serde.XmlMessageSerde;
 import energy.eddie.cim.testing.XmlValidator;
+import energy.eddie.cim.v1_12.StandardCodingSchemeTypeList;
 import energy.eddie.cim.v1_12.StandardReasonCodeTypeList;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,6 +42,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class MinMaxEnvelopeAckFormatterStrategyTest {
     private static final UUID AIIDA_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
+    private static final UUID EDDIE_ID = UUID.fromString("62831e2c-a01c-41b8-9db6-3f51670df7a5");
     private static final UUID DATA_SOURCE_ID = UUID.fromString("00000000-0000-0000-0000-000000000000");
     private static final UUID PERMISSION_ID = UUID.fromString("00213495-bdbf-4497-8695-5d811e45aa64");
     private static final UUID DATA_NEED_ID = UUID.fromString("5dc71d7e-e8cd-4403-a3a8-d3c095c97a12");
@@ -67,7 +70,9 @@ class MinMaxEnvelopeAckFormatterStrategyTest {
 
         when(applicationInformationService.applicationInformation())
                 .thenReturn(new ApplicationInformation(AIIDA_ID, Instant.EPOCH));
-        strategy = new MinMaxEnvelopeAckFormatterStrategy(applicationInformationService, objectMapper);
+        strategy = new MinMaxEnvelopeAckFormatterStrategy(applicationInformationService,
+                                                    new CimConfiguration(StandardCodingSchemeTypeList.AUSTRIA_NATIONAL_CODING_SCHEME),
+                                                    objectMapper);
 
         when(inboundRecord.dataSource()).thenReturn(inboundDataSource);
 
@@ -130,6 +135,8 @@ class MinMaxEnvelopeAckFormatterStrategyTest {
     @Test
     void convert_invalidDocument_createsRejectionAcknowledgement() throws Exception {
         when(inboundRecord.payload()).thenReturn("{");
+        when(permission.eddieId()).thenReturn(EDDIE_ID);
+        when(permission.eddieCodingScheme()).thenReturn(StandardCodingSchemeTypeList.DENMARK_NATIONAL_CODING_SCHEME);
 
         var envelope = strategy.convert(
                 inboundRecord,
@@ -141,6 +148,9 @@ class MinMaxEnvelopeAckFormatterStrategyTest {
         assertAll(
                 () -> assertEquals(StandardReasonCodeTypeList.MESSAGE_FULLY_REJECTED.value(), reason.getCode()),
                 () -> assertEquals("The connection limit document is malformed", reason.getText()),
+                () -> assertEquals("NAT", envelope.getMarketDocument().getSenderMarketParticipantMRID().getCodingScheme()),
+                () -> assertEquals("NDK", envelope.getMarketDocument().getReceiverMarketParticipantMRID().getCodingScheme()),
+                () -> assertEquals("YoMeLKAcQbidtj9R", envelope.getMarketDocument().getReceiverMarketParticipantMRID().getValue()),
                 () -> assertTrue(XmlValidator.validateV112AcknowledgementMarketDocument(xml))
         );
     }

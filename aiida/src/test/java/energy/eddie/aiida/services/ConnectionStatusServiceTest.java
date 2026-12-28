@@ -8,6 +8,7 @@ import energy.eddie.aiida.models.permission.OutboundPermission;
 import energy.eddie.aiida.models.permission.Permission;
 import energy.eddie.aiida.models.permission.PermissionStatus;
 import energy.eddie.aiida.streamers.StreamerManager;
+import energy.eddie.cim.v1_12.StandardCodingSchemeTypeList;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -116,6 +117,7 @@ class ConnectionStatusServiceTest {
 
     private Permission permissionStartingAt(Instant startTime) {
         return new OutboundPermission(UUID.randomUUID(),
+                                                StandardCodingSchemeTypeList.AUSTRIA_NATIONAL_CODING_SCHEME,
                                                 permissionId,
                                                 "https://example.org",
                                                 "token",

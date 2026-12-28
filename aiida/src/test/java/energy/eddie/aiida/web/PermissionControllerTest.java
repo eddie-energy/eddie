@@ -18,6 +18,7 @@ import energy.eddie.aiida.services.PermissionService;
 import energy.eddie.aiida.streamers.ConnectionStatusEventStream;
 import energy.eddie.aiida.streamers.StreamerManager;
 import energy.eddie.api.agnostic.process.model.PermissionStateTransitionException;
+import energy.eddie.cim.v1_12.StandardCodingSchemeTypeList;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -79,6 +80,7 @@ class PermissionControllerTest {
     void setUp() throws Exception {
         grant = Instant.now();
         var permission = new OutboundPermission(eddieId,
+                                                StandardCodingSchemeTypeList.AUSTRIA_NATIONAL_CODING_SCHEME,
                                                 permissionId,
                                                 "https://example.org",
                                                 "accessToken",
@@ -136,6 +138,7 @@ class PermissionControllerTest {
     @WithMockUser
     void getAllPermissions_includesTypeAndOnlyFieldsOfItsDirection() throws Exception {
         var outbound = new OutboundPermission(eddieId,
+                                              StandardCodingSchemeTypeList.AUSTRIA_NATIONAL_CODING_SCHEME,
                                               UUID.randomUUID(),
                                               "https://example.org",
                                               "accessToken",
@@ -164,6 +167,7 @@ class PermissionControllerTest {
     @WithMockUser
     void getAllPermissions_includesDerivedConnectionStatusForAcceptedPermissions() throws Exception {
         var accepted = new OutboundPermission(eddieId,
+                                              StandardCodingSchemeTypeList.AUSTRIA_NATIONAL_CODING_SCHEME,
                                               permissionId,
                                               "https://example.org",
                                               "accessToken",
@@ -175,6 +179,7 @@ class PermissionControllerTest {
                                               Instant.now());
         accepted.setStatus(PermissionStatus.ACCEPTED);
         var revoked = new OutboundPermission(eddieId,
+                                             StandardCodingSchemeTypeList.AUSTRIA_NATIONAL_CODING_SCHEME,
                                              UUID.randomUUID(),
                                              "https://example.org",
                                              "accessToken",
@@ -286,6 +291,7 @@ class PermissionControllerTest {
     void givenInboundAndOutboundRequests_fetchPermissionDetails_returnsTypedDetails() throws Exception {
         // Given
         var outboundPermission = new OutboundPermission(eddieId,
+                                                        StandardCodingSchemeTypeList.AUSTRIA_NATIONAL_CODING_SCHEME,
                                                         permissionId,
                                                         "https://example.org",
                                                         "accessToken",
@@ -636,6 +642,7 @@ class PermissionControllerTest {
 
     private InboundPermission inboundPermission() {
         return new InboundPermission(eddieId,
+                                               StandardCodingSchemeTypeList.AUSTRIA_NATIONAL_CODING_SCHEME,
                                                permissionId,
                                                "https://example.org",
                                                "accessToken",
@@ -649,6 +656,7 @@ class PermissionControllerTest {
 
     private List<Permission> sampleDataForGetAllPermissionsTest() {
         var permission1 = new OutboundPermission(eddieId,
+                                                 StandardCodingSchemeTypeList.AUSTRIA_NATIONAL_CODING_SCHEME,
                                                  permissionId,
                                                  "https://example.org",
                                                  "accessToken",
@@ -661,6 +669,7 @@ class PermissionControllerTest {
 
         grant = grant.plusSeconds(1000);
         var permission2 = new OutboundPermission(eddieId,
+                                                 StandardCodingSchemeTypeList.AUSTRIA_NATIONAL_CODING_SCHEME,
                                                  permissionId,
                                                  "https://example.org",
                                                  "accessToken",
@@ -673,6 +682,7 @@ class PermissionControllerTest {
 
         grant = grant.plusSeconds(5000);
         var permission3 = new OutboundPermission(eddieId,
+                                                 StandardCodingSchemeTypeList.AUSTRIA_NATIONAL_CODING_SCHEME,
                                                  permissionId,
                                                  "https://example.org",
                                                  "accessToken",

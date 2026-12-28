@@ -5,6 +5,7 @@ package energy.eddie.aiida.adapters.datasource.inbound.ack.opaque;
 
 import energy.eddie.aiida.application.information.ApplicationInformation;
 import energy.eddie.aiida.config.AiidaConfiguration;
+import energy.eddie.aiida.config.CimConfiguration;
 import energy.eddie.aiida.models.datasource.mqtt.inbound.InboundDataSource;
 import energy.eddie.aiida.models.permission.InboundPermission;
 import energy.eddie.aiida.models.permission.dataneed.InboundAiidaLocalDataNeed;
@@ -16,6 +17,7 @@ import energy.eddie.cim.serde.SerdeInitializationException;
 import energy.eddie.cim.serde.SerializationException;
 import energy.eddie.cim.serde.XmlMessageSerde;
 import energy.eddie.cim.testing.XmlValidator;
+import energy.eddie.cim.v1_12.StandardCodingSchemeTypeList;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -34,6 +36,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class OpaqueAckFormatterStrategyTest {
     private static final UUID AIIDA_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
+    private static final UUID EDDIE_ID = UUID.fromString("62831e2c-a01c-41b8-9db6-3f51670df7a5");
     private static final UUID DATA_SOURCE_ID = UUID.fromString("00000000-0000-0000-0000-000000000000");
     private static final String CONNECTION_ID = "1";
     private static final UUID PERMISSION_ID = UUID.fromString("00213495-bdbf-4497-8695-5d811e45aa64");
@@ -79,7 +82,9 @@ class OpaqueAckFormatterStrategyTest {
 
         when(applicationInformationService.applicationInformation())
                 .thenReturn(new ApplicationInformation(AIIDA_ID, Instant.EPOCH));
-        strategy = new OpaqueAckFormatterStrategy(applicationInformationService, objectMapper);
+        strategy = new OpaqueAckFormatterStrategy(applicationInformationService,
+                                                    new CimConfiguration(StandardCodingSchemeTypeList.AUSTRIA_NATIONAL_CODING_SCHEME),
+                                                    objectMapper);
 
         when(inboundRecord.dataSource()).thenReturn(inboundDataSource);
 
@@ -92,6 +97,8 @@ class OpaqueAckFormatterStrategyTest {
 
         when(permission.id()).thenReturn(PERMISSION_ID);
         when(permission.dataNeed()).thenReturn(dataNeed);
+        when(permission.eddieId()).thenReturn(EDDIE_ID);
+        when(permission.eddieCodingScheme()).thenReturn(StandardCodingSchemeTypeList.DENMARK_NATIONAL_CODING_SCHEME);
 
         when(dataNeed.dataNeedId()).thenReturn(DATA_NEED_ID);
     }
@@ -121,7 +128,11 @@ class OpaqueAckFormatterStrategyTest {
                 () -> assertEquals(AIIDA_ID.toString(), metaInfo.getFinalCustomerId()),
                 () -> assertEquals(DATA_SOURCE_ID.toString(), metaInfo.getDataSourceId()),
                 () -> assertEquals("ES", metaInfo.getRegionCountry()),
-                () -> assertEquals("aiida", metaInfo.getRegionConnector())
+                () -> assertEquals("aiida", metaInfo.getRegionConnector()),
+                () -> assertEquals("NAT", marketDocument.getSenderMarketParticipantMRID().getCodingScheme()),
+                () -> assertEquals("AAAAAAAAAAAAAAAA", marketDocument.getSenderMarketParticipantMRID().getValue()),
+                () -> assertEquals("NDK", marketDocument.getReceiverMarketParticipantMRID().getCodingScheme()),
+                () -> assertEquals("YoMeLKAcQbidtj9R", marketDocument.getReceiverMarketParticipantMRID().getValue())
         );
 
         assertAll(

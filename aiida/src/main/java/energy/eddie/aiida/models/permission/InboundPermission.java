@@ -6,6 +6,7 @@ package energy.eddie.aiida.models.permission;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import energy.eddie.aiida.models.datasource.mqtt.inbound.InboundDataSource;
 import energy.eddie.aiida.models.permission.dataneed.InboundAiidaLocalDataNeed;
+import energy.eddie.cim.v1_12.StandardCodingSchemeTypeList;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.annotation.Nullable;
 import jakarta.persistence.*;
@@ -53,6 +54,7 @@ public class InboundPermission extends Permission {
     @SuppressWarnings("java:S107") // see Permission
     public InboundPermission(
             UUID eddieId,
+            StandardCodingSchemeTypeList eddieCodingScheme,
             UUID permissionId,
             String handshakeUrl,
             String accessToken,
@@ -64,6 +66,7 @@ public class InboundPermission extends Permission {
             Instant grantTime
     ) {
         super(eddieId,
+              eddieCodingScheme,
               permissionId,
               handshakeUrl,
               accessToken,

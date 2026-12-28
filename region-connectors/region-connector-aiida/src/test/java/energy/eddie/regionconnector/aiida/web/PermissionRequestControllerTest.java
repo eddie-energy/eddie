@@ -256,13 +256,15 @@ class PermissionRequestControllerTest {
         // Given
         when(mockService.detailsForPermission(permissionId1.toString())).thenReturn(new PermissionDetailsDto(eddieId,
                                                                                                              createDummyRequest(),
-                                                                                                             new DummyAiidaDataNeed()));
+                                                                                                             new DummyAiidaDataNeed(),
+                                                                                                             "NAT"));
 
         // When
         mockMvc.perform(get(PATH_HANDSHAKE_PERMISSION_REQUEST, permissionId1))
                // Then
                .andExpect(status().isOk())
                .andExpect(jsonPath("$.permission_request").exists())
+               .andExpect(jsonPath("$.coding_scheme", is("NAT")))
                .andExpect(jsonPath("$.permission_request.permission_id", is(permissionId1.toString())))
                .andExpect(jsonPath("$.permission_request.data_need_id", is("someDataNeedId")))
                .andExpect(jsonPath("$.permission_request.start", is("2000-01-01")))

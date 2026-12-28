@@ -20,6 +20,7 @@ import energy.eddie.aiida.services.secrets.SecretsService;
 import energy.eddie.aiida.utils.MqttFactory;
 import energy.eddie.api.agnostic.aiida.AiidaSchema;
 import energy.eddie.api.agnostic.aiida.mqtt.MqttDto;
+import energy.eddie.cim.v1_12.StandardCodingSchemeTypeList;
 import energy.eddie.dataneeds.needs.aiida.InboundAiidaDataNeed;
 import jakarta.persistence.EntityManager;
 import org.eclipse.paho.mqttv5.client.MqttAsyncClient;
@@ -356,6 +357,7 @@ class ProvisioningServiceIntegrationTest {
         var permissionId = UUID.randomUUID();
         var permission = new InboundPermission(
                 UUID.randomUUID(),
+                StandardCodingSchemeTypeList.AUSTRIA_NATIONAL_CODING_SCHEME,
                 permissionId,
                 "https://example.test/handshake",
                 "access-token",
