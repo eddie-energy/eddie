@@ -65,9 +65,10 @@ public final class EdaMeteringSeries {
     }
 
     public static List<SeriesPoint> points(EnergyData energyData, String messageId) {
-        List<SeriesPoint> points = new ArrayList<>();
-        for (int i = 0; i < energyData.energyPositions().size(); i++) {
-            var meterReading = energyData.energyPositions().get(i);
+        var energyPositions = energyData.energyPositions();
+        List<SeriesPoint> points = new ArrayList<>(energyPositions.size());
+        for (int i = 0; i < energyPositions.size(); i++) {
+            var meterReading = energyPositions.get(i);
             // Position has to be a positive integer != 0
             points.add(new SeriesPoint(i + 1, meterReading.billingQuantity(), quality(meterReading, messageId)));
         }
