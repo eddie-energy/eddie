@@ -30,6 +30,7 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.ZonedDateTime;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -37,6 +38,9 @@ import java.util.stream.Stream;
 import static energy.eddie.regionconnector.at.eda.EdaRegionConnectorMetadata.AT_ZONE_ID;
 import static energy.eddie.regionconnector.shared.utils.DateTimeUtils.endOfDay;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 
 class IntermediateValidatedHistoricalDataMarketDocumentTest {
     private final XmlMessageSerde serde = new XmlMessageSerde();
@@ -269,6 +273,43 @@ class IntermediateValidatedHistoricalDataMarketDocumentTest {
 
         // Then
         assertEquals(1, res.size());
+    }
+
+    @Test
+    void toVhd_readsEnergyPositionsOncePerMeterCode() {
+        // Given
+        var start = LocalDate.of(2025, 1, 1);
+        var end = LocalDate.of(2025, 1, 2);
+        var energyData = spy(new SimpleEnergyData()
+                                     .setEnergyPositions(Collections.nCopies(96, new EnergyPosition(BigDecimal.ONE, "L1")))
+                                     .setMeterCode("1-1:1.9.0 P.01")
+                                     .setBillingUnit("KWH"));
+        var simpleRecord = new SimpleEdaConsumptionRecord()
+                .setStartDate(start)
+                .setEndDate(end)
+                .setDocumentCreationDateTime(start.atStartOfDay(AT_ZONE_ID))
+                .setProcessDate(start.atStartOfDay(AT_ZONE_ID))
+                .setEnergy(List.of(
+                        new SimpleEnergy()
+                                .setGranularity(Granularity.PT15M)
+                                .setEnergyData(List.of(energyData))
+                                .setMeterReadingStart(start.atStartOfDay(AT_ZONE_ID))
+                                .setMeterReadingEnd(end.atStartOfDay(AT_ZONE_ID))
+                ));
+        var consumptionRecord = new IdentifiableConsumptionRecord(
+                simpleRecord,
+                List.of(new SimplePermissionRequest("pid", "cid", "dnid")),
+                start,
+                end
+        );
+
+        // When
+        var res = new IntermediateValidatedHistoricalDataMarketDocument(cimConfig, consumptionRecord).toVhd();
+
+        // Then
+        var points = res.getFirst().getMarketDocument().getTimeSeries().getFirst().getPeriods().getFirst().getPoints();
+        assertEquals(96, points.size());
+        verify(energyData, times(1)).energyPositions();
     }
 
     private static Stream<Arguments> meterCodeAndMeteringModeSource() {
