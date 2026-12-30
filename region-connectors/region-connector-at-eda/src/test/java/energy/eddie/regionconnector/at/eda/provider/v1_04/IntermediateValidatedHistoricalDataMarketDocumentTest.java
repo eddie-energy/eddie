@@ -38,7 +38,9 @@ import java.util.stream.Stream;
 import static energy.eddie.regionconnector.at.eda.EdaRegionConnectorMetadata.AT_ZONE_ID;
 import static energy.eddie.regionconnector.shared.utils.DateTimeUtils.endOfDay;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 
 class IntermediateValidatedHistoricalDataMarketDocumentTest {
     private final XmlMessageSerde serde = new XmlMessageSerde();
